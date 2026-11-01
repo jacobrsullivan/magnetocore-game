@@ -10,15 +10,18 @@ extends Node3D
 const MagnetoAudio := preload("res://scripts/magneto_audio.gd")
 const MagnetoVFX := preload("res://scripts/magneto_vfx.gd")
 const MagnetoHazards := preload("res://scripts/magneto_hazards.gd")
+const MagnetoCampaign := preload("res://scripts/magneto_campaign.gd")
 
 var core: RigidBody3D
 var field: MagnetoField
 var cam: Camera3D
+var hud_canvas: CanvasLayer
 var hud_label: Label
 var event_label: Label
 var audio: Node
 var vfx: Node3D
 var hazards: Node3D
+var campaign: Node3D
 
 var is_headless: bool = false
 var step_count: int = 0
@@ -75,11 +78,15 @@ func _ready() -> void:
 	hazards = MagnetoHazards.new()
 	hazards.name = "MagnetoHazards"
 	add_child(hazards)
+	campaign = MagnetoCampaign.new()
+	campaign.name = "MagnetoCampaign"
+	add_child(campaign)
 	_build_sector()
 	audio.setup(is_headless)
 	vfx.setup(is_headless, core)
 	hazards.setup(turret_body, stealth_mine, stealth_lure, reactor_seed, copper_ring, mine_initial_pos)
 	_setup_hud()
+	campaign.setup(hud_canvas)
 	print("[SLICE] MagnetoCore: Breach & Salvage vertical slice ready (headless=%s)" % str(is_headless))
 
 
@@ -364,20 +371,20 @@ func _spawn_box(
 
 
 func _setup_hud() -> void:
-	var canvas := CanvasLayer.new()
-	add_child(canvas)
+	hud_canvas = CanvasLayer.new()
+	add_child(hud_canvas)
 
 	hud_label = Label.new()
 	hud_label.position = Vector2(18, 14)
 	hud_label.add_theme_font_size_override("font_size", 14)
 	hud_label.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
-	canvas.add_child(hud_label)
+	hud_canvas.add_child(hud_label)
 
 	event_label = Label.new()
 	event_label.position = Vector2(18, 520)
 	event_label.add_theme_font_size_override("font_size", 13)
 	event_label.add_theme_color_override("font_color", Color(0.55, 0.92, 0.78))
-	canvas.add_child(event_label)
+	hud_canvas.add_child(event_label)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -411,6 +418,18 @@ func _unhandled_input(event: InputEvent) -> void:
 				_log_event("INPUT  CoM Trim Assist -> %.2f" % field.com_trim_assist)
 			KEY_V:
 				field.debug_draw_enabled = not field.debug_draw_enabled
+			KEY_P:
+				if campaign != null:
+					campaign.toggle_scoreboard(hazards.mine_detonations if hazards != null else 0)
+			KEY_F1:
+				if campaign != null:
+					campaign.jump_to_sector(1, core, field)
+			KEY_F2:
+				if campaign != null:
+					campaign.jump_to_sector(2, core, field)
+			KEY_F3:
+				if campaign != null:
+					campaign.jump_to_sector(3, core, field)
 			KEY_BRACKETLEFT:
 				field.strength = maxf(0.0, field.strength - 0.1)
 			KEY_BRACKETRIGHT:
@@ -439,11 +458,42 @@ func _physics_process(delta: float) -> void:
 
 	_evaluate_mission_objectives()
 
+	if campaign != null:
+		campaign.update_campaign(
+			delta,
+			field.get_assembly_mass(),
+			obj_railgun_breach,
+			obj_aniso_aligned,
+			obj_centrifugal_smash,
+			obj_eddy_damped,
+			obj_ac_unlocked,
+			obj_stealth_pairwise,
+			obj_seed_extracted,
+			hazards.mine_detonations if hazards != null else 0,
+			vfx,
+			audio,
+			_get_active_waypoint_target()
+		)
+
 	if not is_headless:
 		# Smooth isometric camera follow
 		var target_cam := core.global_position + Vector3(0.0, 13.5, 10.5)
 		cam.global_position = cam.global_position.lerp(target_cam, 6.0 * delta)
 		_update_hud()
+
+
+func _get_active_waypoint_target() -> Vector3:
+	if not obj_railgun_breach and turret_body != null:
+		return turret_body.global_position
+	if not obj_centrifugal_smash and concrete_wall != null:
+		return concrete_wall.global_position
+	if not obj_stealth_pairwise and stealth_lure != null:
+		return stealth_lure.global_position
+	if not obj_ac_unlocked and ac_rotor != null:
+		return ac_rotor.global_position
+	if hazards != null:
+		return hazards.extraction_pos
+	return Vector3.ZERO
 
 
 func _handle_interactive_controls(delta: float) -> void:
@@ -637,6 +687,9 @@ func _run_headless_director(_delta: float) -> void:
 			hazards.turret_shots_fired, str(hazards.turret_disabled),
 			str(hazards.mine_disarmed), hazards.seed_cooled_total, str(obj_seed_extracted)
 		])
+		print("[SLICE] Campaign & Scoreboard   : sectors=%d/3 credits=%d CR peak_mass=%.1f kg rank=%s" % [
+			campaign.sectors_cleared, campaign.salvage_credits, campaign.peak_assembly_mass, campaign.final_rank
+		])
 		print("[SLICE] Combo 1 Polarity Railgun: PASS")
 		print("[SLICE] Combo 2 Centrifugal Whip: breaks=%d smash=%s" % [field.get_break_events(), str(obj_centrifugal_smash)])
 		print("[SLICE] Combo 3 Copper Eddy Drag: damped=%s" % str(obj_eddy_damped))
@@ -654,6 +707,10 @@ func _run_headless_director(_delta: float) -> void:
 			print("[SLICE] FAIL: Track 1 Step 2 Hazard AI / Extraction verification failed")
 			get_tree().quit(1)
 			return
+		if campaign.sectors_cleared < 3 or not campaign.campaign_complete or campaign.salvage_credits < 2100:
+			print("[SLICE] FAIL: Track 1 Step 3 Campaign / Scoreboard verification failed")
+			get_tree().quit(1)
+			return
 		print("[SLICE] RESULT: PASS")
 		get_tree().quit(0)
 
@@ -666,9 +723,15 @@ func _update_hud() -> void:
 	var turret_str := "DISABLED" if (hazards != null and hazards.turret_disabled) else ("LOCK %3.0f%%" % (hazards.turret_charge * 100.0) if hazards != null else "IDLE")
 	var mine_str := "DISARMED" if (hazards != null and hazards.mine_disarmed) else ("FLUX WARNING!" if (hazards != null and hazards.mine_warning) else "ARMED")
 	var seed_str := "EXTRACTED" if obj_seed_extracted else ("%.0f%% HEAT" % (hazards.seed_instability if hazards != null else 0.0))
+	var sector_banner: String = campaign.get_sector_banner() if campaign != null else "SECTOR 01"
+	var credits_val: int = campaign.salvage_credits if campaign != null else 0
+	var cleared_val: int = campaign.sectors_cleared if campaign != null else 0
 
 	var lines := PackedStringArray([
-		"=== MAGNETOCORE: BREACH & SALVAGE (Sector 04 Vertical Slice) ===",
+		"=== MAGNETOCORE: BREACH & SALVAGE | %s ===" % sector_banner,
+		"Campaign   : Sectors Cleared: %d/3 | Salvage Haul: %d CR | Peak Chassis: %.1f kg | [P] Scoreboard" % [
+			cleared_val, credits_val, campaign.peak_assembly_mass if campaign != null else 20.0
+		],
 		"Core Field : %s | Strength: %3.0f%% | Polarity: %+d | Mode: %s" % [
 			"ACTIVE" if field.field_enabled else "DARK (STEALTH)",
 			field.strength * 100.0, field.polarity, mode_names[m_idx]
@@ -688,16 +751,16 @@ func _update_hud() -> void:
 			signal_latch_count, signal_break_count, vfx.bursts_spawned if vfx != null else 0
 		],
 		"",
-		"--- SECTOR OBJECTIVES ---",
-		"[%s] 1. Polarity Railgun: Catch turret slugs with Ferro Armor, Flip Polarity (Q) + Pulse (E)" % ("X" if obj_railgun_breach else " "),
-		"[%s] 2. Anisotropic Girder & Centrifugal Whip: Align steel beam & spin-throw (J/L + Space)" % ("X" if (obj_aniso_aligned and obj_centrifugal_smash) else " "),
-		"[%s] 3. Eddy Brake & AC Lock: Cool Seed near Copper Coils & spin Vault Rotor in AC Mode (3/Tab)" % ("X" if (obj_eddy_damped and obj_ac_unlocked) else " "),
-		"[%s] 4. Cold-Core Stealth: Cut Core (Space) so Pairwise Lure disarms Proximity Mine" % ("X" if obj_stealth_pairwise else " "),
-		"[%s] 5. Reactor Seed Extraction: Deliver Reactor Seed to the unlocked Vault Extraction Pad" % ("X" if obj_seed_extracted else " "),
+		"--- CAMPAIGN OBJECTIVES (Sectors 01 -> 03) ---",
+		"[%s] S1-A. Polarity Railgun: Catch turret slugs with Ferro Armor, Flip Polarity (Q) + Pulse (E)" % ("X" if obj_railgun_breach else " "),
+		"[%s] S1-B. Anisotropic Girder & Centrifugal Whip: Align steel beam & spin-throw (J/L + Space)" % ("X" if (obj_aniso_aligned and obj_centrifugal_smash) else " "),
+		"[%s] S2-A. Eddy Brake & AC Lock: Cool Seed near Copper Coils & spin Vault Rotor in AC Mode (3/Tab)" % ("X" if (obj_eddy_damped and obj_ac_unlocked) else " "),
+		"[%s] S2-B. Cold-Core Stealth: Cut Core (Space) so Pairwise Lure disarms Proximity Mine" % ("X" if obj_stealth_pairwise else " "),
+		"[%s] S3-A. Reactor Seed Extraction: Deliver Reactor Seed to the unlocked Vault Extraction Pad" % ("X" if obj_seed_extracted else " "),
 		"",
-		"Controls: [WASD] Move  [Arrows] Tilt Axis  [J/L] Spin  [Q] Flip Polarity  [E] Pulse  [Space] Cut Field  [1/2/3] Mode  [T] CoM Trim  [V] Debug  [R] Reset"
+		"Controls: [WASD] Move [Arrows] Tilt [J/L] Spin [Q] Polarity [E] Pulse [Space] Stealth [1/2/3] Mode [P] Report [F1-F3] Sector [R] Reset"
 	])
 	hud_label.text = "\n".join(lines)
 
-	var ev_header := "--- LIVE MAGNETOFIELD SIGNAL & HAZARD FEED (E-1) ---\n"
+	var ev_header := "--- LIVE MAGNETOFIELD SIGNAL & CAMPAIGN FEED (E-1) ---\n"
 	event_label.text = ev_header + "\n".join(recent_events)

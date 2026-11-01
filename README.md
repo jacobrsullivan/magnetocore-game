@@ -26,6 +26,10 @@ This repository contains **zero C++ code**. It consumes the prebuilt
   clump, and breach disablement), Flux-Sensitive Proximity Mine danger ring & Cold-Core
   Pairwise disarm state machine, and Reactor Seed thermal runaway + Copper Eddy-Cooling +
   Vault Extraction Pad loop.
+- **`scripts/magneto_campaign.gd`**: 3-Sector Campaign progression (`Sector 01: Perimeter
+  Breach`, `Sector 02: Eddy Conduit & Minefield`, `Sector 03: Reactor Seed Extraction`),
+  animated 3D Blast Gates, floating 3D Waypoint Beacon, Salvage Credit economy (`CR`),
+  Peak Chassis Mass haul bonus, and Post-Run Salvage Scoreboard (`S / A / B / C` Rank).
 
 To update the engine addon from a local `magno-engine` build:
 
@@ -68,4 +72,6 @@ godot --headless --path . scenes/vertical_slice_vault.tscn
 | `[` / `]` | Adjust field strength (`0%` – `100%`) |
 | `T` | Toggle CoM Trim Assist (`com_trim_assist`: `0.65` vs `0.00`) |
 | `V` | Toggle 3D `MagnetoField` vector & ring debug overlay |
-| `R` | Reset sector |
+| `P` | Toggle Campaign Salvage Scoreboard & Rank Report |
+| `F1` / `F2` / `F3` | Jump directly to Campaign Sector 01 / 02 / 03 |
+| `R` | Reset campaign |

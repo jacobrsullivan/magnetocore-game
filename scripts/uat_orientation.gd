@@ -153,29 +153,33 @@ func setup(
 func _build_uat_ui(hud_canvas: CanvasLayer) -> void:
 	uat_panel = PanelContainer.new()
 	uat_panel.name = "UATOrientationPanel"
-	uat_panel.position = Vector2(680, 14)
-	uat_panel.custom_minimum_size = Vector2(580, 230)
+	uat_panel.position = Vector2(18, 138)
+	uat_panel.custom_minimum_size = Vector2(920, 290)
 
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.08, 0.14, 0.92)
-	style.border_width_left = 2
-	style.border_width_top = 2
-	style.border_width_right = 2
-	style.border_width_bottom = 2
-	style.border_color = Color(0.20, 0.88, 1.0, 0.90)
-	style.corner_radius_top_left = 6
-	style.corner_radius_top_right = 6
-	style.corner_radius_bottom_left = 6
-	style.corner_radius_bottom_right = 6
-	style.content_margin_left = 14
-	style.content_margin_right = 14
-	style.content_margin_top = 10
-	style.content_margin_bottom = 10
+	style.bg_color = Color(0.04, 0.07, 0.13, 0.90)
+	style.border_width_left = 3
+	style.border_width_top = 3
+	style.border_width_right = 3
+	style.border_width_bottom = 3
+	style.border_color = Color(0.20, 0.88, 1.0, 0.95)
+	style.corner_radius_top_left = 8
+	style.corner_radius_top_right = 8
+	style.corner_radius_bottom_left = 8
+	style.corner_radius_bottom_right = 8
+	style.content_margin_left = 18
+	style.content_margin_right = 18
+	style.content_margin_top = 14
+	style.content_margin_bottom = 14
 	uat_panel.add_theme_stylebox_override("panel", style)
 
 	uat_label = Label.new()
-	uat_label.add_theme_font_size_override("font_size", 13)
-	uat_label.add_theme_color_override("font_color", Color(0.94, 0.98, 1.0))
+	uat_label.custom_minimum_size = Vector2(880, 0)
+	uat_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	uat_label.add_theme_font_size_override("font_size", 21)
+	uat_label.add_theme_color_override("font_color", Color(0.96, 0.99, 1.0))
+	uat_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
+	uat_label.add_theme_constant_override("outline_size", 4)
 	uat_panel.add_child(uat_label)
 	uat_panel.visible = false
 	hud_canvas.add_child(uat_panel)

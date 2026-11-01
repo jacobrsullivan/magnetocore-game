@@ -514,15 +514,19 @@ func _setup_hud() -> void:
 	add_child(hud_canvas)
 
 	hud_label = Label.new()
-	hud_label.position = Vector2(18, 14)
-	hud_label.add_theme_font_size_override("font_size", 14)
-	hud_label.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
+	hud_label.position = Vector2(18, 12)
+	hud_label.add_theme_font_size_override("font_size", 21)
+	hud_label.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0))
+	hud_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
+	hud_label.add_theme_constant_override("outline_size", 4)
 	hud_canvas.add_child(hud_label)
 
 	event_label = Label.new()
-	event_label.position = Vector2(18, 520)
-	event_label.add_theme_font_size_override("font_size", 13)
-	event_label.add_theme_color_override("font_color", Color(0.55, 0.92, 0.78))
+	event_label.position = Vector2(18, 665)
+	event_label.add_theme_font_size_override("font_size", 19)
+	event_label.add_theme_color_override("font_color", Color(0.55, 0.95, 0.80))
+	event_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
+	event_label.add_theme_constant_override("outline_size", 4)
 	hud_canvas.add_child(event_label)
 
 
@@ -946,41 +950,55 @@ func _update_hud() -> void:
 	var credits_val: int = campaign.salvage_credits if campaign != null else 0
 	var cleared_val: int = campaign.sectors_cleared if campaign != null else 0
 
-	var lines := PackedStringArray([
-		"=== MAGNETOCORE: BREACH & SALVAGE | %s ===" % sector_banner,
-		"Mode / Nav : %s | Elev: %.2f m (Peak %.2f m) | [M] Toggle UAT/Mission | [Enter/N] Next UAT Step" % [
-			("UAT Step %d/9" % uat_step_val) if uat_on else ("Campaign %d/3 (%d CR)" % [cleared_val, credits_val]),
-			core.global_position.y, peak_core_elevation
-		],
-		"Core Field : %s | Strength: %3.0f%% | Polarity: %+d | Mode: %s" % [
-			"ACTIVE" if field.field_enabled else "DARK (STEALTH)",
-			field.strength * 100.0, field.polarity, mode_names[m_idx]
-		],
-		"Chassis    : %.1f kg (base 20 kg) | Latched: %d | CoM Offset: (%.2f, %.2f, %.2f) m | Trim Assist: %.0f%%" % [
-			field.get_assembly_mass(), field.get_latched_count(), com.x, com.y, com.z, field.com_trim_assist * 100.0
-		],
-		"Emitters   : %d / 8 active (%d culled) | Pairwise Magnets: %d active | |B|(1.5m): %.2f uT" % [
-			field.get_emitters_active(), field.get_emitters_culled(),
-			field.get_pairwise_active(), b_probe.length() * 1e6
-		],
-		"Hazards/AI : Turret: %s (shots=%d) | Mine: %s | Reactor Seed: %s" % [
-			turret_str, hazards.turret_shots_fired if hazards != null else 0, mine_str, seed_str
-		],
-		"Solver/VFX : eval %.1f us | apply %.1f us | 3D silhouettes=%d | bursts=%d" % [
-			field.get_last_eval_usec(), field.get_last_apply_usec(),
-			vfx.distinct_3d_shapes_built if vfx != null else 0, vfx.bursts_spawned if vfx != null else 0
-		],
-		"",
-		"--- CAMPAIGN OBJECTIVES (Sectors 01 -> 03) ---",
-		"[%s] S1-A. Polarity Railgun: Catch turret slugs with Ferro Armor, Flip Polarity (Q) + Pulse (E)" % ("X" if obj_railgun_breach else " "),
-		"[%s] S1-B. Anisotropic Girder & Centrifugal Whip: Align steel beam & spin-throw (J/L + Space)" % ("X" if (obj_aniso_aligned and obj_centrifugal_smash) else " "),
-		"[%s] S2-A. Eddy Brake & AC Lock: Cool Seed near Copper Coils & spin Vault Rotor in AC Mode (3/Tab)" % ("X" if (obj_eddy_damped and obj_ac_unlocked) else " "),
-		"[%s] S2-B. Cold-Core Stealth: Cut Core (Space) so Pairwise Lure disarms Proximity Mine" % ("X" if obj_stealth_pairwise else " "),
-		"[%s] S3-A. 3D Vault Extraction: Climb Upper Ramp (y=+0.85m) or Lower Pad with Reactor Seed" % ("X" if obj_seed_extracted else " "),
-		"",
-		"Controls: [WASD] Move [Z/X] Orbit [C/F] Zoom [Arrows] Tilt [J/L] Spin [Q] Polarity [E] Pulse [Space] Stealth [Enter/N] Next UAT [M] Mode [R] Reset"
-	])
-	hud_label.text = "\n".join(lines)
+	if uat_on:
+		var uat_lines := PackedStringArray([
+			"=== MAGNETOCORE: BREACH & SALVAGE | %s ===" % sector_banner,
+			"Core Field : %s | Strength: %3.0f%% | Polarity: %+d | Mode: %s | Elev: %.2f m" % [
+				"ACTIVE" if field.field_enabled else "DARK (STEALTH)",
+				field.strength * 100.0, field.polarity, mode_names[m_idx], core.global_position.y
+			],
+			"Chassis    : %.1f kg (base 20 kg) | Latched: %d | |B|(1.5m): %.2f uT | Trim Assist: %.0f%%" % [
+				field.get_assembly_mass(), field.get_latched_count(),
+				b_probe.length() * 1e6, field.com_trim_assist * 100.0
+			],
+			"Controls   : [WASD] Roll [J/L] Spin [Arrows] Tilt [Q] Flip [E] Pulse [Space] Stealth [Z/X C/F] Cam [M] Full Mission"
+		])
+		hud_label.text = "\n".join(uat_lines)
+	else:
+		var lines := PackedStringArray([
+			"=== MAGNETOCORE: BREACH & SALVAGE | %s ===" % sector_banner,
+			"Mode / Nav : Campaign %d/3 (%d CR) | Elev: %.2f m (Peak %.2f m) | [M] UAT Mode | [P] Scoreboard" % [
+				cleared_val, credits_val, core.global_position.y, peak_core_elevation
+			],
+			"Core Field : %s | Strength: %3.0f%% | Polarity: %+d | Mode: %s" % [
+				"ACTIVE" if field.field_enabled else "DARK (STEALTH)",
+				field.strength * 100.0, field.polarity, mode_names[m_idx]
+			],
+			"Chassis    : %.1f kg (base 20 kg) | Latched: %d | CoM Offset: (%.2f, %.2f, %.2f) m | Trim Assist: %.0f%%" % [
+				field.get_assembly_mass(), field.get_latched_count(), com.x, com.y, com.z, field.com_trim_assist * 100.0
+			],
+			"Emitters   : %d / 8 active (%d culled) | Pairwise Magnets: %d active | |B|(1.5m): %.2f uT" % [
+				field.get_emitters_active(), field.get_emitters_culled(),
+				field.get_pairwise_active(), b_probe.length() * 1e6
+			],
+			"Hazards/AI : Turret: %s (shots=%d) | Mine: %s | Reactor Seed: %s" % [
+				turret_str, hazards.turret_shots_fired if hazards != null else 0, mine_str, seed_str
+			],
+			"Solver/VFX : eval %.1f us | apply %.1f us | 3D silhouettes=%d | bursts=%d" % [
+				field.get_last_eval_usec(), field.get_last_apply_usec(),
+				vfx.distinct_3d_shapes_built if vfx != null else 0, vfx.bursts_spawned if vfx != null else 0
+			],
+			"",
+			"--- CAMPAIGN OBJECTIVES (Sectors 01 -> 03) ---",
+			"[%s] S1-A. Polarity Railgun: Catch turret slugs with Ferro Armor, Flip Polarity (Q) + Pulse (E)" % ("X" if obj_railgun_breach else " "),
+			"[%s] S1-B. Anisotropic Girder & Centrifugal Whip: Align steel beam & spin-throw (J/L + Space)" % ("X" if (obj_aniso_aligned and obj_centrifugal_smash) else " "),
+			"[%s] S2-A. Eddy Brake & AC Lock: Cool Seed near Copper Coils & spin Vault Rotor in AC Mode (3/Tab)" % ("X" if (obj_eddy_damped and obj_ac_unlocked) else " "),
+			"[%s] S2-B. Cold-Core Stealth: Cut Core (Space) so Pairwise Lure disarms Proximity Mine" % ("X" if obj_stealth_pairwise else " "),
+			"[%s] S3-A. 3D Vault Extraction: Climb Upper Ramp (y=+0.85m) or Lower Pad with Reactor Seed" % ("X" if obj_seed_extracted else " "),
+			"",
+			"Controls: [WASD] Move [Z/X] Orbit [C/F] Zoom [Arrows] Tilt [J/L] Spin [Q] Polarity [E] Pulse [Space] Stealth [M] UAT Mode [R] Reset"
+		])
+		hud_label.text = "\n".join(lines)
 
 	var ev_header := "--- LIVE MAGNETOFIELD SIGNAL & CAMPAIGN FEED (E-1) ---\n"
 	event_label.text = ev_header + "\n".join(recent_events)

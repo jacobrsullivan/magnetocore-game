@@ -83,21 +83,23 @@ func setup(parent_canvas: CanvasLayer) -> void:
 	if parent_canvas != null:
 		scoreboard_panel = PanelContainer.new()
 		scoreboard_panel.name = "SalvageScoreboard"
-		scoreboard_panel.position = Vector2(280, 110)
-		scoreboard_panel.custom_minimum_size = Vector2(620, 380)
+		scoreboard_panel.position = Vector2(220, 95)
+		scoreboard_panel.custom_minimum_size = Vector2(780, 460)
 		scoreboard_panel.visible = false
 
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color(0.04, 0.08, 0.14, 0.94)
 		style.border_color = Color(0.20, 0.88, 1.0, 0.90)
-		style.set_border_width_all(2)
+		style.set_border_width_all(3)
 		style.set_corner_radius_all(8)
-		style.set_content_margin_all(20)
+		style.set_content_margin_all(22)
 		scoreboard_panel.add_theme_stylebox_override("panel", style)
 
 		scoreboard_label = Label.new()
-		scoreboard_label.add_theme_font_size_override("font_size", 15)
-		scoreboard_label.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0))
+		scoreboard_label.add_theme_font_size_override("font_size", 21)
+		scoreboard_label.add_theme_color_override("font_color", Color(0.95, 0.99, 1.0))
+		scoreboard_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
+		scoreboard_label.add_theme_constant_override("outline_size", 4)
 		scoreboard_panel.add_child(scoreboard_label)
 		parent_canvas.add_child(scoreboard_panel)
 

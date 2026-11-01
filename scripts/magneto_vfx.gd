@@ -106,10 +106,63 @@ void fragment() {
 }
 """
 
+const CORE_CHECKER_SHADER_CODE := """
+shader_type spatial;
+
+uniform float field_polarity = 1.0;
+uniform float field_strength = 1.0;
+uniform float field_enabled = 1.0;
+
+varying vec3 v_local_nrm;
+
+void vertex() {
+	v_local_nrm = normalize(VERTEX);
+}
+
+void fragment() {
+	vec3 n = normalize(v_local_nrm);
+	// Spherical longitude (-PI..PI) and latitude (-PI/2..PI/2) locked to object space
+	float lon = atan(n.z, n.x);
+	float lat = asin(clamp(n.y, -1.0, 1.0));
+
+	// 8 longitude sectors x 4 latitude bands = high-contrast spherical checkerboard
+	float u_cell = floor((lon / 3.14159265 + 1.0) * 4.0);
+	float v_cell = floor((lat / 1.57079632 + 1.0) * 2.0);
+	float checker = mod(u_cell + v_cell, 2.0);
+
+	// Crisp equatorial band and prime-meridian seam for unambiguous roll & spin readability
+	float equator_band = smoothstep(0.065, 0.025, abs(n.y));
+	float meridian_band = smoothstep(0.050, 0.018, abs(n.x)) * step(0.0, n.z);
+
+	vec3 dark_tile = vec3(0.08, 0.11, 0.17);
+	vec3 bright_north = vec3(0.16, 0.90, 1.00);
+	vec3 bright_south = vec3(1.00, 0.24, 0.50);
+	vec3 bright_stealth = vec3(0.42, 0.50, 0.60);
+
+	vec3 bright_tile = (field_enabled < 0.5)
+		? bright_stealth
+		: ((field_polarity >= 0.0) ? bright_north : bright_south);
+
+	vec3 col = mix(dark_tile, bright_tile, checker);
+	// Gold-white equatorial stripe & bright meridian tick
+	vec3 seam_col = (field_enabled < 0.5) ? vec3(0.65, 0.72, 0.80) : vec3(1.00, 0.92, 0.45);
+	col = mix(col, seam_col, clamp(equator_band * 0.85 + meridian_band * 0.75, 0.0, 1.0));
+
+	float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
+	ALBEDO = col;
+	METALLIC = mix(0.75, 0.30, checker);
+	ROUGHNESS = mix(0.28, 0.18, checker);
+	float em_scale = (field_enabled < 0.5) ? 0.15 : (0.45 + clamp(field_strength, 0.0, 2.5) * 0.35);
+	EMISSION = (col * checker * 0.55 + seam_col * equator_band * 0.45 + bright_tile * fresnel * 0.85) * em_scale;
+}
+"""
+
 var is_headless: bool = false
 var field_disc: MeshInstance3D
 var field_shader_mat: ShaderMaterial
 var core_mat: StandardMaterial3D
+var core_checker_mat: ShaderMaterial
+var core_checker_applied: bool = false
 var core_axis_ring: MeshInstance3D
 var core_north_cap: MeshInstance3D
 var core_south_cap: MeshInstance3D
@@ -144,11 +197,16 @@ func setup(headless: bool, core_body: RigidBody3D) -> void:
 	field_disc.position = Vector3(0.0, 0.025, 0.0)
 	add_child(field_disc)
 
-	# 2. Core 3D dipole gimbal ring + North/South pole indicator caps
+	# 2. Core 3D spherical checker-pattern shader + dipole gimbal ring + North/South pole caps
 	if core_body != null:
 		for child in core_body.get_children():
 			if child is MeshInstance3D:
-				core_mat = child.material_override as StandardMaterial3D
+				var checker_sh := Shader.new()
+				checker_sh.code = CORE_CHECKER_SHADER_CODE
+				core_checker_mat = ShaderMaterial.new()
+				core_checker_mat.shader = checker_sh
+				child.material_override = core_checker_mat
+				core_checker_applied = true
 				break
 
 		core_axis_ring = MeshInstance3D.new()
@@ -721,8 +779,12 @@ func update_vfx(core_body: RigidBody3D, field: MagnetoField) -> void:
 	field_shader_mat.set_shader_parameter("field_enabled", 1.0 if field.field_enabled else 0.0)
 	field_shader_mat.set_shader_parameter("dipole_dir_xz", Vector2(up_axis.x, up_axis.z))
 
-	# 2. Update Core avatar sphere emissive color (Cyan +1 / Crimson -1 / Dark Stealth)
-	if core_mat != null:
+	# 2. Update Core avatar sphere checker shader uniforms (Cyan +1 / Crimson -1 / Dark Stealth)
+	if core_checker_mat != null:
+		core_checker_mat.set_shader_parameter("field_polarity", float(field.polarity))
+		core_checker_mat.set_shader_parameter("field_strength", norm_strength)
+		core_checker_mat.set_shader_parameter("field_enabled", 1.0 if field.field_enabled else 0.0)
+	elif core_mat != null:
 		if not field.field_enabled:
 			core_mat.albedo_color = Color(0.22, 0.28, 0.36)
 			core_mat.emission = Color(0.05, 0.10, 0.15)
@@ -761,6 +823,11 @@ func update_vfx(core_body: RigidBody3D, field: MagnetoField) -> void:
 			var b_mag := field.sample_field_at(rb.global_position).length()
 			var flux_glow := clampf(b_mag * 2.0e5 * 0.35, 0.04, 1.15)
 			mat.emission_energy_multiplier = flux_glow
+
+
+func clear_dynamic_entries() -> void:
+	conductive_entries.clear()
+	ferro_entries.clear()
 
 
 func _create_mat(

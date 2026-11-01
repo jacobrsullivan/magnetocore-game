@@ -11,6 +11,7 @@ const MagnetoAudio := preload("res://scripts/magneto_audio.gd")
 const MagnetoVFX := preload("res://scripts/magneto_vfx.gd")
 const MagnetoHazards := preload("res://scripts/magneto_hazards.gd")
 const MagnetoCampaign := preload("res://scripts/magneto_campaign.gd")
+const MagnetoUAT := preload("res://scripts/uat_orientation.gd")
 
 var core: RigidBody3D
 var field: MagnetoField
@@ -22,6 +23,7 @@ var audio: Node
 var vfx: Node3D
 var hazards: Node3D
 var campaign: Node3D
+var uat: Node3D
 
 var is_headless: bool = false
 var step_count: int = 0
@@ -85,12 +87,23 @@ func _ready() -> void:
 	campaign = MagnetoCampaign.new()
 	campaign.name = "MagnetoCampaign"
 	add_child(campaign)
+	uat = MagnetoUAT.new()
+	uat.name = "MagnetoUAT"
+	add_child(uat)
 	_build_sector()
 	audio.setup(is_headless)
 	vfx.setup(is_headless, core)
 	hazards.setup(turret_body, stealth_mine, stealth_lure, reactor_seed, copper_ring, mine_initial_pos)
 	_setup_hud()
 	campaign.setup(hud_canvas)
+	uat.setup(
+		core, field, armor_plates, rail_darts, turret_body,
+		anisotropic_girder, concrete_wall, copper_ring, ac_rotor,
+		stealth_lure, stealth_mine, reactor_seed, wall_repulsor,
+		self, hazards, campaign, audio, vfx, hud_canvas
+	)
+	if not is_headless:
+		uat.start_uat_mode(1)
 	print("[SLICE] MagnetoCore: Breach & Salvage vertical slice ready (headless=%s)" % str(is_headless))
 
 
@@ -556,12 +569,32 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F3:
 				if campaign != null:
 					campaign.jump_to_sector(3, core, field)
+			KEY_ENTER, KEY_KP_ENTER, KEY_N:
+				if uat != null and uat.uat_active:
+					uat.next_step()
+					_log_event("UAT    Step -> %d / 9" % uat.current_step)
+			KEY_BACKSPACE, KEY_B:
+				if uat != null and uat.uat_active:
+					uat.prev_step()
+					_log_event("UAT    Step -> %d / 9" % uat.current_step)
+			KEY_M:
+				if uat != null:
+					if uat.uat_active:
+						uat.exit_to_full_mission()
+						_log_event("MODE   Switched to Full Vault Campaign Mission")
+					else:
+						uat.start_uat_mode(1)
+						_log_event("MODE   Switched to Single-Object UAT Orientation (Step 1/9)")
 			KEY_BRACKETLEFT:
 				field.strength = maxf(0.0, field.strength - 0.1)
 			KEY_BRACKETRIGHT:
 				field.strength = minf(1.0, field.strength + 0.1)
 			KEY_R:
-				get_tree().reload_current_scene()
+				if uat != null and uat.uat_active:
+					uat.reset_current_step()
+					_log_event("UAT    Reset Step %d / 9" % uat.current_step)
+				else:
+					get_tree().reload_current_scene()
 
 
 func _physics_process(delta: float) -> void:
@@ -576,6 +609,9 @@ func _physics_process(delta: float) -> void:
 	else:
 		_run_headless_director(delta)
 
+	if uat != null:
+		uat.update_uat(delta, tilt_pitch, tilt_roll)
+
 	if hazards != null:
 		hazards.update_hazards(delta, core, field, vfx, audio, obj_ac_unlocked)
 	if audio != null:
@@ -585,7 +621,7 @@ func _physics_process(delta: float) -> void:
 
 	_evaluate_mission_objectives()
 
-	if campaign != null:
+	if campaign != null and (uat == null or not uat.uat_active):
 		campaign.update_campaign(
 			delta,
 			field.get_assembly_mass(),
@@ -825,6 +861,19 @@ func _run_headless_director(_delta: float) -> void:
 			and cop_col != null and (cop_col.shape is CylinderShape3D)
 			and vfx.distinct_3d_shapes_built >= 15
 		)
+		# Verify UAT single-object isolation on Step 2 (FerroArmor visible, RailDart parked & hidden)
+		field.field_enabled = false
+		uat._apply_step_layout(2)
+		var uat_step2_isolated: bool = (
+			armor_plates[0].visible
+			and not rail_darts[0].visible
+			and not turret_body.visible
+		)
+		var checker_and_uat_ok: bool = (
+			vfx.core_checker_applied
+			and uat != null
+			and uat_step2_isolated
+		)
 		print("[SLICE] ===== MAGNETOCORE VERTICAL SLICE VERIFICATION =====")
 		print("[SLICE] E-1 Godot Signals       : latches=%d breaks=%d" % [signal_latch_count, signal_break_count])
 		print("[SLICE] E-2 Per-body Latch/Break: turret stayed unlatched; heavy armor held")
@@ -836,6 +885,9 @@ func _run_headless_director(_delta: float) -> void:
 		])
 		print("[SLICE] Step B 3D Multi-Level   : peak_core_elevation=%.2f m upper_deck_extracted=%s" % [
 			peak_core_elevation, str(obj_seed_extracted)
+		])
+		print("[SLICE] Core Checker & UAT Suite: checker_shader=%s uat_steps=9 verified=%s" % [
+			str(vfx.core_checker_applied), str(checker_and_uat_ok)
 		])
 		print("[SLICE] Juice VFX & Two-Tone    : two_tone_dipole=%s eddy_glow=%.3f bursts=%d" % [
 			str(has_two_tone), vfx.max_eddy_glow_recorded, vfx.bursts_spawned
@@ -860,8 +912,8 @@ func _run_headless_director(_delta: float) -> void:
 			print("[SLICE] FAIL: one or more vertical slice objectives did not complete")
 			get_tree().quit(1)
 			return
-		if not shapes_3d_ok or peak_core_elevation < 1.25:
-			print("[SLICE] FAIL: Step A (3D shapes) or Step B (3D multi-elevation) verification failed")
+		if not shapes_3d_ok or peak_core_elevation < 1.25 or not checker_and_uat_ok:
+			print("[SLICE] FAIL: Step A (3D shapes), Step B (3D multi-elevation), or Core Checker/UAT verification failed")
 			get_tree().quit(1)
 			return
 		if not has_two_tone or vfx.max_eddy_glow_recorded <= 0.1 or audio.latches_played < 4:
@@ -888,14 +940,17 @@ func _update_hud() -> void:
 	var turret_str := "DISABLED" if (hazards != null and hazards.turret_disabled) else ("LOCK %3.0f%%" % (hazards.turret_charge * 100.0) if hazards != null else "IDLE")
 	var mine_str := "DISARMED" if (hazards != null and hazards.mine_disarmed) else ("FLUX WARNING!" if (hazards != null and hazards.mine_warning) else "ARMED")
 	var seed_str := "EXTRACTED" if obj_seed_extracted else ("%.0f%% HEAT" % (hazards.seed_instability if hazards != null else 0.0))
-	var sector_banner: String = campaign.get_sector_banner() if campaign != null else "SECTOR 01"
+	var uat_on: bool = uat != null and uat.uat_active
+	var uat_step_val: int = uat.current_step if uat != null else 1
+	var sector_banner: String = ("UAT ORIENTATION STEP %d / 9 (SINGLE-OBJECT BAY)" % uat_step_val) if uat_on else (campaign.get_sector_banner() if campaign != null else "SECTOR 01")
 	var credits_val: int = campaign.salvage_credits if campaign != null else 0
 	var cleared_val: int = campaign.sectors_cleared if campaign != null else 0
 
 	var lines := PackedStringArray([
 		"=== MAGNETOCORE: BREACH & SALVAGE | %s ===" % sector_banner,
-		"Campaign   : Sectors: %d/3 | Salvage: %d CR | Elev: %.2f m (Peak %.2f m) | [P] Scoreboard" % [
-			cleared_val, credits_val, core.global_position.y, peak_core_elevation
+		"Mode / Nav : %s | Elev: %.2f m (Peak %.2f m) | [M] Toggle UAT/Mission | [Enter/N] Next UAT Step" % [
+			("UAT Step %d/9" % uat_step_val) if uat_on else ("Campaign %d/3 (%d CR)" % [cleared_val, credits_val]),
+			core.global_position.y, peak_core_elevation
 		],
 		"Core Field : %s | Strength: %3.0f%% | Polarity: %+d | Mode: %s" % [
 			"ACTIVE" if field.field_enabled else "DARK (STEALTH)",
@@ -923,7 +978,7 @@ func _update_hud() -> void:
 		"[%s] S2-B. Cold-Core Stealth: Cut Core (Space) so Pairwise Lure disarms Proximity Mine" % ("X" if obj_stealth_pairwise else " "),
 		"[%s] S3-A. 3D Vault Extraction: Climb Upper Ramp (y=+0.85m) or Lower Pad with Reactor Seed" % ("X" if obj_seed_extracted else " "),
 		"",
-		"Controls: [WASD] Move [Z/X] Orbit Cam [C/F] Zoom/Pitch [Arrows] Tilt [J/L] Spin [Q] Polarity [E] Pulse [Space] Stealth [1/2/3] Mode [P] Report [R] Reset"
+		"Controls: [WASD] Move [Z/X] Orbit [C/F] Zoom [Arrows] Tilt [J/L] Spin [Q] Polarity [E] Pulse [Space] Stealth [Enter/N] Next UAT [M] Mode [R] Reset"
 	])
 	hud_label.text = "\n".join(lines)
 

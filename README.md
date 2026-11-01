@@ -22,10 +22,18 @@ This repository contains **zero C++ code**. It consumes the prebuilt
   - **Ground-Projected Magnetic Field Shader (`GroundFieldAura`):** Concentric flux waves at
     `R_latch = 0.75 m` and `R_field = 4.0 m`, polarity color shift, dipole tilt lobes,
     stealth ring, and 3D elevation tracking.
+  - **Core 8×4 Spherical Checker-Pattern Shader (`CORE_CHECKER_SHADER_CODE`):** Object-space
+    spherical checkerboard (Obsidian Slate & Electric Cyan/Crimson) with a high-contrast
+    gold equatorial band and prime-meridian seam so physical sphere rolling (`WASD`) and yaw
+    spin (`J/L`) are immediately distinguishable from the independent `MagnetoField` dipole
+    gimbal ring (`Arrow Keys`).
   - **3D Dipole Gimbal Ring & Material Readability:** Core 3D `TorusMesh` gimbal with
     Crimson North cone / Cobalt South cylinder beacons, two-tone permanent magnet meshes
     (`R-4`), dynamic Copper Eddy-Current amber glow (`|B|^2 |v_perp|`), and pooled
     `CPUParticles3D` spark bursts.
+- **`scripts/uat_orientation.gd`**: 9-Step Progressive Single-Object User Orientation & UAT
+  Suite (`Step 1` through `Step 9`) that isolates one object type per step in a clean test
+  bay with live UAT pass criteria and instant toggle (`[M]`) into the full Vault campaign.
 - **`scripts/magneto_audio.gd`**: Real-time procedural `AudioStreamGenerator` synthesizer
   producing continuous Core electromagnetic hum (`DC`/`AC`), mass-scaled metallic latch
   clanks, magnetic shear break snaps, turret coilgun shots, and disarm/extraction chimes.
@@ -88,8 +96,11 @@ godot --headless --path . scenes/vertical_slice_vault.tscn
 | `T` | Toggle CoM Trim Assist (`com_trim_assist`: `0.65` vs `0.00`) |
 | `V` | Toggle 3D `MagnetoField` vector & ring debug overlay |
 | `P` | Toggle Campaign Salvage Scoreboard & Rank Report |
+| `Enter` / `N` | Advance to the next Single-Object UAT Orientation Step (`1 -> 9`) |
+| `Backspace` / `B` | Return to the previous UAT Orientation Step |
+| `M` | Toggle between **Single-Object UAT Orientation Mode** and **Full Vault Campaign Mission** |
 | `F1` / `F2` / `F3` | Jump directly to Campaign Sector 01 / 02 / 03 |
-| `R` | Reset campaign |
+| `R` | Reset current UAT step (in UAT Mode) or reload campaign |
 
 ---
 
@@ -160,7 +171,7 @@ Every gameplay object uses an appropriate Jolt 3D collision shape (`MagnetoBody:
 
 | Object | Jolt `Shape3D` | 3D Visual Silhouette (`ShapeKind`) |
 |---|---|---|
-| `Core` | `SphereShape3D` (`r = 0.50 m`) | Metallic cyan sphere + 3D `TorusMesh` dipole gimbal ring + North cone / South cylinder beacons |
+| `Core` | `SphereShape3D` (`r = 0.50 m`) | Object-space 8×4 spherical checkerboard shader (Obsidian Slate & Electric Cyan/Crimson + gold equatorial seam) + 3D `TorusMesh` dipole gimbal ring + North cone / South cylinder beacons |
 | `FerroArmor` | `CylinderShape3D` | Beveled 8-sided octagonal shield disc + `TorusMesh` metallic rim |
 | `RailDart` | `CapsuleShape3D` | Aerodynamic two-tone conical/cylindrical dart (Crimson North nose cone + White divider ring + Cobalt South tail cylinder) |
 | `SecurityTurret` | `CylinderShape3D` | Armored 8-sided base pedestal + rotating `TurretSwivelHead` dome + dual railgun barrels + laser sight |
@@ -187,3 +198,20 @@ The Vault facility spans multiple 3D elevations (`y = 0.00 m` to `y = +2.45 m`):
 
 7.1. **3-Sector Progression:** Clearing sector objectives opens animated 3D Blast Gates and advances the floating 3D Waypoint Beacon across **Sector 01 (Perimeter Breach)**, **Sector 02 (Eddy Conduit & Minefield)**, and **Sector 03 (Reactor Seed Extraction)**.  
 7.2. **Salvage Credits & Rank (`S / A / B / C`):** Players earn Salvage Credits (`CR`) for each breached hazard, disarmed mine, cooled thermal unit, and peak chassis mass hauled, culminating in the Post-Run Salvage Scoreboard (`[P]`).
+
+### 8. Single-Object UAT Orientation Suite (`scripts/uat_orientation.gd`)
+
+Interactive runs start in **Single-Object UAT Orientation Mode** (`[M]` toggles between UAT Mode and the Full Vault Campaign Mission). Each step isolates one object type in a clean bay so the user can test and verify each capability without distractions:
+
+| UAT Step | Single Active Object Type | Capability Verified |
+|---|---|---|
+| **Step 1 / 9** | `Core` Sphere Only (+ Target Ring) | 8×4 spherical checker rolling (`WASD`), equatorial yaw spin (`J/L`), independent 3D dipole gimbal tilt (`Arrow Keys`), and 3D Camera Orbit/Zoom (`Z/X`, `C/F`). |
+| **Step 2 / 9** | `FerroArmor` Discs Only | Outer `R_field` (`4.0 m`) attraction, inner `R_latch` (`0.75 m`) compound latching, polarity-invariant hold (`Q` keeps Ferro attached in both `+1` and `-1`), and `Spacebar` release. |
+| **Step 3 / 9** | `RailDart` Magnets Only | Two-tone dipole alignment ($\mathbf{m} \times \mathbf{B}$), latching on `+1`, and firing via **Polarity Flip (`Q`) + 3× Pulse (`E`)**. |
+| **Step 4 / 9** | `AnisoSteelGirder` I-Beam Only | Shape-anisotropy magnetic torque ($\boldsymbol{\tau}_{\text{aniso}}$, `anisotropy = 0.85`) aligning the steel I-beam remotely. |
+| **Step 5 / 9** | `CopperEddyBrake` Coil Only | Conductive Lorentz Eddy-Current drag ($\mathbf{F}_{\text{eddy}} \propto -\|\mathbf{B}\|^2 \mathbf{v}_\perp$) and dynamic amber induction glow. |
+| **Step 6 / 9** | `ACVaultRotor` Turbine Only | **6.0 Hz AC Resonance Mode (`3` / `Tab`)** driving continuous synchronous turbine rotation (`> 2.5 rad`). |
+| **Step 7 / 9** | `ConcreteBulkhead` (+ 2 `FerroArmor`) | **Centrifugal Whip Breach:** spinning up a latched clump (`J/L`) and cutting the field (`Spacebar`) to smash an inert barrier. |
+| **Step 8 / 9** | `FerroProximityMine` + `PairwiseLureMagnet` | **Cold-Core Stealth (`Spacebar`):** cutting Core flux so pairwise magnet-to-magnet attraction disarms the proximity mine. |
+| **Step 9 / 9** | `UpperVaultRamp` + `OverheadHoistEmitter` + `ReactorSeed` | **3D Multi-Elevation Traversal:** climbing the `-20°` 3D ramp assisted by the overhead `TorusMesh` hoist emitter (`y = +2.35 m`) onto the `UpperExtractionDeck` (`y = +0.85 m`). |
+

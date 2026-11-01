@@ -1,0 +1,58 @@
+# MagnetoCore: Breach & Salvage
+
+**Isometric 3D Tactical Magnetic Salvage & Extraction Game** built on the standalone
+[`MagnetoForce`](../magno-engine) (`v0.3.0`) GDExtension addon for Godot 4 + Jolt Physics.
+
+## Architecture: Clean Engine / Game Separation
+
+This repository contains **zero C++ code**. It consumes the prebuilt
+`addons/magnetoforce/` binary package (`v0.3.0`) solely through:
+
+- **`MagnetoField`** (`Node3D`) properties, spatial queries (`sample_field_at`), CoM trim
+  assist (`com_trim_assist`), and Godot signals (`body_latched`, `body_broken`,
+  `emitter_budget_culled`).
+- **`MagnetoBody`** (`Node`) Inspector properties (`material_class`, `can_latch`,
+  `break_force_scale`, `anisotropy`, `moment`, `emitter_strength`, `standalone_emitter`).
+
+To update the engine addon from a local `magno-engine` build:
+
+```bash
+unzip -o ../magno-engine/dist/magnetoforce-addon-v0.3.0.zip -d .
+```
+
+## Running the Vertical Slice (`Sector 04: High-Flux Reactor Vault`)
+
+First-time bootstrap (registers the GDExtension with Godot):
+
+```bash
+godot --headless --editor --quit --path .
+```
+
+Play interactively (Isometric 3D Diorama Camera + HUD):
+
+```bash
+godot --path . scenes/vertical_slice_vault.tscn
+```
+
+Run the automated headless verification suite (exercises all 5 signature combos + all
+`v0.3` engine features):
+
+```bash
+godot --headless --path . scenes/vertical_slice_vault.tscn
+```
+
+## Controls (Interactive Mode)
+
+| Key / Input | Action |
+|---|---|
+| `W A S D` | Roll / drive the `0.5 m` electromagnetic Core |
+| `Arrow Keys` | Tilt the magnetic dipole axis ($\hat{\mathbf{m}}$) |
+| `J` / `L` | Apply spin torque ($\boldsymbol{\omega}$) for Centrifugal Whip throws |
+| `Q` | Flip Polarity (`+1` North / `-1` South) — holds `Ferro` armor while firing `PermanentMagnet` rail-darts |
+| `E` | Trigger **3× Capacitor Pulse** (`Mode::Pulse` — combines with `Q` for the **Polarity Railgun Volley**) |
+| `Space` (hold) | Cut Core field (`field_enabled = false`) — releases clump with tangential momentum $\mathbf{v}_{\text{core}} + \boldsymbol{\omega}\times\mathbf{r}$ and enables Cold-Core Stealth |
+| `1` / `2` / `3` | Switch `DC` / `Pulse` / `AC` (`6 Hz` resonance spin) |
+| `[` / `]` | Adjust field strength (`0%` – `100%`) |
+| `T` | Toggle CoM Trim Assist (`com_trim_assist`: `0.65` vs `0.00`) |
+| `V` | Toggle 3D `MagnetoField` vector & ring debug overlay |
+| `R` | Reset sector |

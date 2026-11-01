@@ -1,0 +1,9 @@
+# Godot 4+ cache & import artifacts
+.godot/
+.import/
+export_presets.cfg
+*.translation
+
+# OS metadata
+.DS_Store
+*.bak

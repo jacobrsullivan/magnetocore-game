@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://c6m8q2v4x9n1p"]
+
+[ext_resource type="Script" path="res://scripts/vertical_slice_vault.gd" id="1_slice"]
+
+[node name="VerticalSliceVault" type="Node3D"]
+script = ExtResource("1_slice")

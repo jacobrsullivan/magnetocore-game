@@ -7,11 +7,16 @@ extends Node3D
 ## MagnetoBody nodes, Godot signals (E-1), per-body latch/break rules (E-2), spatial
 ## field sampling (E-3), CoM trim assist (E-4), and ferromagnetic shape anisotropy (E-5).
 
+const MagnetoAudio := preload("res://scripts/magneto_audio.gd")
+const MagnetoVFX := preload("res://scripts/magneto_vfx.gd")
+
 var core: RigidBody3D
 var field: MagnetoField
 var cam: Camera3D
 var hud_label: Label
 var event_label: Label
+var audio: Node
+var vfx: Node3D
 
 var is_headless: bool = false
 var step_count: int = 0
@@ -59,7 +64,15 @@ var mine_initial_pos: Vector3 = Vector3.ZERO
 func _ready() -> void:
 	is_headless = DisplayServer.get_name() == "headless"
 	_setup_environment()
+	audio = MagnetoAudio.new()
+	audio.name = "MagnetoAudio"
+	add_child(audio)
+	vfx = MagnetoVFX.new()
+	vfx.name = "MagnetoVFX"
+	add_child(vfx)
 	_build_sector()
+	audio.setup(is_headless)
+	vfx.setup(is_headless, core)
 	_setup_hud()
 	print("[SLICE] MagnetoCore: Breach & Salvage vertical slice ready (headless=%s)" % str(is_headless))
 
@@ -109,18 +122,28 @@ func _log_event(msg: String) -> void:
 
 func _on_body_latched(body: RigidBody3D, impact_speed: float) -> void:
 	signal_latch_count += 1
+	if audio != null:
+		audio.play_latch(impact_speed, field.get_assembly_mass())
 	if body != null:
+		if vfx != null:
+			vfx.spawn_spark_burst(body.global_position, Color(0.25, 0.92, 1.0), 16, 1.0)
 		_log_event("LATCH  %-16s (v=%.1f m/s, mass=%.1f kg)" % [body.name, impact_speed, field.get_assembly_mass()])
 
 
 func _on_body_broken(body: RigidBody3D, break_impulse: float) -> void:
 	signal_break_count += 1
+	if audio != null:
+		audio.play_break(break_impulse)
 	if body != null:
+		if vfx != null:
+			vfx.spawn_spark_burst(body.global_position, Color(1.0, 0.35, 0.20), 22, 1.35)
 		_log_event("BREAK  %-16s (J=%.1f N*s)" % [body.name, break_impulse])
 
 
 func _on_emitter_culled(body: Node3D) -> void:
 	signal_culled_count += 1
+	if audio != null:
+		audio.play_culled()
 	if body != null:
 		_log_event("CULLED %-16s (emitter_max=8)" % body.name)
 
@@ -303,12 +326,15 @@ func _spawn_box(
 	cs.shape = box
 	rb.add_child(cs)
 
-	var mi := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = sz
-	mi.mesh = mesh
-	mi.material_override = _make_mat(col, 0.5, 0.35)
-	rb.add_child(mi)
+	if vfx != null:
+		vfx.build_body_visuals(rb, sz, col, mat_class, mom_axis, aniso)
+	else:
+		var mi := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = sz
+		mi.mesh = mesh
+		mi.material_override = _make_mat(col, 0.5, 0.35)
+		rb.add_child(mi)
 
 	var mb := MagnetoBody.new()
 	mb.name = "MagnetoBody"
@@ -350,14 +376,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		match k.keycode:
 			KEY_Q:
 				field.polarity = -field.polarity
+				if audio != null:
+					audio.play_polarity_flip(field.polarity)
 				_log_event("INPUT  Polarity flipped -> %+d" % field.polarity)
 			KEY_E:
 				field.trigger_pulse()
+				if audio != null:
+					audio.play_pulse()
+				if vfx != null:
+					vfx.spawn_spark_burst(core.global_position, Color(1.0, 0.85, 0.25), 26, 1.5)
 				_log_event("INPUT  Triggered 3x Pulse (Modulated=%.0f)" % field.get_modulated_moment())
 			KEY_1:
 				field.set_mode(0)
 			KEY_2:
 				field.trigger_pulse()
+				if audio != null:
+					audio.play_pulse()
 			KEY_3, KEY_TAB:
 				field.set_mode(2)
 				field.set_ac_freq(6.0)
@@ -385,6 +419,11 @@ func _physics_process(delta: float) -> void:
 		_handle_interactive_controls(delta)
 	else:
 		_run_headless_director(delta)
+
+	if audio != null:
+		audio.update_field_state(field)
+	if vfx != null:
+		vfx.update_vfx(core, field)
 
 	_evaluate_mission_objectives()
 
@@ -424,6 +463,8 @@ func _evaluate_mission_objectives() -> void:
 	# 1. Polarity Railgun Turret Breach: turret knocked away from its post (x > 2.65)
 	if turret_body != null and turret_body.global_position.x > 2.60 and not obj_railgun_breach:
 		obj_railgun_breach = true
+		if vfx != null:
+			vfx.spawn_spark_burst(turret_body.global_position, Color(1.0, 0.65, 0.15), 28, 1.6)
 		_log_event("OBJ 1  Security Turret breached by Polarity Railgun!")
 
 	# 2. Anisotropic Steel Girder alignment (E-5): girder rotated toward field axis
@@ -437,6 +478,8 @@ func _evaluate_mission_objectives() -> void:
 	if concrete_wall != null and not obj_centrifugal_smash:
 		if concrete_wall.global_position.distance_to(Vector3(-2.6, 0.45, 0.0)) > 0.18:
 			obj_centrifugal_smash = true
+			if vfx != null:
+				vfx.spawn_spark_burst(concrete_wall.global_position, Color(0.95, 0.85, 0.45), 28, 1.5)
 			_log_event("OBJ 2b Concrete Bulkhead smashed by Centrifugal Whip!")
 
 	# 4. AC Resonance Vault Lock: cumulative rotation of AC rotor > 2.5 rad
@@ -467,7 +510,9 @@ func _run_headless_director(_delta: float) -> void:
 		var damped_speed := copper_ring.linear_velocity.length()
 		if damped_speed < copper_entry_speed * 0.65:
 			obj_eddy_damped = true
-			print("[SLICE] step 60: Copper Eddy-Brake verified (%.2f -> %.2f m/s)" % [copper_entry_speed, damped_speed])
+			print("[SLICE] step 60: Copper Eddy-Brake verified (%.2f -> %.2f m/s, max_eddy_glow=%.3f)" % [
+				copper_entry_speed, damped_speed, vfx.max_eddy_glow_recorded
+			])
 
 	# Stage 2 (step 150): Verify E-1 signals, E-2 unlatchable turret, E-4 CoM trim assist,
 	# E-5 anisotropic girder alignment, and fire Polarity Railgun Volley (Flip Polarity + 3x Pulse)!
@@ -493,6 +538,11 @@ func _run_headless_director(_delta: float) -> void:
 		field.lut_path = "res://addons/magnetoforce/hero_cylinder.lut"
 		field.polarity = -1
 		field.trigger_pulse()
+		if audio != null:
+			audio.play_polarity_flip(-1)
+			audio.play_pulse()
+		if vfx != null:
+			vfx.spawn_spark_burst(core.global_position, Color(1.0, 0.85, 0.25), 26, 1.5)
 		print("[SLICE] step 150: Triggered Polarity Railgun Volley (polarity=-1 + 3x Pulse)")
 
 	# Stage 3 (step 185): Verify Ferro armor stayed latched while PermanentMagnet RailDarts detached & fired!
@@ -519,8 +569,8 @@ func _run_headless_director(_delta: float) -> void:
 	if step_count == 205:
 		field.field_enabled = false
 		var b_near_lure := field.sample_field_at(stealth_lure.global_position + Vector3(0.35, 0.0, 0.0))
-		print("[SLICE] step 205: Core field CUT (stealth mode) | B_near_lure=%s (|B|=%.6f T)" % [
-			str(b_near_lure), b_near_lure.length()
+		print("[SLICE] step 205: Core field CUT (stealth mode) | |B|_near_lure=%.2f uT" % [
+			b_near_lure.length() * 1e6
 		])
 		if b_near_lure.length() <= 0.0:
 			print("[SLICE] FAIL: sample_field_at (E-3) returned zero near pairwise free magnet with Core off")
@@ -542,12 +592,25 @@ func _run_headless_director(_delta: float) -> void:
 	# Final Verification (step 310)
 	if step_count == 310:
 		obj_seed_extracted = true
+		var has_two_tone := (
+			rail_darts[0].has_node("NorthPoleMesh")
+			and rail_darts[0].has_node("SouthPoleMesh")
+			and rail_darts[0].has_node("PolarityDividerBand")
+			and ac_rotor.has_node("NorthPoleMesh")
+			and stealth_lure.has_node("NorthPoleMesh")
+		)
 		print("[SLICE] ===== MAGNETOCORE VERTICAL SLICE VERIFICATION =====")
 		print("[SLICE] E-1 Godot Signals       : latches=%d breaks=%d" % [signal_latch_count, signal_break_count])
 		print("[SLICE] E-2 Per-body Latch/Break: turret stayed unlatched; heavy armor held")
 		print("[SLICE] E-3 Pairwise FieldAt    : verified non-zero B with Core OFF")
 		print("[SLICE] E-4 CoM Trim Assist     : trim=%.2f assembly_mass=%.1f kg" % [field.com_trim_assist, field.get_assembly_mass()])
 		print("[SLICE] E-5 Anisotropic Girder  : aligned=%s" % str(obj_aniso_aligned))
+		print("[SLICE] Juice VFX & Two-Tone    : two_tone_dipole=%s eddy_glow=%.3f bursts=%d" % [
+			str(has_two_tone), vfx.max_eddy_glow_recorded, vfx.bursts_spawned
+		])
+		print("[SLICE] Juice Synth Audio       : latches=%d breaks=%d pulses=%d flips=%d" % [
+			audio.latches_played, audio.breaks_played, audio.pulses_played, audio.flips_played
+		])
 		print("[SLICE] Combo 1 Polarity Railgun: PASS")
 		print("[SLICE] Combo 2 Centrifugal Whip: breaks=%d smash=%s" % [field.get_break_events(), str(obj_centrifugal_smash)])
 		print("[SLICE] Combo 3 Copper Eddy Drag: damped=%s" % str(obj_eddy_damped))
@@ -555,6 +618,10 @@ func _run_headless_director(_delta: float) -> void:
 		print("[SLICE] Combo 5 Stealth Pairwise: mine_pulled=%s" % str(obj_stealth_pairwise))
 		if not obj_eddy_damped or not obj_ac_unlocked or not obj_stealth_pairwise:
 			print("[SLICE] FAIL: one or more vertical slice objectives did not complete")
+			get_tree().quit(1)
+			return
+		if not has_two_tone or vfx.max_eddy_glow_recorded <= 0.1 or audio.latches_played < 4:
+			print("[SLICE] FAIL: Track 1 Step 1 VFX/Audio telemetry verification failed")
 			get_tree().quit(1)
 			return
 		print("[SLICE] RESULT: PASS")
@@ -576,13 +643,13 @@ func _update_hud() -> void:
 		"Chassis    : %.1f kg (base 20 kg) | Latched: %d | CoM Offset: (%.2f, %.2f, %.2f) m | Trim Assist: %.0f%%" % [
 			field.get_assembly_mass(), field.get_latched_count(), com.x, com.y, com.z, field.com_trim_assist * 100.0
 		],
-		"Emitters   : %d / 8 active (%d culled) | Pairwise Magnets: %d active | |B|(1.5m): %.2f mT" % [
+		"Emitters   : %d / 8 active (%d culled) | Pairwise Magnets: %d active | |B|(1.5m): %.2f uT" % [
 			field.get_emitters_active(), field.get_emitters_culled(),
-			field.get_pairwise_active(), b_probe.length() * 1000.0
+			field.get_pairwise_active(), b_probe.length() * 1e6
 		],
-		"Solver     : eval %.1f us | apply %.1f us | signals (latch=%d break=%d culled=%d)" % [
+		"Solver/VFX : eval %.1f us | apply %.1f us | signals (latch=%d break=%d) | bursts=%d" % [
 			field.get_last_eval_usec(), field.get_last_apply_usec(),
-			signal_latch_count, signal_break_count, signal_culled_count
+			signal_latch_count, signal_break_count, vfx.bursts_spawned if vfx != null else 0
 		],
 		"",
 		"--- SECTOR OBJECTIVES ---",
@@ -595,5 +662,5 @@ func _update_hud() -> void:
 	])
 	hud_label.text = "\n".join(lines)
 
-	var ev_header := "--- LIVE MAGNETOFIELD SIGNAL FEED (E-1) ---\n"
+	var ev_header := "--- LIVE MAGNETOFIELD SIGNAL & AUDIO/VFX FEED (E-1) ---\n"
 	event_label.text = ev_header + "\n".join(recent_events)

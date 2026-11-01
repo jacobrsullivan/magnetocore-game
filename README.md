@@ -13,6 +13,14 @@ This repository contains **zero C++ code**. It consumes the prebuilt
   `emitter_budget_culled`).
 - **`MagnetoBody`** (`Node`) Inspector properties (`material_class`, `can_latch`,
   `break_force_scale`, `anisotropy`, `moment`, `emitter_strength`, `standalone_emitter`).
+- **`scripts/magneto_vfx.gd`**: Ground-projected magnetic field shader (`R_latch = 0.75 m`
+  and `R_field = 4.0 m` concentric flux waves, polarity color shift, dipole tilt lobes, and
+  stealth ring), two-tone North (Crimson Red) / South (Cobalt Blue) dipole meshes (`R-4`),
+  dynamic copper Eddy-Current amber glow (`|B|^2 |v_perp|` via `sample_field_at`), and
+  pooled `CPUParticles3D` spark bursts.
+- **`scripts/magneto_audio.gd`**: Real-time procedural `AudioStreamGenerator` synthesizer
+  producing continuous Core electromagnetic hum (`DC`/`AC`), mass-scaled metallic latch
+  clanks, magnetic shear break snaps, and capacitor railgun pulse sweeps.
 
 To update the engine addon from a local `magno-engine` build:
 

@@ -1,18 +1,36 @@
 # SPDX-FileCopyrightText: 2026 Jacob Sullivan
 # SPDX-License-Identifier: Apache-2.0
 extends Node3D
-## Tactile visual feedback ("Game Juice") for MagnetoCore: Breach & Salvage.
+## Tactile visual feedback ("Game Juice") & 3D Silhouette Builder for MagnetoCore: Breach & Salvage.
 ##
 ## Provides:
-## 1. Ground-projected ShaderMaterial magnetic aura visualizing R_latch (0.75 m),
+## 1. 3D Elevation-tracking ShaderMaterial magnetic aura visualizing R_latch (0.75 m),
 ##    R_field (4.0 m), polarity (+1 Cyan / -1 Crimson-Magenta), Pulse/AC modulation,
-##    tilted dipole axis lobe projection, and Cold-Core Stealth mode.
-## 2. Two-tone North (Red) / South (Blue) composite dipole meshes for PermanentMagnet
-##    bodies (R-4 mitigation).
+##    tilted dipole axis lobe projection, and Cold-Core Stealth mode, plus a 3D Dipole
+##    Gimbal Ring with North/South pole caps.
+## 2. Purpose-built 3D silhouettes (Step A): Capsule/Conical Rail-Darts, Octagonal Beveled
+##    Ferro Shield Plates, Articulated Tripod Sentry Turret, 3D Structural I-Beam Girder,
+##    Toroidal Copper Induction Coil, Cylindrical Turbine Rotor, Spiked Spherical Naval
+##    Mines/Slugs, and Gyro-Caged Spherical Reactor Seed.
 ## 3. Dynamic Eddy-Current amber glow on Conductive copper bodies proportional to
 ##    |B|^2 * |v_perp| via MagnetoField.sample_field_at() (E-3).
 ## 4. Induced-flux cyan emissive shimmer on Ferro bodies inside R_field.
 ## 5. Pooled CPUParticles3D spark bursts for latch, break, and breach impacts.
+
+enum ShapeKind {
+	BOX = 0,
+	FERRO_ARMOR = 1,
+	RAIL_DART = 2,
+	TURRET = 3,
+	GIRDER = 4,
+	BULKHEAD = 5,
+	COPPER_COIL = 6,
+	AC_ROTOR = 7,
+	NAVAL_MINE = 8,
+	LURE_MAGNET = 9,
+	REACTOR_SEED = 10,
+	SLUG = 11
+}
 
 const FIELD_SHADER_CODE := """
 shader_type spatial;
@@ -93,10 +111,13 @@ var field_disc: MeshInstance3D
 var field_shader_mat: ShaderMaterial
 var core_mat: StandardMaterial3D
 var core_axis_ring: MeshInstance3D
+var core_north_cap: MeshInstance3D
+var core_south_cap: MeshInstance3D
 
 # Registered dynamic material entries for E-3 spatial field reactive shaders
 var conductive_entries: Array[Dictionary] = []
 var ferro_entries: Array[Dictionary] = []
+var distinct_3d_shapes_built: int = 0
 
 # Pooled CPUParticles3D emitters for zero-stutter impact bursts
 var particle_pool: Array[CPUParticles3D] = []
@@ -108,7 +129,7 @@ var max_eddy_glow_recorded: float = 0.0
 func setup(headless: bool, core_body: RigidBody3D) -> void:
 	is_headless = headless
 
-	# 1. Ground-projected magnetic field shader disc
+	# 1. Elevation-tracking magnetic field shader disc
 	field_disc = MeshInstance3D.new()
 	field_disc.name = "GroundFieldAura"
 	var plane := PlaneMesh.new()
@@ -123,7 +144,7 @@ func setup(headless: bool, core_body: RigidBody3D) -> void:
 	field_disc.position = Vector3(0.0, 0.025, 0.0)
 	add_child(field_disc)
 
-	# 2. Core dipole axis indicator ring + dynamic Core material reference
+	# 2. Core 3D dipole gimbal ring + North/South pole indicator caps
 	if core_body != null:
 		for child in core_body.get_children():
 			if child is MeshInstance3D:
@@ -132,20 +153,43 @@ func setup(headless: bool, core_body: RigidBody3D) -> void:
 
 		core_axis_ring = MeshInstance3D.new()
 		core_axis_ring.name = "DipoleAxisRing"
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.58
-		cyl.bottom_radius = 0.58
-		cyl.height = 0.06
-		core_axis_ring.mesh = cyl
-		var ring_mat := StandardMaterial3D.new()
-		ring_mat.albedo_color = Color(0.95, 0.98, 1.0)
-		ring_mat.metallic = 0.85
-		ring_mat.roughness = 0.15
-		ring_mat.emission_enabled = true
-		ring_mat.emission = Color(0.25, 0.85, 1.0)
-		ring_mat.emission_energy_multiplier = 0.9
-		core_axis_ring.material_override = ring_mat
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.53
+		torus.outer_radius = 0.60
+		torus.rings = 24
+		torus.ring_segments = 16
+		core_axis_ring.mesh = torus
+		core_axis_ring.material_override = _create_mat(
+			Color(0.95, 0.98, 1.0), 0.85, 0.15, Color(0.25, 0.85, 1.0), 0.9
+		)
 		add_child(core_axis_ring)
+
+		# North (+Y) & South (-Y) 3D pole beacons on the gimbal ring
+		core_north_cap = MeshInstance3D.new()
+		core_north_cap.name = "CoreNorthBeacon"
+		var n_cone := CylinderMesh.new()
+		n_cone.top_radius = 0.02
+		n_cone.bottom_radius = 0.14
+		n_cone.height = 0.22
+		core_north_cap.mesh = n_cone
+		core_north_cap.position = Vector3(0.0, 0.62, 0.0)
+		core_north_cap.material_override = _create_mat(
+			Color(1.0, 0.18, 0.28), 0.6, 0.2, Color(1.0, 0.15, 0.25), 1.4
+		)
+		core_axis_ring.add_child(core_north_cap)
+
+		core_south_cap = MeshInstance3D.new()
+		core_south_cap.name = "CoreSouthBeacon"
+		var s_cyl := CylinderMesh.new()
+		s_cyl.top_radius = 0.12
+		s_cyl.bottom_radius = 0.06
+		s_cyl.height = 0.18
+		core_south_cap.mesh = s_cyl
+		core_south_cap.position = Vector3(0.0, -0.60, 0.0)
+		core_south_cap.material_override = _create_mat(
+			Color(0.14, 0.48, 1.0), 0.6, 0.2, Color(0.10, 0.40, 0.95), 1.4
+		)
+		core_axis_ring.add_child(core_south_cap)
 
 	# 3. Pre-allocate pooled CPUParticles3D burst emitters
 	for i in range(8):
@@ -162,8 +206,9 @@ func setup(headless: bool, core_body: RigidBody3D) -> void:
 		p.initial_velocity_min = 2.2
 		p.initial_velocity_max = 5.8
 
-		var spark_mesh := BoxMesh.new()
-		spark_mesh.size = Vector3(0.055, 0.055, 0.055)
+		var spark_mesh := SphereMesh.new()
+		spark_mesh.radius = 0.035
+		spark_mesh.height = 0.07
 		var spark_mat := StandardMaterial3D.new()
 		spark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		spark_mat.vertex_color_use_as_albedo = true
@@ -179,68 +224,52 @@ func build_body_visuals(
 	base_col: Color,
 	mat_class: int,
 	mom_axis: Vector3,
-	aniso: float
+	aniso: float,
+	shape_kind: int = ShapeKind.BOX
 ) -> void:
+	if shape_kind != ShapeKind.BOX:
+		distinct_3d_shapes_built += 1
+
+	match shape_kind:
+		ShapeKind.RAIL_DART:
+			_build_rail_dart(rb, sz)
+			return
+		ShapeKind.AC_ROTOR:
+			_build_ac_rotor(rb, sz)
+			return
+		ShapeKind.LURE_MAGNET:
+			_build_lure_magnet(rb, sz)
+			return
+		ShapeKind.FERRO_ARMOR:
+			_build_ferro_armor(rb, sz, base_col)
+			return
+		ShapeKind.TURRET:
+			_build_turret(rb, sz, base_col)
+			return
+		ShapeKind.GIRDER:
+			_build_girder(rb, sz, base_col)
+			return
+		ShapeKind.BULKHEAD:
+			_build_bulkhead(rb, sz, base_col)
+			return
+		ShapeKind.COPPER_COIL:
+			_build_copper_coil(rb, sz, base_col)
+			return
+		ShapeKind.NAVAL_MINE:
+			_build_naval_mine(rb, sz, base_col)
+			return
+		ShapeKind.REACTOR_SEED:
+			_build_reactor_seed(rb, sz, base_col)
+			return
+		ShapeKind.SLUG:
+			_build_slug(rb, sz, base_col)
+			return
+
+	# Fallback for generic PermanentMagnet or Box bodies
 	if mat_class == MagnetoBody.MATERIAL_PERMANENT_MAGNET:
-		# R-4 Mitigation: Two-Tone North (Crimson Red) + South (Cobalt Blue) split mesh
-		# aligned with mom_axis, plus a crisp white equatorial polarity band.
-		var axis := mom_axis.normalized()
-		if axis.length_squared() < 0.01:
-			axis = Vector3.UP
-
-		var half_sz := sz
-		var offset_vec := Vector3.ZERO
-		var band_sz := sz
-		if absf(axis.x) >= absf(axis.y) and absf(axis.x) >= absf(axis.z):
-			half_sz.x = sz.x * 0.46
-			offset_vec = Vector3(sz.x * 0.27 * signf(axis.x), 0.0, 0.0)
-			band_sz = Vector3(sz.x * 0.08, sz.y * 1.02, sz.z * 1.02)
-		elif absf(axis.y) >= absf(axis.x) and absf(axis.y) >= absf(axis.z):
-			half_sz.y = sz.y * 0.46
-			offset_vec = Vector3(0.0, sz.y * 0.27 * signf(axis.y), 0.0)
-			band_sz = Vector3(sz.x * 1.02, sz.y * 0.08, sz.z * 1.02)
-		else:
-			half_sz.z = sz.z * 0.46
-			offset_vec = Vector3(0.0, 0.0, sz.z * 0.27 * signf(axis.z))
-			band_sz = Vector3(sz.x * 1.02, sz.y * 1.02, sz.z * 0.08)
-
-		# North Pole (+moment_axis): Vivid Crimson Red
-		var north_mi := MeshInstance3D.new()
-		north_mi.name = "NorthPoleMesh"
-		var north_box := BoxMesh.new()
-		north_box.size = half_sz
-		north_mi.mesh = north_box
-		north_mi.position = offset_vec
-		north_mi.material_override = _create_mat(
-			Color(0.96, 0.16, 0.22), 0.55, 0.28, Color(0.85, 0.10, 0.16), 0.45
-		)
-		rb.add_child(north_mi)
-
-		# South Pole (-moment_axis): Vivid Cobalt Blue
-		var south_mi := MeshInstance3D.new()
-		south_mi.name = "SouthPoleMesh"
-		var south_box := BoxMesh.new()
-		south_box.size = half_sz
-		south_mi.mesh = south_box
-		south_mi.position = -offset_vec
-		south_mi.material_override = _create_mat(
-			Color(0.12, 0.42, 0.96), 0.55, 0.28, Color(0.08, 0.30, 0.85), 0.45
-		)
-		rb.add_child(south_mi)
-
-		# Equatorial Polarity Divider Stripe
-		var band_mi := MeshInstance3D.new()
-		band_mi.name = "PolarityDividerBand"
-		var band_box := BoxMesh.new()
-		band_box.size = band_sz
-		band_mi.mesh = band_box
-		band_mi.material_override = _create_mat(
-			Color(0.94, 0.96, 1.0), 0.3, 0.2, Color(0.6, 0.65, 0.75), 0.25
-		)
-		rb.add_child(band_mi)
+		_build_lure_magnet(rb, sz)
 		return
 
-	# Standard primary mesh for Ferro, Conductive, and Inert bodies
 	var mi := MeshInstance3D.new()
 	mi.name = "BodyMesh"
 	var mesh := BoxMesh.new()
@@ -257,8 +286,6 @@ func build_body_visuals(
 		mi.material_override = ferro_mat
 		rb.add_child(mi)
 		ferro_entries.append({"body": rb, "mat": ferro_mat})
-
-		# Visual longitudinal spine for anisotropic ferromagnetic beams (E-5)
 		if aniso > 0.1:
 			var spine_mi := MeshInstance3D.new()
 			spine_mi.name = "AnisoFluxSpine"
@@ -272,6 +299,385 @@ func build_body_visuals(
 	else:
 		mi.material_override = _create_mat(base_col, 0.20, 0.75, Color.BLACK, 0.0)
 		rb.add_child(mi)
+
+
+func _build_rail_dart(rb: RigidBody3D, sz: Vector3) -> void:
+	# 3D Conical/Cylindrical Neodymium Rail-Dart (North=Crimson Nose, South=Cobalt Tail)
+	var rad := minf(sz.x, sz.z) * 0.45
+	var h := sz.y
+
+	var north_mi := MeshInstance3D.new()
+	north_mi.name = "NorthPoleMesh"
+	var n_cone := CylinderMesh.new()
+	n_cone.top_radius = rad * 0.18
+	n_cone.bottom_radius = rad
+	n_cone.height = h * 0.50
+	north_mi.mesh = n_cone
+	north_mi.position = Vector3(0.0, h * 0.26, 0.0)
+	north_mi.material_override = _create_mat(
+		Color(0.98, 0.16, 0.22), 0.65, 0.22, Color(0.90, 0.10, 0.18), 0.55
+	)
+	rb.add_child(north_mi)
+
+	var south_mi := MeshInstance3D.new()
+	south_mi.name = "SouthPoleMesh"
+	var s_cyl := CylinderMesh.new()
+	s_cyl.top_radius = rad
+	s_cyl.bottom_radius = rad * 1.12
+	s_cyl.height = h * 0.46
+	south_mi.mesh = s_cyl
+	south_mi.position = Vector3(0.0, -h * 0.25, 0.0)
+	south_mi.material_override = _create_mat(
+		Color(0.12, 0.44, 0.98), 0.65, 0.22, Color(0.08, 0.32, 0.88), 0.55
+	)
+	rb.add_child(south_mi)
+
+	var band_mi := MeshInstance3D.new()
+	band_mi.name = "PolarityDividerBand"
+	var b_cyl := CylinderMesh.new()
+	b_cyl.top_radius = rad * 1.06
+	b_cyl.bottom_radius = rad * 1.06
+	b_cyl.height = h * 0.10
+	band_mi.mesh = b_cyl
+	band_mi.material_override = _create_mat(
+		Color(0.96, 0.98, 1.0), 0.35, 0.18, Color(0.65, 0.72, 0.85), 0.35
+	)
+	rb.add_child(band_mi)
+
+
+func _build_ac_rotor(rb: RigidBody3D, sz: Vector3) -> void:
+	# 3D Cylindrical Two-Tone Turbine / Bar-Magnet Rotor along X axis with central hub
+	var rad := sz.y * 0.42
+	var half_len := sz.x * 0.48
+
+	var north_mi := MeshInstance3D.new()
+	north_mi.name = "NorthPoleMesh"
+	var n_cyl := CylinderMesh.new()
+	n_cyl.top_radius = rad
+	n_cyl.bottom_radius = rad
+	n_cyl.height = half_len
+	north_mi.mesh = n_cyl
+	north_mi.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	north_mi.position = Vector3(half_len * 0.52, 0.0, 0.0)
+	north_mi.material_override = _create_mat(
+		Color(0.98, 0.16, 0.24), 0.65, 0.22, Color(0.90, 0.12, 0.20), 0.60
+	)
+	rb.add_child(north_mi)
+
+	var south_mi := MeshInstance3D.new()
+	south_mi.name = "SouthPoleMesh"
+	var s_cyl := CylinderMesh.new()
+	s_cyl.top_radius = rad
+	s_cyl.bottom_radius = rad
+	s_cyl.height = half_len
+	south_mi.mesh = s_cyl
+	south_mi.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	south_mi.position = Vector3(-half_len * 0.52, 0.0, 0.0)
+	south_mi.material_override = _create_mat(
+		Color(0.12, 0.44, 0.98), 0.65, 0.22, Color(0.08, 0.32, 0.88), 0.60
+	)
+	rb.add_child(south_mi)
+
+	var band_mi := MeshInstance3D.new()
+	band_mi.name = "PolarityDividerBand"
+	var hub := CylinderMesh.new()
+	hub.top_radius = rad * 1.25
+	hub.bottom_radius = rad * 1.25
+	hub.height = sz.y * 1.15
+	band_mi.mesh = hub
+	band_mi.material_override = _create_mat(
+		Color(0.95, 0.98, 1.0), 0.75, 0.18, Color(0.55, 0.75, 1.0), 0.40
+	)
+	rb.add_child(band_mi)
+
+
+func _build_lure_magnet(rb: RigidBody3D, sz: Vector3) -> void:
+	# 3D Cylindrical Dipole Lure Capsule along X axis with vertical beacon ring
+	var rad := sz.y * 0.44
+	var half_len := sz.x * 0.46
+
+	var north_mi := MeshInstance3D.new()
+	north_mi.name = "NorthPoleMesh"
+	var n_cyl := CylinderMesh.new()
+	n_cyl.top_radius = rad * 0.85
+	n_cyl.bottom_radius = rad
+	n_cyl.height = half_len
+	north_mi.mesh = n_cyl
+	north_mi.rotation_degrees = Vector3(0.0, 0.0, -90.0)
+	north_mi.position = Vector3(half_len * 0.52, 0.0, 0.0)
+	north_mi.material_override = _create_mat(
+		Color(0.98, 0.18, 0.24), 0.60, 0.25, Color(0.88, 0.10, 0.18), 0.55
+	)
+	rb.add_child(north_mi)
+
+	var south_mi := MeshInstance3D.new()
+	south_mi.name = "SouthPoleMesh"
+	var s_cyl := CylinderMesh.new()
+	s_cyl.top_radius = rad * 0.85
+	s_cyl.bottom_radius = rad
+	s_cyl.height = half_len
+	south_mi.mesh = s_cyl
+	s_cyl.radial_segments = 16
+	south_mi.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	south_mi.position = Vector3(-half_len * 0.52, 0.0, 0.0)
+	south_mi.material_override = _create_mat(
+		Color(0.14, 0.44, 0.98), 0.60, 0.25, Color(0.08, 0.30, 0.88), 0.55
+	)
+	rb.add_child(south_mi)
+
+	var band_mi := MeshInstance3D.new()
+	band_mi.name = "PolarityDividerBand"
+	var ring := TorusMesh.new()
+	ring.inner_radius = rad * 0.75
+	ring.outer_radius = rad * 1.15
+	band_mi.mesh = ring
+	band_mi.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	band_mi.material_override = _create_mat(
+		Color(0.95, 0.98, 1.0), 0.4, 0.2, Color(0.65, 0.75, 0.90), 0.35
+	)
+	rb.add_child(band_mi)
+
+
+func _build_ferro_armor(rb: RigidBody3D, sz: Vector3, base_col: Color) -> void:
+	# 3D Octagonal Reactive Shield Disc + Beveled Rim + Induced-Flux Core Cap
+	var ferro_mat := _create_mat(base_col, 0.82, 0.26, Color(0.15, 0.78, 1.0), 0.08)
+	ferro_entries.append({"body": rb, "mat": ferro_mat})
+
+	var disc_mi := MeshInstance3D.new()
+	disc_mi.name = "BodyMesh"
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = sz.x * 0.48
+	cyl.bottom_radius = sz.x * 0.54
+	cyl.height = sz.y * 0.72
+	cyl.radial_segments = 8
+	disc_mi.mesh = cyl
+	disc_mi.material_override = ferro_mat
+	rb.add_child(disc_mi)
+
+	var rim_mi := MeshInstance3D.new()
+	rim_mi.name = "ArmorRim"
+	var torus := TorusMesh.new()
+	torus.inner_radius = sz.x * 0.36
+	torus.outer_radius = sz.x * 0.52
+	torus.rings = 8
+	torus.ring_segments = 8
+	rim_mi.mesh = torus
+	rim_mi.material_override = _create_mat(Color(0.32, 0.38, 0.46), 0.9, 0.2, Color.BLACK, 0.0)
+	rb.add_child(rim_mi)
+
+
+func _build_turret(rb: RigidBody3D, sz: Vector3, base_col: Color) -> void:
+	# 3D Octagonal Armored Base + Swiveling Dome Head + Dual Rail Barrels
+	var ferro_mat := _create_mat(base_col, 0.75, 0.30, Color(0.95, 0.45, 0.12), 0.20)
+	ferro_entries.append({"body": rb, "mat": ferro_mat})
+
+	var base_mi := MeshInstance3D.new()
+	base_mi.name = "BodyMesh"
+	var ped := CylinderMesh.new()
+	ped.top_radius = sz.x * 0.42
+	ped.bottom_radius = sz.x * 0.54
+	ped.height = sz.y * 0.58
+	ped.radial_segments = 8
+	base_mi.mesh = ped
+	base_mi.position = Vector3(0.0, -sz.y * 0.18, 0.0)
+	base_mi.material_override = _create_mat(Color(0.28, 0.32, 0.38), 0.85, 0.28, Color.BLACK, 0.0)
+	rb.add_child(base_mi)
+
+	var head := Node3D.new()
+	head.name = "TurretSwivelHead"
+	head.position = Vector3(0.0, sz.y * 0.18, 0.0)
+	rb.add_child(head)
+
+	var dome_mi := MeshInstance3D.new()
+	var dome := SphereMesh.new()
+	dome.radius = sz.x * 0.40
+	dome.height = sz.y * 0.48
+	dome_mi.mesh = dome
+	dome_mi.material_override = ferro_mat
+	head.add_child(dome_mi)
+
+	for side in [-1.0, 1.0]:
+		var barrel_mi := MeshInstance3D.new()
+		var b_cyl := CylinderMesh.new()
+		b_cyl.top_radius = 0.045
+		b_cyl.bottom_radius = 0.060
+		b_cyl.height = 0.46
+		barrel_mi.mesh = b_cyl
+		barrel_mi.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+		barrel_mi.position = Vector3(side * 0.11, 0.02, -0.24)
+		barrel_mi.material_override = _create_mat(
+			Color(0.18, 0.22, 0.26), 0.9, 0.2, Color(1.0, 0.35, 0.10), 0.35
+		)
+		head.add_child(barrel_mi)
+
+
+func _build_girder(rb: RigidBody3D, sz: Vector3, base_col: Color) -> void:
+	# True 3D Structural Steel I-Beam Truss (Top/Bottom Flanges + Web + Anisotropic Spine)
+	var ferro_mat := _create_mat(base_col, 0.80, 0.28, Color(0.15, 0.78, 1.0), 0.08)
+	ferro_entries.append({"body": rb, "mat": ferro_mat})
+
+	var web_mi := MeshInstance3D.new()
+	web_mi.name = "BodyMesh"
+	var web := BoxMesh.new()
+	web.size = Vector3(sz.x, sz.y * 0.76, sz.z * 0.24)
+	web_mi.mesh = web
+	web_mi.material_override = ferro_mat
+	rb.add_child(web_mi)
+
+	for y_sign in [-1.0, 1.0]:
+		var flange_mi := MeshInstance3D.new()
+		var fl := BoxMesh.new()
+		fl.size = Vector3(sz.x, sz.y * 0.20, sz.z)
+		flange_mi.mesh = fl
+		flange_mi.position = Vector3(0.0, y_sign * (sz.y * 0.40), 0.0)
+		flange_mi.material_override = ferro_mat
+		rb.add_child(flange_mi)
+
+	var spine_mi := MeshInstance3D.new()
+	spine_mi.name = "AnisoFluxSpine"
+	var spine_box := BoxMesh.new()
+	spine_box.size = Vector3(sz.x * 0.98, sz.y * 0.26, sz.z * 0.38)
+	spine_mi.mesh = spine_box
+	spine_mi.material_override = _create_mat(
+		Color(0.28, 0.90, 1.0), 0.85, 0.18, Color(0.15, 0.80, 1.0), 0.65
+	)
+	rb.add_child(spine_mi)
+
+
+func _build_bulkhead(rb: RigidBody3D, sz: Vector3, base_col: Color) -> void:
+	# 3D Reinforced Concrete Blast Barrier with Hazard Stripes & Top Rebar Rods
+	var wall_mi := MeshInstance3D.new()
+	wall_mi.name = "BodyMesh"
+	var box := BoxMesh.new()
+	box.size = Vector3(sz.x, sz.y * 0.88, sz.z)
+	wall_mi.mesh = box
+	wall_mi.position = Vector3(0.0, -sz.y * 0.06, 0.0)
+	wall_mi.material_override = _create_mat(base_col, 0.15, 0.82, Color.BLACK, 0.0)
+	rb.add_child(wall_mi)
+
+	var stripe_mi := MeshInstance3D.new()
+	var s_box := BoxMesh.new()
+	s_box.size = Vector3(sz.x * 1.03, sz.y * 0.18, sz.z * 1.01)
+	stripe_mi.mesh = s_box
+	stripe_mi.position = Vector3(0.0, sz.y * 0.12, 0.0)
+	stripe_mi.material_override = _create_mat(Color(0.95, 0.65, 0.10), 0.2, 0.6, Color(0.5, 0.3, 0.0), 0.25)
+	rb.add_child(stripe_mi)
+
+	for z_off in [-0.35, 0.0, 0.35]:
+		var rebar_mi := MeshInstance3D.new()
+		var r_cyl := CylinderMesh.new()
+		r_cyl.top_radius = 0.025
+		r_cyl.bottom_radius = 0.025
+		r_cyl.height = sz.y * 0.28
+		rebar_mi.mesh = r_cyl
+		rebar_mi.position = Vector3(0.0, sz.y * 0.44, z_off * sz.z)
+		rebar_mi.material_override = _create_mat(Color(0.45, 0.38, 0.32), 0.7, 0.5, Color.BLACK, 0.0)
+		rb.add_child(rebar_mi)
+
+
+func _build_copper_coil(rb: RigidBody3D, sz: Vector3, base_col: Color) -> void:
+	# 3D Toroidal Copper Induction Coil (TorusMesh + Central Ceramic Core)
+	var cond_mat := _create_mat(base_col, 0.88, 0.18, Color(1.0, 0.55, 0.10), 0.12)
+	conductive_entries.append({"body": rb, "mat": cond_mat})
+
+	var torus_mi := MeshInstance3D.new()
+	torus_mi.name = "BodyMesh"
+	var torus := TorusMesh.new()
+	torus.inner_radius = sz.x * 0.24
+	torus.outer_radius = sz.x * 0.54
+	torus.rings = 20
+	torus.ring_segments = 16
+	torus_mi.mesh = torus
+	torus_mi.material_override = cond_mat
+	rb.add_child(torus_mi)
+
+	var core_mi := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = sz.x * 0.28
+	cyl.bottom_radius = sz.x * 0.28
+	cyl.height = sz.y * 0.95
+	core_mi.mesh = cyl
+	core_mi.material_override = _create_mat(Color(0.20, 0.22, 0.26), 0.5, 0.4, Color.BLACK, 0.0)
+	rb.add_child(core_mi)
+
+
+func _build_naval_mine(rb: RigidBody3D, sz: Vector3, base_col: Color) -> void:
+	# 3D Spiked Spherical Proximity Mine (SphereMesh + 3 Orthogonal Contact Horn Cylinders)
+	var ferro_mat := _create_mat(base_col, 0.78, 0.28, Color(0.95, 0.20, 0.25), 0.15)
+	ferro_entries.append({"body": rb, "mat": ferro_mat})
+
+	var sph_mi := MeshInstance3D.new()
+	sph_mi.name = "BodyMesh"
+	var sph := SphereMesh.new()
+	var r := sz.x * 0.48
+	sph.radius = r
+	sph.height = r * 2.0
+	sph_mi.mesh = sph
+	sph_mi.material_override = ferro_mat
+	rb.add_child(sph_mi)
+
+	var spike_rotations := [
+		Vector3(0.0, 0.0, 0.0),
+		Vector3(90.0, 0.0, 0.0),
+		Vector3(0.0, 0.0, 90.0)
+	]
+	for rot in spike_rotations:
+		var sp_mi := MeshInstance3D.new()
+		var sp_cyl := CylinderMesh.new()
+		sp_cyl.top_radius = 0.022
+		sp_cyl.bottom_radius = 0.022
+		sp_cyl.height = r * 2.55
+		sp_mi.mesh = sp_cyl
+		sp_mi.rotation_degrees = rot
+		sp_mi.material_override = _create_mat(
+			Color(0.85, 0.22, 0.22), 0.7, 0.3, Color(0.9, 0.15, 0.15), 0.35
+		)
+		rb.add_child(sp_mi)
+
+
+func _build_reactor_seed(rb: RigidBody3D, sz: Vector3, base_col: Color) -> void:
+	# 3D Spherical Reactor Core Suspended Inside Orthogonal Gyroscopic Containment Rings
+	var r := sz.x * 0.46
+	var seed_mat := _create_mat(base_col, 0.65, 0.20, base_col, 0.75)
+
+	var core_mi := MeshInstance3D.new()
+	core_mi.name = "BodyMesh"
+	var sph := SphereMesh.new()
+	sph.radius = r * 0.78
+	sph.height = r * 1.56
+	core_mi.mesh = sph
+	core_mi.material_override = seed_mat
+	rb.add_child(core_mi)
+
+	for rot in [Vector3(45.0, 0.0, 0.0), Vector3(0.0, 0.0, 45.0)]:
+		var cage_mi := MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = r * 0.86
+		torus.outer_radius = r * 1.05
+		torus.rings = 18
+		torus.ring_segments = 12
+		cage_mi.mesh = torus
+		cage_mi.rotation_degrees = rot
+		cage_mi.material_override = _create_mat(
+			Color(0.35, 0.42, 0.50), 0.90, 0.20, Color(0.15, 0.85, 0.60), 0.30
+		)
+		rb.add_child(cage_mi)
+
+
+func _build_slug(rb: RigidBody3D, sz: Vector3, base_col: Color) -> void:
+	# 3D Spherical Ferromagnetic Kinetic Slug with Glowing Equatorial Band
+	var ferro_mat := _create_mat(base_col, 0.85, 0.20, Color(1.0, 0.55, 0.15), 0.55)
+	ferro_entries.append({"body": rb, "mat": ferro_mat})
+
+	var sph_mi := MeshInstance3D.new()
+	sph_mi.name = "BodyMesh"
+	var sph := SphereMesh.new()
+	var r := sz.x * 0.50
+	sph.radius = r
+	sph.height = r * 2.0
+	sph_mi.mesh = sph
+	sph_mi.material_override = ferro_mat
+	rb.add_child(sph_mi)
 
 
 func spawn_spark_burst(world_pos: Vector3, col: Color, count: int = 16, speed_scale: float = 1.0) -> void:
@@ -293,11 +699,17 @@ func update_vfx(core_body: RigidBody3D, field: MagnetoField) -> void:
 	if core_body == null or field == null:
 		return
 
-	# 1. Follow Core with ground-projected field shader disc and dipole ring
-	field_disc.global_position = Vector3(core_body.global_position.x, 0.025, core_body.global_position.z)
+	# 1. Follow Core in full 3D (X, Y, Z) with the field shader disc and 3D dipole gimbal ring
+	var aura_y := maxf(0.025, core_body.global_position.y - 0.46)
+	field_disc.global_position = Vector3(core_body.global_position.x, aura_y, core_body.global_position.z)
 	if core_axis_ring != null:
 		core_axis_ring.global_position = core_body.global_position
 		core_axis_ring.global_basis = field.global_basis
+		if core_north_cap != null and core_south_cap != null:
+			var pol_sign := 1.0 if field.polarity >= 0 else -1.0
+			core_north_cap.position.y = 0.62 * pol_sign
+			core_north_cap.rotation_degrees.x = 0.0 if pol_sign > 0.0 else 180.0
+			core_south_cap.position.y = -0.60 * pol_sign
 
 	var mod_m := field.get_modulated_moment()
 	var norm_strength := clampf(absf(mod_m) / 100.0, 0.0, 3.0)
@@ -336,7 +748,6 @@ func update_vfx(core_body: RigidBody3D, field: MagnetoField) -> void:
 			if b_mag > 1e-6:
 				var b_hat := b_vec / b_mag
 				v_perp_mag = (v - b_hat * v.dot(b_hat)).length()
-			# Scale |B| (in microtesla range, mu0/4pi = 1e-7) and |v_perp| into visible amber eddy emission
 			var b_norm := b_mag * 2.5e5
 			var eddy_power := clampf(b_norm * b_norm * v_perp_mag * 0.45, 0.0, 3.5)
 			max_eddy_glow_recorded = maxf(max_eddy_glow_recorded, eddy_power)

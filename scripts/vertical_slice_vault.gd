@@ -26,11 +26,15 @@ var campaign: Node3D
 var is_headless: bool = false
 var step_count: int = 0
 
-# Player control state
+# Player control & 3D Camera Orbit state (Step B)
 var drive_speed: float = 26.0
 var spin_torque: float = 28.0
 var tilt_pitch: float = 0.0
 var tilt_roll: float = 0.0
+var cam_yaw: float = 0.0
+var cam_pitch_deg: float = 50.0
+var cam_dist: float = 16.5
+var peak_core_elevation: float = 0.55
 
 # Signal telemetry (E-1)
 var signal_latch_count: int = 0
@@ -162,7 +166,7 @@ func _on_emitter_culled(body: Node3D) -> void:
 
 
 func _build_sector() -> void:
-	# 1. Diorama Arena Floor & Perimeter Walls
+	# 1. Diorama Arena Floor & 3D Multi-Elevation Topology (Step B)
 	var floor_body := StaticBody3D.new()
 	floor_body.name = "VaultFloor"
 	var floor_cs := CollisionShape3D.new()
@@ -178,6 +182,8 @@ func _build_sector() -> void:
 	floor_mi.material_override = _make_mat(Color(0.11, 0.13, 0.17), 0.15, 0.8)
 	floor_body.add_child(floor_mi)
 	add_child(floor_body)
+
+	_build_3d_arena_topology()
 
 	# 2. Player Avatar Core (0.5 m sphere, 20 kg base mass, PR-1 / A-8)
 	core = RigidBody3D.new()
@@ -219,15 +225,16 @@ func _build_sector() -> void:
 	field.emitter_budget_culled.connect(_on_emitter_culled)
 	add_child(field)
 
-	# 4. Station 1: Heavy Ferro Armor Plates (break_force_scale = 2.5, E-2) +
-	#    Neodymium Rail-Darts (PermanentMagnet) + Security Turret (can_latch = false, E-2)
+	# 4. Station 1: Heavy Ferro Armor Plates (CylinderShape3D + Octagonal Shield, shape_kind=1) +
+	#    Neodymium Rail-Darts (CapsuleShape3D + Conical Dart, shape_kind=2) +
+	#    Security Turret (CylinderShape3D + Articulated Swivel Dome, shape_kind=3)
 	for i in range(4):
 		var angle := float(i) * PI * 0.5 + 0.3
 		var pos := Vector3(cos(angle) * 1.35, 0.35, sin(angle) * 1.35)
 		var plate := _spawn_box(
 			"FerroArmor_%d" % i, pos, Vector3(0.36, 0.32, 0.32), 2.5,
 			Color(0.50, 0.56, 0.64), MagnetoBody.MATERIAL_FERRO,
-			true, 2.5, 0.0, 0.0, Vector3.UP, 22.0
+			true, 2.5, 0.0, 0.0, Vector3.UP, 22.0, 1
 		)
 		armor_plates.append(plate)
 
@@ -236,23 +243,23 @@ func _build_sector() -> void:
 		var dart := _spawn_box(
 			"RailDart_%d" % i, Vector3(1.15, 0.35, z_off), Vector3(0.32, 0.30, 0.30), 1.5,
 			Color(0.95, 0.22, 0.28), MagnetoBody.MATERIAL_PERMANENT_MAGNET,
-			true, 1.0, 0.0, 1.6e6, Vector3(0.0, 1.0, 0.0), 25.0
+			true, 1.0, 0.0, 1.6e6, Vector3(0.0, 1.0, 0.0), 25.0, 2
 		)
 		rail_darts.append(dart)
 
-	# Security Turret: Ferromagnetic housing, but anchored/unlatchable (can_latch = false, E-2)
+	# Security Turret: Ferromagnetic housing, anchored/unlatchable (can_latch = false, E-2)
 	turret_body = _spawn_box(
 		"SecurityTurret", Vector3(2.35, 0.45, 0.0), Vector3(0.55, 0.70, 0.55), 4.0,
 		Color(0.95, 0.55, 0.12), MagnetoBody.MATERIAL_FERRO,
-		false, 1.0, 0.0, 0.0, Vector3.UP, 0.0
+		false, 1.0, 0.0, 0.0, Vector3.UP, 0.0, 3
 	)
 
-	# 5. Station 2: Anisotropic Steel Bridge Girder (E-5, anisotropy = 0.85) +
-	#    Cracked Concrete Bulkhead (Inert)
+	# 5. Station 2: Anisotropic Steel I-Beam Bridge Girder (E-5, anisotropy = 0.85, shape_kind=4) +
+	#    Reinforced Concrete Blast Bulkhead (Inert, shape_kind=5)
 	anisotropic_girder = _spawn_box(
 		"AnisoSteelGirder", Vector3(0.0, 0.35, -2.1), Vector3(1.10, 0.30, 0.32), 3.0,
 		Color(0.62, 0.72, 0.85), MagnetoBody.MATERIAL_FERRO,
-		false, 1.0, 0.85, 0.0, Vector3(1.0, 0.0, 0.0), 0.0
+		false, 1.0, 0.85, 0.0, Vector3(1.0, 0.0, 0.0), 0.0, 4
 	)
 	anisotropic_girder.rotation.y = deg_to_rad(42.0)
 	girder_initial_yaw = anisotropic_girder.rotation.y
@@ -260,49 +267,53 @@ func _build_sector() -> void:
 	concrete_wall = _spawn_box(
 		"ConcreteBulkhead", Vector3(-2.6, 0.45, 0.0), Vector3(0.45, 0.80, 1.20), 3.5,
 		Color(0.82, 0.76, 0.28), MagnetoBody.MATERIAL_INERT,
-		false, 1.0, 0.0, 0.0, Vector3.UP, 0.0
+		false, 1.0, 0.0, 0.0, Vector3.UP, 0.0, 5
 	)
 
-	# 6. Station 3: Copper Eddy-Brake Ring (Conductive, MAT-5) + AC Resonance Rotor
+	# 6. Station 3: Toroidal Copper Eddy-Brake Ring (CylinderShape3D + TorusMesh, shape_kind=6) +
+	#    Cylindrical AC Resonance Turbine Rotor (CylinderShape3D, shape_kind=7)
 	copper_ring = _spawn_box(
 		"CopperEddyBrake", Vector3(0.0, 0.35, 1.85), Vector3(0.38, 0.32, 0.38), 2.0,
 		Color(0.92, 0.52, 0.22), MagnetoBody.MATERIAL_CONDUCTIVE,
-		false, 1.0, 0.0, 0.0, Vector3.UP, 0.0
+		false, 1.0, 0.0, 0.0, Vector3.UP, 0.0, 6
 	)
 
 	ac_rotor = _spawn_box(
 		"ACVaultRotor", Vector3(0.0, 0.45, 2.35), Vector3(0.42, 0.32, 0.32), 1.5,
 		Color(0.88, 0.20, 0.65), MagnetoBody.MATERIAL_PERMANENT_MAGNET,
-		false, 1.0, 0.0, 1.8e6, Vector3(1.0, 0.0, 0.0), 0.0
+		false, 1.0, 0.0, 1.8e6, Vector3(1.0, 0.0, 0.0), 0.0, 7
 	)
 
-	# 7. Station 4: Cold-Core Stealth Pairwise Lure & Ferro Mine (v0.2 + E-2 + E-3)
+	# 7. Station 4: Cylindrical Pairwise Lure (shape_kind=9) & Spiked Spherical Naval Mine (SphereShape3D, shape_kind=8)
 	stealth_lure = _spawn_box(
 		"PairwiseLureMagnet", Vector3(-1.95, 0.35, -1.85), Vector3(0.36, 0.36, 0.36), 2.0,
 		Color(1.0, 0.25, 0.35), MagnetoBody.MATERIAL_PERMANENT_MAGNET,
-		false, 1.0, 0.0, 1.9e6, Vector3(1.0, 0.0, 0.0), 0.0
+		false, 1.0, 0.0, 1.9e6, Vector3(1.0, 0.0, 0.0), 0.0, 9
 	)
 	mine_initial_pos = Vector3(-1.25, 0.35, -1.85)
 	stealth_mine = _spawn_box(
 		"FerroProximityMine", mine_initial_pos, Vector3(0.32, 0.32, 0.32), 1.2,
 		Color(0.45, 0.50, 0.58), MagnetoBody.MATERIAL_FERRO,
-		false, 1.0, 0.0, 0.0, Vector3.UP, 0.0
+		false, 1.0, 0.0, 0.0, Vector3.UP, 0.0, 8
 	)
 
-	# 8. Standalone Environmental Emitter on the East Wall (v0.2)
+	# 8. Standalone 3D Cylindrical/Toroidal Environmental Emitter on East Wall (v0.2)
 	wall_repulsor = StaticBody3D.new()
 	wall_repulsor.name = "WallHazardEmitter"
-	wall_repulsor.position = Vector3(3.4, 0.5, -2.5)
+	wall_repulsor.position = Vector3(3.4, 0.55, -2.5)
 	var wr_cs := CollisionShape3D.new()
-	var wr_box := BoxShape3D.new()
-	wr_box.size = Vector3(0.5, 0.9, 0.9)
-	wr_cs.shape = wr_box
+	var wr_cyl := CylinderShape3D.new()
+	wr_cyl.radius = 0.45
+	wr_cyl.height = 0.90
+	wr_cs.shape = wr_cyl
 	wall_repulsor.add_child(wr_cs)
 	var wr_mi := MeshInstance3D.new()
-	var wr_mesh := BoxMesh.new()
-	wr_mesh.size = wr_box.size
-	wr_mi.mesh = wr_mesh
-	wr_mi.material_override = _make_mat(Color(1.0, 0.42, 0.12), 0.7, 0.25, Color(0.5, 0.15, 0.0))
+	var wr_torus := TorusMesh.new()
+	wr_torus.inner_radius = 0.22
+	wr_torus.outer_radius = 0.46
+	wr_mi.mesh = wr_torus
+	wr_mi.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	wr_mi.material_override = _make_mat(Color(1.0, 0.42, 0.12), 0.75, 0.22, Color(0.75, 0.22, 0.0))
 	wall_repulsor.add_child(wr_mi)
 	var wr_mb := MagnetoBody.new()
 	wr_mb.name = "MagnetoBody"
@@ -313,11 +324,11 @@ func _build_sector() -> void:
 	wall_repulsor.add_child(wr_mb)
 	add_child(wall_repulsor)
 
-	# 9. Unstable Reactor Seed (Extraction Payload)
+	# 9. Unstable Reactor Seed (SphereShape3D + Gyroscopic Cage, shape_kind=10)
 	reactor_seed = _spawn_box(
 		"ReactorSeed", Vector3(-1.3, 0.40, -1.2), Vector3(0.38, 0.38, 0.38), 4.0,
 		Color(0.25, 1.0, 0.55), MagnetoBody.MATERIAL_FERRO,
-		true, 3.0, 0.0, 0.0, Vector3.UP, 35.0
+		true, 3.0, 0.0, 0.0, Vector3.UP, 35.0, 10
 	)
 
 	# 10. Pre-allocate Security Turret kinetic ferromagnetic slug pool (Track 1 Step 2)
@@ -325,26 +336,141 @@ func _build_sector() -> void:
 		hazards.create_slug_pool(self, vfx)
 
 
+func _build_3d_arena_topology() -> void:
+	# 1. Sunken Chasm Trench & Bridge Abutment Piers north of AnisoSteelGirder (z = -3.35 m)
+	for x_side in [-1.55, 1.55]:
+		_spawn_static_prop(
+			"BridgePier_%s" % ("W" if x_side < 0.0 else "E"),
+			Vector3(x_side, 0.22, -3.35), Vector3(0.65, 0.44, 0.75),
+			Vector3.ZERO, Color(0.22, 0.26, 0.34), Color(0.10, 0.45, 0.65)
+		)
+
+	# 2. South 3D Sloped Ascent Ramp (-20 deg) & Elevated Upper Extraction Deck (y_top = +0.80 m)
+	_spawn_static_prop(
+		"UpperVaultRamp",
+		Vector3(0.0, 0.40, 3.65), Vector3(2.40, 0.16, 1.45),
+		Vector3(-20.0, 0.0, 0.0), Color(0.18, 0.24, 0.32), Color(0.12, 0.65, 0.55)
+	)
+	_spawn_static_prop(
+		"UpperExtractionDeck",
+		Vector3(0.0, 0.40, 5.05), Vector3(3.40, 0.80, 1.80),
+		Vector3.ZERO, Color(0.15, 0.20, 0.28), Color(0.15, 0.78, 0.52)
+	)
+
+	# 3. Southwest 3D Magnetic Climb Ramp (-28 deg), Elevated Overlook Catwalk (y_top = +1.20 m),
+	#    and Overhead Mag-Hoist Standalone Emitter (y = +2.45 m)
+	_spawn_static_prop(
+		"WestMagClimbRamp",
+		Vector3(-4.20, 0.58, 2.15), Vector3(1.25, 0.16, 2.20),
+		Vector3(-28.0, 0.0, 0.0), Color(0.24, 0.30, 0.40), Color(0.15, 0.58, 0.85)
+	)
+	_spawn_static_prop(
+		"WestOverlookCatwalk",
+		Vector3(-4.20, 0.60, 4.10), Vector3(1.45, 1.20, 2.00),
+		Vector3.ZERO, Color(0.18, 0.22, 0.30), Color(0.15, 0.68, 0.92)
+	)
+
+	var hoist := StaticBody3D.new()
+	hoist.name = "OverheadHoistEmitter"
+	hoist.position = Vector3(-4.20, 2.45, 4.10)
+	var h_mi := MeshInstance3D.new()
+	var h_torus := TorusMesh.new()
+	h_torus.inner_radius = 0.28
+	h_torus.outer_radius = 0.52
+	h_mi.mesh = h_torus
+	h_mi.material_override = _make_mat(Color(0.20, 0.85, 1.0), 0.8, 0.2, Color(0.12, 0.65, 0.90))
+	hoist.add_child(h_mi)
+	var h_mb := MagnetoBody.new()
+	h_mb.name = "MagnetoBody"
+	h_mb.material_class = MagnetoBody.MATERIAL_INERT
+	h_mb.emitter_strength = 50.0
+	h_mb.emitter_axis = Vector3(0.0, 1.0, 0.0)
+	h_mb.standalone_emitter = true
+	hoist.add_child(h_mb)
+	add_child(hoist)
+
+	# 4. East Turret Bastion Plinth & 3D Perimeter Containment Walls
+	_spawn_static_prop(
+		"EastTurretPlinth",
+		Vector3(3.65, 0.22, 0.0), Vector3(0.95, 0.44, 1.50),
+		Vector3.ZERO, Color(0.22, 0.20, 0.24), Color(0.65, 0.25, 0.10)
+	)
+	_spawn_static_prop(
+		"NorthPerimeterWall",
+		Vector3(0.0, 0.75, -4.6), Vector3(10.5, 1.50, 0.35),
+		Vector3.ZERO, Color(0.14, 0.17, 0.22), Color(0.08, 0.35, 0.52)
+	)
+	_spawn_static_prop(
+		"EastPerimeterWall",
+		Vector3(4.8, 0.75, 0.0), Vector3(0.35, 1.50, 10.0),
+		Vector3.ZERO, Color(0.14, 0.17, 0.22), Color(0.08, 0.35, 0.52)
+	)
+
+
+func _spawn_static_prop(
+	prop_name: String, pos: Vector3, sz: Vector3, rot_deg: Vector3,
+	albedo: Color, trim_emission: Color
+) -> StaticBody3D:
+	var sb := StaticBody3D.new()
+	sb.name = prop_name
+	sb.position = pos
+	sb.rotation_degrees = rot_deg
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = sz
+	cs.shape = box
+	sb.add_child(cs)
+	var mi := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = sz
+	mi.mesh = mesh
+	mi.material_override = _make_mat(albedo, 0.45, 0.55, trim_emission * 0.25)
+	sb.add_child(mi)
+	add_child(sb)
+	return sb
+
+
 func _spawn_box(
 	node_name: String, pos: Vector3, sz: Vector3, body_mass: float,
 	col: Color, mat_class: int, can_latch: bool, break_scale: float,
-	aniso: float, mom: float, mom_axis: Vector3, em_strength: float
+	aniso: float, mom: float, mom_axis: Vector3, em_strength: float,
+	shape_kind: int = 0
 ) -> RigidBody3D:
 	var rb := RigidBody3D.new()
 	rb.name = node_name
 	rb.position = pos
 	rb.mass = body_mass
 	rb.linear_damp = 0.4
-	rb.angular_damp = 0.5
+	rb.angular_damp = 2.5 if shape_kind == 8 else 0.5
 
+	# Step A: Select genuine 3D Jolt collision primitive with volume-matched dimensions
 	var cs := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = sz
-	cs.shape = box
+	if shape_kind == 2:
+		# RAIL_DART -> CapsuleShape3D
+		var cap := CapsuleShape3D.new()
+		cap.radius = minf(sz.x, sz.z) * 0.52
+		cap.height = maxf(sz.y * 1.25, cap.radius * 2.04)
+		cs.shape = cap
+	elif shape_kind in [1, 3, 6, 7, 9]:
+		# FERRO_ARMOR, TURRET, COPPER_COIL, AC_ROTOR, LURE_MAGNET -> CylinderShape3D
+		var cyl := CylinderShape3D.new()
+		cyl.radius = sz.x * 0.56
+		cyl.height = sz.y
+		cs.shape = cyl
+	elif shape_kind in [8, 10, 11]:
+		# NAVAL_MINE, REACTOR_SEED, SLUG -> SphereShape3D
+		var sph := SphereShape3D.new()
+		sph.radius = sz.x * 0.58
+		cs.shape = sph
+	else:
+		# GIRDER, BULKHEAD, generic -> BoxShape3D
+		var box := BoxShape3D.new()
+		box.size = sz
+		cs.shape = box
 	rb.add_child(cs)
 
 	if vfx != null:
-		vfx.build_body_visuals(rb, sz, col, mat_class, mom_axis, aniso)
+		vfx.build_body_visuals(rb, sz, col, mat_class, mom_axis, aniso, shape_kind)
 	else:
 		var mi := MeshInstance3D.new()
 		var mesh := BoxMesh.new()
@@ -443,6 +569,7 @@ func _physics_process(delta: float) -> void:
 	field.global_position = core.global_position
 	var b := Basis.from_euler(Vector3(tilt_pitch, 0.0, tilt_roll))
 	field.global_basis = b
+	peak_core_elevation = maxf(peak_core_elevation, core.global_position.y)
 
 	if not is_headless:
 		_handle_interactive_controls(delta)
@@ -476,9 +603,14 @@ func _physics_process(delta: float) -> void:
 		)
 
 	if not is_headless:
-		# Smooth isometric camera follow
-		var target_cam := core.global_position + Vector3(0.0, 13.5, 10.5)
-		cam.global_position = cam.global_position.lerp(target_cam, 6.0 * delta)
+		# Smooth 3D orbital camera follow with dynamic pitch & zoom (Step B)
+		var pitch_rad := deg_to_rad(cam_pitch_deg)
+		var horiz := cos(pitch_rad) * cam_dist
+		var vert := sin(pitch_rad) * cam_dist
+		var cam_offset := Vector3(sin(cam_yaw) * horiz, vert, cos(cam_yaw) * horiz)
+		var target_cam := core.global_position + cam_offset
+		cam.global_position = cam.global_position.lerp(target_cam, 7.0 * delta)
+		cam.look_at(core.global_position, Vector3.UP)
 		_update_hud()
 
 
@@ -492,17 +624,30 @@ func _get_active_waypoint_target() -> Vector3:
 	if not obj_ac_unlocked and ac_rotor != null:
 		return ac_rotor.global_position
 	if hazards != null:
-		return hazards.extraction_pos
+		return hazards.upper_extraction_pos
 	return Vector3.ZERO
 
 
 func _handle_interactive_controls(delta: float) -> void:
+	# 3D Camera Orbit & Pitch/Zoom controls (Step B)
+	if Input.is_key_pressed(KEY_Z):
+		cam_yaw -= 1.6 * delta
+	if Input.is_key_pressed(KEY_X):
+		cam_yaw += 1.6 * delta
+	if Input.is_key_pressed(KEY_C):
+		cam_pitch_deg = clampf(cam_pitch_deg - 24.0 * delta, 24.0, 68.0)
+		cam_dist = clampf(cam_dist - 4.5 * delta, 9.5, 21.0)
+	if Input.is_key_pressed(KEY_F):
+		cam_pitch_deg = clampf(cam_pitch_deg + 24.0 * delta, 24.0, 68.0)
+		cam_dist = clampf(cam_dist + 4.5 * delta, 9.5, 21.0)
+
 	var move := Vector3.ZERO
 	if Input.is_key_pressed(KEY_W): move.z -= 1.0
 	if Input.is_key_pressed(KEY_S): move.z += 1.0
 	if Input.is_key_pressed(KEY_A): move.x -= 1.0
 	if Input.is_key_pressed(KEY_D): move.x += 1.0
 	if move.length_squared() > 0.0:
+		move = move.rotated(Vector3.UP, cam_yaw)
 		# Scale drive force with assembly mass so a 50 kg clump stays controllable (R-2)
 		var mass_scale := clampf(float(field.get_assembly_mass()) / 20.0, 1.0, 2.5)
 		core.apply_central_force(move.normalized() * drive_speed * core.mass * mass_scale)
@@ -656,9 +801,10 @@ func _run_headless_director(_delta: float) -> void:
 		field.set_ac_freq(6.0)
 		rotor_accum_angle = 0.0
 
-	# Stage 6 (step 290): Deliver ReactorSeed / Core to unlocked Extraction Pad
-	if step_count == 290:
-		core.global_position = Vector3(0.0, 0.55, 2.35)
+	# Stage 6 (step 285): Climb 3D Upper Vault Ramp onto Elevated Upper Extraction Deck (y = 1.35 m)
+	if step_count == 285:
+		core.global_position = Vector3(0.0, 1.35, 5.05)
+		core.linear_velocity = Vector3.ZERO
 		field.global_position = core.global_position
 
 	# Final Verification (step 310)
@@ -670,12 +816,27 @@ func _run_headless_director(_delta: float) -> void:
 			and ac_rotor.has_node("NorthPoleMesh")
 			and stealth_lure.has_node("NorthPoleMesh")
 		)
+		var dart_col: CollisionShape3D = rail_darts[0].get_child(0) as CollisionShape3D
+		var mine_col: CollisionShape3D = stealth_mine.get_child(0) as CollisionShape3D
+		var cop_col: CollisionShape3D = copper_ring.get_child(0) as CollisionShape3D
+		var shapes_3d_ok: bool = (
+			dart_col != null and (dart_col.shape is CapsuleShape3D)
+			and mine_col != null and (mine_col.shape is SphereShape3D)
+			and cop_col != null and (cop_col.shape is CylinderShape3D)
+			and vfx.distinct_3d_shapes_built >= 15
+		)
 		print("[SLICE] ===== MAGNETOCORE VERTICAL SLICE VERIFICATION =====")
 		print("[SLICE] E-1 Godot Signals       : latches=%d breaks=%d" % [signal_latch_count, signal_break_count])
 		print("[SLICE] E-2 Per-body Latch/Break: turret stayed unlatched; heavy armor held")
 		print("[SLICE] E-3 Pairwise FieldAt    : verified non-zero B with Core OFF")
 		print("[SLICE] E-4 CoM Trim Assist     : trim=%.2f assembly_mass=%.1f kg" % [field.com_trim_assist, field.get_assembly_mass()])
 		print("[SLICE] E-5 Anisotropic Girder  : aligned=%s" % str(obj_aniso_aligned))
+		print("[SLICE] Step A 3D Silhouettes   : distinct_meshes=%d capsule/sphere/cylinder_colliders=%s" % [
+			vfx.distinct_3d_shapes_built, str(shapes_3d_ok)
+		])
+		print("[SLICE] Step B 3D Multi-Level   : peak_core_elevation=%.2f m upper_deck_extracted=%s" % [
+			peak_core_elevation, str(obj_seed_extracted)
+		])
 		print("[SLICE] Juice VFX & Two-Tone    : two_tone_dipole=%s eddy_glow=%.3f bursts=%d" % [
 			str(has_two_tone), vfx.max_eddy_glow_recorded, vfx.bursts_spawned
 		])
@@ -692,11 +853,15 @@ func _run_headless_director(_delta: float) -> void:
 		])
 		print("[SLICE] Combo 1 Polarity Railgun: PASS")
 		print("[SLICE] Combo 2 Centrifugal Whip: breaks=%d smash=%s" % [field.get_break_events(), str(obj_centrifugal_smash)])
-		print("[SLICE] Combo 3 Copper Eddy Drag: damped=%s" % str(obj_eddy_damped))
+		print("[SLICE] Combo 3 Copper Eddy Drag: damped=%s" % [str(obj_eddy_damped)])
 		print("[SLICE] Combo 4 AC Vault Rotor  : accum_rot=%.2f rad unlocked=%s" % [rotor_accum_angle, str(obj_ac_unlocked)])
 		print("[SLICE] Combo 5 Stealth Pairwise: mine_pulled=%s" % str(obj_stealth_pairwise))
 		if not obj_eddy_damped or not obj_ac_unlocked or not obj_stealth_pairwise or not obj_seed_extracted:
 			print("[SLICE] FAIL: one or more vertical slice objectives did not complete")
+			get_tree().quit(1)
+			return
+		if not shapes_3d_ok or peak_core_elevation < 1.25:
+			print("[SLICE] FAIL: Step A (3D shapes) or Step B (3D multi-elevation) verification failed")
 			get_tree().quit(1)
 			return
 		if not has_two_tone or vfx.max_eddy_glow_recorded <= 0.1 or audio.latches_played < 4:
@@ -729,8 +894,8 @@ func _update_hud() -> void:
 
 	var lines := PackedStringArray([
 		"=== MAGNETOCORE: BREACH & SALVAGE | %s ===" % sector_banner,
-		"Campaign   : Sectors Cleared: %d/3 | Salvage Haul: %d CR | Peak Chassis: %.1f kg | [P] Scoreboard" % [
-			cleared_val, credits_val, campaign.peak_assembly_mass if campaign != null else 20.0
+		"Campaign   : Sectors: %d/3 | Salvage: %d CR | Elev: %.2f m (Peak %.2f m) | [P] Scoreboard" % [
+			cleared_val, credits_val, core.global_position.y, peak_core_elevation
 		],
 		"Core Field : %s | Strength: %3.0f%% | Polarity: %+d | Mode: %s" % [
 			"ACTIVE" if field.field_enabled else "DARK (STEALTH)",
@@ -746,9 +911,9 @@ func _update_hud() -> void:
 		"Hazards/AI : Turret: %s (shots=%d) | Mine: %s | Reactor Seed: %s" % [
 			turret_str, hazards.turret_shots_fired if hazards != null else 0, mine_str, seed_str
 		],
-		"Solver/VFX : eval %.1f us | apply %.1f us | signals (latch=%d break=%d) | bursts=%d" % [
+		"Solver/VFX : eval %.1f us | apply %.1f us | 3D silhouettes=%d | bursts=%d" % [
 			field.get_last_eval_usec(), field.get_last_apply_usec(),
-			signal_latch_count, signal_break_count, vfx.bursts_spawned if vfx != null else 0
+			vfx.distinct_3d_shapes_built if vfx != null else 0, vfx.bursts_spawned if vfx != null else 0
 		],
 		"",
 		"--- CAMPAIGN OBJECTIVES (Sectors 01 -> 03) ---",
@@ -756,9 +921,9 @@ func _update_hud() -> void:
 		"[%s] S1-B. Anisotropic Girder & Centrifugal Whip: Align steel beam & spin-throw (J/L + Space)" % ("X" if (obj_aniso_aligned and obj_centrifugal_smash) else " "),
 		"[%s] S2-A. Eddy Brake & AC Lock: Cool Seed near Copper Coils & spin Vault Rotor in AC Mode (3/Tab)" % ("X" if (obj_eddy_damped and obj_ac_unlocked) else " "),
 		"[%s] S2-B. Cold-Core Stealth: Cut Core (Space) so Pairwise Lure disarms Proximity Mine" % ("X" if obj_stealth_pairwise else " "),
-		"[%s] S3-A. Reactor Seed Extraction: Deliver Reactor Seed to the unlocked Vault Extraction Pad" % ("X" if obj_seed_extracted else " "),
+		"[%s] S3-A. 3D Vault Extraction: Climb Upper Ramp (y=+0.85m) or Lower Pad with Reactor Seed" % ("X" if obj_seed_extracted else " "),
 		"",
-		"Controls: [WASD] Move [Arrows] Tilt [J/L] Spin [Q] Polarity [E] Pulse [Space] Stealth [1/2/3] Mode [P] Report [F1-F3] Sector [R] Reset"
+		"Controls: [WASD] Move [Z/X] Orbit Cam [C/F] Zoom/Pitch [Arrows] Tilt [J/L] Spin [Q] Polarity [E] Pulse [Space] Stealth [1/2/3] Mode [P] Report [R] Reset"
 	])
 	hud_label.text = "\n".join(lines)
 

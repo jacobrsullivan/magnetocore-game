@@ -45,14 +45,16 @@ var seed_peak_instability: float = 18.0
 var seed_cooled_total: float = 0.0
 var seed_mat: StandardMaterial3D
 var extraction_pad: MeshInstance3D
+var upper_extraction_pad: MeshInstance3D
 var extraction_pad_mat: StandardMaterial3D
 var extraction_pos: Vector3 = Vector3(0.0, 0.03, 2.65)
+var upper_extraction_pos: Vector3 = Vector3(0.0, 0.85, 5.05)
 var extraction_complete: bool = false
 
 
 func create_slug_pool(parent_scene: Node3D, vfx: Node3D) -> void:
-	# Pre-allocate 3 ferromagnetic kinetic slugs parked outside R_field so MagnetoField
-	# registers them deterministically at scene startup.
+	# Pre-allocate 3 spherical ferromagnetic kinetic slugs parked outside R_field so MagnetoField
+	# registers them deterministically at scene startup (Step A: SphereShape3D).
 	for i in range(3):
 		var rb := RigidBody3D.new()
 		rb.name = "TurretSlug_%d" % i
@@ -63,14 +65,14 @@ func create_slug_pool(parent_scene: Node3D, vfx: Node3D) -> void:
 		rb.angular_damp = 0.40
 
 		var cs := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		var sz := Vector3(0.20, 0.20, 0.20)
-		box.size = sz
-		cs.shape = box
+		var sph := SphereShape3D.new()
+		sph.radius = 0.10
+		cs.shape = sph
 		rb.add_child(cs)
 
+		var sz := Vector3(0.20, 0.20, 0.20)
 		if vfx != null:
-			vfx.build_body_visuals(rb, sz, Color(0.95, 0.68, 0.22), MagnetoBody.MATERIAL_FERRO, Vector3.UP, 0.0)
+			vfx.build_body_visuals(rb, sz, Color(0.95, 0.68, 0.22), MagnetoBody.MATERIAL_FERRO, Vector3.UP, 0.0, 11)
 
 		var mb := MagnetoBody.new()
 		mb.name = "MagnetoBody"
@@ -165,6 +167,16 @@ func setup(
 	extraction_pad.position = extraction_pos
 	add_child(extraction_pad)
 
+	upper_extraction_pad = MeshInstance3D.new()
+	upper_extraction_pad.name = "UpperExtractionZonePad"
+	var u_torus := TorusMesh.new()
+	u_torus.inner_radius = 0.85
+	u_torus.outer_radius = 1.15
+	upper_extraction_pad.mesh = u_torus
+	upper_extraction_pad.material_override = extraction_pad_mat
+	upper_extraction_pad.position = upper_extraction_pos
+	add_child(upper_extraction_pad)
+
 
 func update_hazards(
 	delta: float,
@@ -192,9 +204,9 @@ func _update_turret(
 	if turret_body == null:
 		return
 
-	# Check if turret was breached (displaced past x > 2.60 or tipped over)
+	# Check if turret was breached (displaced past x > 2.60 or knocked flat)
 	var up_dot := turret_body.global_basis.y.dot(Vector3.UP)
-	if not turret_disabled and (turret_body.global_position.x > 2.60 or up_dot < 0.75):
+	if not turret_disabled and (turret_body.global_position.x > 2.60 or up_dot < 0.35):
 		turret_disabled = true
 		turret_laser.visible = false
 		if turret_beacon_mat != null:
@@ -217,7 +229,11 @@ func _update_turret(
 		turret_charge = maxf(0.0, turret_charge - delta * 0.5)
 		return
 
-	# Update 3D laser sight beam between turret muzzle and Core
+	# Update 3D swivel head & laser sight beam between turret muzzle and Core
+	if turret_body.has_node("TurretSwivelHead"):
+		var head := turret_body.get_node("TurretSwivelHead") as Node3D
+		if head != null:
+			head.look_at(core.global_position, Vector3.UP)
 	turret_laser.visible = true
 	var mid := muzzle_pos + to_core * 0.5
 	turret_laser.global_position = mid
@@ -362,13 +378,14 @@ func _update_seed_and_extraction(
 	if ac_unlocked and not extraction_complete:
 		var d_seed := Vector2(reactor_seed.global_position.x - extraction_pos.x, reactor_seed.global_position.z - extraction_pos.z).length()
 		var d_core := Vector2(core.global_position.x - extraction_pos.x, core.global_position.z - extraction_pos.z).length()
-		if minf(d_seed, d_core) < 1.65:
+		var d_upper := core.global_position.distance_to(upper_extraction_pos)
+		if minf(minf(d_seed, d_core), d_upper) < 1.65:
 			extraction_complete = true
 			seed_instability = 0.0
 			if audio != null:
 				audio.play_extraction_complete()
 			if vfx != null:
-				vfx.spawn_spark_burst(extraction_pos + Vector3(0.0, 0.4, 0.0), Color(0.20, 1.0, 0.65), 30, 1.6)
+				vfx.spawn_spark_burst(core.global_position + Vector3(0.0, 0.4, 0.0), Color(0.20, 1.0, 0.65), 30, 1.6)
 
 
 func _make_emissive_mat(

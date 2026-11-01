@@ -20,7 +20,12 @@ This repository contains **zero C++ code**. It consumes the prebuilt
   pooled `CPUParticles3D` spark bursts.
 - **`scripts/magneto_audio.gd`**: Real-time procedural `AudioStreamGenerator` synthesizer
   producing continuous Core electromagnetic hum (`DC`/`AC`), mass-scaled metallic latch
-  clanks, magnetic shear break snaps, and capacitor railgun pulse sweeps.
+  clanks, magnetic shear break snaps, turret coilgun shots, and disarm/extraction chimes.
+- **`scripts/magneto_hazards.gd`**: Active Security Turret AI (flux-sensing target lock,
+  laser sight telegraph, ferromagnetic kinetic slug firing intercepted by the Core's armor
+  clump, and breach disablement), Flux-Sensitive Proximity Mine danger ring & Cold-Core
+  Pairwise disarm state machine, and Reactor Seed thermal runaway + Copper Eddy-Cooling +
+  Vault Extraction Pad loop.
 
 To update the engine addon from a local `magno-engine` build:
 

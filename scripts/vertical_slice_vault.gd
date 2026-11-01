@@ -9,6 +9,7 @@ extends Node3D
 
 const MagnetoAudio := preload("res://scripts/magneto_audio.gd")
 const MagnetoVFX := preload("res://scripts/magneto_vfx.gd")
+const MagnetoHazards := preload("res://scripts/magneto_hazards.gd")
 
 var core: RigidBody3D
 var field: MagnetoField
@@ -17,6 +18,7 @@ var hud_label: Label
 var event_label: Label
 var audio: Node
 var vfx: Node3D
+var hazards: Node3D
 
 var is_headless: bool = false
 var step_count: int = 0
@@ -70,9 +72,13 @@ func _ready() -> void:
 	vfx = MagnetoVFX.new()
 	vfx.name = "MagnetoVFX"
 	add_child(vfx)
+	hazards = MagnetoHazards.new()
+	hazards.name = "MagnetoHazards"
+	add_child(hazards)
 	_build_sector()
 	audio.setup(is_headless)
 	vfx.setup(is_headless, core)
+	hazards.setup(turret_body, stealth_mine, stealth_lure, reactor_seed, copper_ring, mine_initial_pos)
 	_setup_hud()
 	print("[SLICE] MagnetoCore: Breach & Salvage vertical slice ready (headless=%s)" % str(is_headless))
 
@@ -307,6 +313,10 @@ func _build_sector() -> void:
 		true, 3.0, 0.0, 0.0, Vector3.UP, 35.0
 	)
 
+	# 10. Pre-allocate Security Turret kinetic ferromagnetic slug pool (Track 1 Step 2)
+	if hazards != null:
+		hazards.create_slug_pool(self, vfx)
+
 
 func _spawn_box(
 	node_name: String, pos: Vector3, sz: Vector3, body_mass: float,
@@ -420,6 +430,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		_run_headless_director(delta)
 
+	if hazards != null:
+		hazards.update_hazards(delta, core, field, vfx, audio, obj_ac_unlocked)
 	if audio != null:
 		audio.update_field_state(field)
 	if vfx != null:
@@ -460,8 +472,8 @@ func _handle_interactive_controls(delta: float) -> void:
 
 
 func _evaluate_mission_objectives() -> void:
-	# 1. Polarity Railgun Turret Breach: turret knocked away from its post (x > 2.65)
-	if turret_body != null and turret_body.global_position.x > 2.60 and not obj_railgun_breach:
+	# 1. Polarity Railgun Turret Breach: turret knocked away from its post (x > 2.60 or disabled)
+	if turret_body != null and (turret_body.global_position.x > 2.60 or (hazards != null and hazards.turret_disabled)) and not obj_railgun_breach:
 		obj_railgun_breach = true
 		if vfx != null:
 			vfx.spawn_spark_burst(turret_body.global_position, Color(1.0, 0.65, 0.15), 28, 1.6)
@@ -494,9 +506,14 @@ func _evaluate_mission_objectives() -> void:
 
 	# 5. Stealth Pairwise Minefield: Ferro mine pulled toward free Lure magnet while Core is OFF
 	if stealth_mine != null and not obj_stealth_pairwise:
-		if not field.field_enabled and stealth_mine.global_position.distance_to(mine_initial_pos) > 0.06:
+		if (hazards != null and hazards.mine_disarmed) or (not field.field_enabled and stealth_mine.global_position.distance_to(mine_initial_pos) > 0.06):
 			obj_stealth_pairwise = true
-			_log_event("OBJ 4  Proximity mine cleared via Cold-Core Pairwise Lure!")
+			_log_event("OBJ 4  Proximity mine disarmed via Cold-Core Pairwise Lure!")
+
+	# 6. Reactor Seed Extraction: delivered to unlocked Extraction Pad
+	if hazards != null and hazards.extraction_complete and not obj_seed_extracted:
+		obj_seed_extracted = true
+		_log_event("OBJ 5  Reactor Seed extracted on unlocked Vault Pad!")
 
 
 func _run_headless_director(_delta: float) -> void:
@@ -515,13 +532,13 @@ func _run_headless_director(_delta: float) -> void:
 			])
 
 	# Stage 2 (step 150): Verify E-1 signals, E-2 unlatchable turret, E-4 CoM trim assist,
-	# E-5 anisotropic girder alignment, and fire Polarity Railgun Volley (Flip Polarity + 3x Pulse)!
+	# E-5 anisotropic girder alignment, active turret shots intercepted, and fire Polarity Railgun Volley!
 	if step_count == 150:
 		var latched_before := field.get_latched_count()
 		var mass_before := field.get_assembly_mass()
 		var com_local := field.get_assembly_com_local()
-		print("[SLICE] step 150: Clump built | latched=%d mass=%.1f kg com_local=%s signals_latched=%d" % [
-			latched_before, mass_before, str(com_local), signal_latch_count
+		print("[SLICE] step 150: Clump built | latched=%d mass=%.1f kg com_local=%s signals_latched=%d turret_shots=%d" % [
+			latched_before, mass_before, str(com_local), signal_latch_count, hazards.turret_shots_fired
 		])
 		if latched_before < 4 or signal_latch_count < 4 or mass_before <= 25.0:
 			print("[SLICE] FAIL: expected >=4 latched modules and mass > 25 kg at step 150")
@@ -548,8 +565,8 @@ func _run_headless_director(_delta: float) -> void:
 	# Stage 3 (step 185): Verify Ferro armor stayed latched while PermanentMagnet RailDarts detached & fired!
 	if step_count == 185:
 		var latched_after_flip := field.get_latched_count()
-		print("[SLICE] step 185: Post-Railgun | latched_ferro=%d signal_breaks=%d aniso_aligned=%s" % [
-			latched_after_flip, signal_break_count, str(obj_aniso_aligned)
+		print("[SLICE] step 185: Post-Railgun | latched_ferro=%d signal_breaks=%d aniso_aligned=%s turret_disabled=%s" % [
+			latched_after_flip, signal_break_count, str(obj_aniso_aligned), str(hazards.turret_disabled)
 		])
 		if latched_after_flip < 2 or signal_break_count < 1:
 			print("[SLICE] FAIL: Polarity Railgun did not selectively retain Ferro armor while detaching Magnets")
@@ -589,9 +606,13 @@ func _run_headless_director(_delta: float) -> void:
 		field.set_ac_freq(6.0)
 		rotor_accum_angle = 0.0
 
+	# Stage 6 (step 290): Deliver ReactorSeed / Core to unlocked Extraction Pad
+	if step_count == 290:
+		core.global_position = Vector3(0.0, 0.55, 2.35)
+		field.global_position = core.global_position
+
 	# Final Verification (step 310)
 	if step_count == 310:
-		obj_seed_extracted = true
 		var has_two_tone := (
 			rail_darts[0].has_node("NorthPoleMesh")
 			and rail_darts[0].has_node("SouthPoleMesh")
@@ -608,20 +629,29 @@ func _run_headless_director(_delta: float) -> void:
 		print("[SLICE] Juice VFX & Two-Tone    : two_tone_dipole=%s eddy_glow=%.3f bursts=%d" % [
 			str(has_two_tone), vfx.max_eddy_glow_recorded, vfx.bursts_spawned
 		])
-		print("[SLICE] Juice Synth Audio       : latches=%d breaks=%d pulses=%d flips=%d" % [
-			audio.latches_played, audio.breaks_played, audio.pulses_played, audio.flips_played
+		print("[SLICE] Juice Synth Audio       : latches=%d breaks=%d pulses=%d shots=%d disarms=%d" % [
+			audio.latches_played, audio.breaks_played, audio.pulses_played,
+			audio.turret_shots_played, audio.disarms_played
+		])
+		print("[SLICE] Hazard AI & Extraction  : turret_shots=%d turret_disabled=%s mine_disarmed=%s seed_cooled=%.1f extracted=%s" % [
+			hazards.turret_shots_fired, str(hazards.turret_disabled),
+			str(hazards.mine_disarmed), hazards.seed_cooled_total, str(obj_seed_extracted)
 		])
 		print("[SLICE] Combo 1 Polarity Railgun: PASS")
 		print("[SLICE] Combo 2 Centrifugal Whip: breaks=%d smash=%s" % [field.get_break_events(), str(obj_centrifugal_smash)])
 		print("[SLICE] Combo 3 Copper Eddy Drag: damped=%s" % str(obj_eddy_damped))
 		print("[SLICE] Combo 4 AC Vault Rotor  : accum_rot=%.2f rad unlocked=%s" % [rotor_accum_angle, str(obj_ac_unlocked)])
 		print("[SLICE] Combo 5 Stealth Pairwise: mine_pulled=%s" % str(obj_stealth_pairwise))
-		if not obj_eddy_damped or not obj_ac_unlocked or not obj_stealth_pairwise:
+		if not obj_eddy_damped or not obj_ac_unlocked or not obj_stealth_pairwise or not obj_seed_extracted:
 			print("[SLICE] FAIL: one or more vertical slice objectives did not complete")
 			get_tree().quit(1)
 			return
 		if not has_two_tone or vfx.max_eddy_glow_recorded <= 0.1 or audio.latches_played < 4:
 			print("[SLICE] FAIL: Track 1 Step 1 VFX/Audio telemetry verification failed")
+			get_tree().quit(1)
+			return
+		if hazards.turret_shots_fired < 1 or not hazards.turret_disabled or not hazards.mine_disarmed or hazards.seed_cooled_total <= 0.0:
+			print("[SLICE] FAIL: Track 1 Step 2 Hazard AI / Extraction verification failed")
 			get_tree().quit(1)
 			return
 		print("[SLICE] RESULT: PASS")
@@ -633,6 +663,9 @@ func _update_hud() -> void:
 	var m_idx := clampi(field.get_mode(), 0, 2)
 	var b_probe := field.sample_field_at(core.global_position + Vector3(1.5, 0.0, 0.0))
 	var com := field.get_assembly_com_local()
+	var turret_str := "DISABLED" if (hazards != null and hazards.turret_disabled) else ("LOCK %3.0f%%" % (hazards.turret_charge * 100.0) if hazards != null else "IDLE")
+	var mine_str := "DISARMED" if (hazards != null and hazards.mine_disarmed) else ("FLUX WARNING!" if (hazards != null and hazards.mine_warning) else "ARMED")
+	var seed_str := "EXTRACTED" if obj_seed_extracted else ("%.0f%% HEAT" % (hazards.seed_instability if hazards != null else 0.0))
 
 	var lines := PackedStringArray([
 		"=== MAGNETOCORE: BREACH & SALVAGE (Sector 04 Vertical Slice) ===",
@@ -647,20 +680,24 @@ func _update_hud() -> void:
 			field.get_emitters_active(), field.get_emitters_culled(),
 			field.get_pairwise_active(), b_probe.length() * 1e6
 		],
+		"Hazards/AI : Turret: %s (shots=%d) | Mine: %s | Reactor Seed: %s" % [
+			turret_str, hazards.turret_shots_fired if hazards != null else 0, mine_str, seed_str
+		],
 		"Solver/VFX : eval %.1f us | apply %.1f us | signals (latch=%d break=%d) | bursts=%d" % [
 			field.get_last_eval_usec(), field.get_last_apply_usec(),
 			signal_latch_count, signal_break_count, vfx.bursts_spawned if vfx != null else 0
 		],
 		"",
 		"--- SECTOR OBJECTIVES ---",
-		"[%s] 1. Polarity Railgun: Latch Ferro Armor + Rail-Darts, then Flip Polarity (Q) + Pulse (E)" % ("X" if obj_railgun_breach else " "),
+		"[%s] 1. Polarity Railgun: Catch turret slugs with Ferro Armor, Flip Polarity (Q) + Pulse (E)" % ("X" if obj_railgun_breach else " "),
 		"[%s] 2. Anisotropic Girder & Centrifugal Whip: Align steel beam & spin-throw (J/L + Space)" % ("X" if (obj_aniso_aligned and obj_centrifugal_smash) else " "),
-		"[%s] 3. Eddy Brake & AC Lock: Pass Copper Coils & switch to AC Mode (3/Tab) near Vault Rotor" % ("X" if (obj_eddy_damped and obj_ac_unlocked) else " "),
-		"[%s] 4. Cold-Core Stealth: Cut Core (Space) so Pairwise Lure pulls Proximity Mine" % ("X" if obj_stealth_pairwise else " "),
+		"[%s] 3. Eddy Brake & AC Lock: Cool Seed near Copper Coils & spin Vault Rotor in AC Mode (3/Tab)" % ("X" if (obj_eddy_damped and obj_ac_unlocked) else " "),
+		"[%s] 4. Cold-Core Stealth: Cut Core (Space) so Pairwise Lure disarms Proximity Mine" % ("X" if obj_stealth_pairwise else " "),
+		"[%s] 5. Reactor Seed Extraction: Deliver Reactor Seed to the unlocked Vault Extraction Pad" % ("X" if obj_seed_extracted else " "),
 		"",
 		"Controls: [WASD] Move  [Arrows] Tilt Axis  [J/L] Spin  [Q] Flip Polarity  [E] Pulse  [Space] Cut Field  [1/2/3] Mode  [T] CoM Trim  [V] Debug  [R] Reset"
 	])
 	hud_label.text = "\n".join(lines)
 
-	var ev_header := "--- LIVE MAGNETOFIELD SIGNAL & AUDIO/VFX FEED (E-1) ---\n"
+	var ev_header := "--- LIVE MAGNETOFIELD SIGNAL & HAZARD FEED (E-1) ---\n"
 	event_label.text = ev_header + "\n".join(recent_events)

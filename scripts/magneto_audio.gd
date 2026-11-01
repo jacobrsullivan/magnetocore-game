@@ -44,6 +44,14 @@ var flip_phase: float = 0.0
 var cull_env: float = 0.0
 var cull_phase: float = 0.0
 
+var shot_env: float = 0.0
+var shot_freq: float = 640.0
+var shot_phase: float = 0.0
+
+var chime_env: float = 0.0
+var chime_freq: float = 523.25
+var chime_phase: float = 0.0
+
 # Deterministic PRNG state for metallic impact noise burst
 var rng_state: int = 0x5A17C0DE
 
@@ -53,6 +61,9 @@ var breaks_played: int = 0
 var pulses_played: int = 0
 var flips_played: int = 0
 var culls_played: int = 0
+var turret_shots_played: int = 0
+var disarms_played: int = 0
+var extractions_played: int = 0
 
 
 func setup(headless: bool) -> void:
@@ -116,6 +127,24 @@ func play_polarity_flip(new_polarity: int) -> void:
 func play_culled() -> void:
 	culls_played += 1
 	cull_env = 0.65
+
+
+func play_turret_shot() -> void:
+	turret_shots_played += 1
+	shot_env = 0.85
+	shot_freq = 680.0
+
+
+func play_mine_disarmed() -> void:
+	disarms_played += 1
+	chime_env = 0.75
+	chime_freq = 587.33
+
+
+func play_extraction_complete() -> void:
+	extractions_played += 1
+	chime_env = 1.0
+	chime_freq = 783.99
 
 
 func _process(_delta: float) -> void:
@@ -193,5 +222,24 @@ func _process(_delta: float) -> void:
 			cull_sig = sin(cull_phase * TAU) * cull_env * 0.25
 			cull_env *= 0.9960
 
-		var sample := clampf(hum_sig + latch_sig + break_sig + pulse_sig + flip_sig + cull_sig, -0.95, 0.95)
+		# 7. Security Turret kinetic coilgun shot
+		var shot_sig := 0.0
+		if shot_env > 0.001:
+			shot_freq = maxf(120.0, shot_freq * 0.9970)
+			shot_phase = fmod(shot_phase + shot_freq * inv_rate, 1.0)
+			shot_sig = (sin(shot_phase * TAU) * 0.75 + sin(shot_phase * TAU * 3.1) * 0.25) * shot_env * 0.45
+			shot_env *= 0.9955
+
+		# 8. Objective disarm / extraction harmonic chime
+		var chime_sig := 0.0
+		if chime_env > 0.001:
+			var note_f := chime_freq if chime_env > 0.45 else chime_freq * 1.25
+			chime_phase = fmod(chime_phase + note_f * inv_rate, 1.0)
+			chime_sig = (sin(chime_phase * TAU) * 0.70 + sin(chime_phase * TAU * 2.0) * 0.30) * chime_env * 0.35
+			chime_env *= 0.9975
+
+		var sample := clampf(
+			hum_sig + latch_sig + break_sig + pulse_sig + flip_sig + cull_sig + shot_sig + chime_sig,
+			-0.95, 0.95
+		)
 		playback.push_frame(Vector2(sample, sample))

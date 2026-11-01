@@ -19,8 +19,6 @@ run/max_fps=60
 
 window/size/viewport_width=1440
 window/size/viewport_height=900
-window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
 window/dpi/allow_hidpi=true
 
 [physics]

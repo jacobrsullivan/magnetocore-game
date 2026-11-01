@@ -98,6 +98,7 @@ godot --headless --path . scenes/vertical_slice_vault.tscn
 | `P` | Toggle Campaign Salvage Scoreboard & Rank Report |
 | `Enter` / `N` | Advance to the next Single-Object UAT Orientation Step (`1 -> 9`) |
 | `Backspace` / `B` | Return to the previous UAT Orientation Step |
+| `H` | Collapse / Expand (Hide / Show) the UAT Guide & Telemetry HUD |
 | `M` | Toggle between **Single-Object UAT Orientation Mode** and **Full Vault Campaign Mission** |
 | `F1` / `F2` / `F3` | Jump directly to Campaign Sector 01 / 02 / 03 |
 | `R` | Reset current UAT step (in UAT Mode) or reload campaign |

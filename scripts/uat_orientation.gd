@@ -19,6 +19,7 @@ const TOTAL_STEPS := 9
 const PARK_BASE := Vector3(0.0, -35.0, -55.0)
 
 var uat_active: bool = false
+var ui_collapsed: bool = false
 var current_step: int = 1
 var pending_step: int = -1
 var pending_full_mission: bool = false
@@ -153,42 +154,48 @@ func setup(
 func _build_uat_ui(hud_canvas: CanvasLayer) -> void:
 	uat_panel = PanelContainer.new()
 	uat_panel.name = "UATOrientationPanel"
-	uat_panel.position = Vector2(18, 138)
-	uat_panel.custom_minimum_size = Vector2(920, 290)
+	uat_panel.position = Vector2(16, 68)
+	uat_panel.custom_minimum_size = Vector2(560, 0)
 
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.07, 0.13, 0.90)
-	style.border_width_left = 3
-	style.border_width_top = 3
-	style.border_width_right = 3
-	style.border_width_bottom = 3
-	style.border_color = Color(0.20, 0.88, 1.0, 0.95)
-	style.corner_radius_top_left = 8
-	style.corner_radius_top_right = 8
-	style.corner_radius_bottom_left = 8
-	style.corner_radius_bottom_right = 8
-	style.content_margin_left = 18
-	style.content_margin_right = 18
-	style.content_margin_top = 14
-	style.content_margin_bottom = 14
+	style.bg_color = Color(0.04, 0.07, 0.13, 0.86)
+	style.border_width_left = 2
+	style.border_width_top = 2
+	style.border_width_right = 2
+	style.border_width_bottom = 2
+	style.border_color = Color(0.20, 0.88, 1.0, 0.90)
+	style.corner_radius_top_left = 6
+	style.corner_radius_top_right = 6
+	style.corner_radius_bottom_left = 6
+	style.corner_radius_bottom_right = 6
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 8
+	style.content_margin_bottom = 8
 	uat_panel.add_theme_stylebox_override("panel", style)
 
 	uat_label = Label.new()
-	uat_label.custom_minimum_size = Vector2(880, 0)
+	uat_label.custom_minimum_size = Vector2(536, 0)
 	uat_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	uat_label.add_theme_font_size_override("font_size", 21)
+	uat_label.add_theme_font_size_override("font_size", 16)
 	uat_label.add_theme_color_override("font_color", Color(0.96, 0.99, 1.0))
 	uat_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
-	uat_label.add_theme_constant_override("outline_size", 4)
+	uat_label.add_theme_constant_override("outline_size", 3)
 	uat_panel.add_child(uat_label)
 	uat_panel.visible = false
 	hud_canvas.add_child(uat_panel)
 
 
+func toggle_ui_collapsed() -> void:
+	ui_collapsed = not ui_collapsed
+	if uat_panel != null:
+		uat_panel.visible = uat_active and not ui_collapsed
+
+
 func start_uat_mode(step_idx: int = 1) -> void:
 	uat_active = true
 	if uat_panel != null:
-		uat_panel.visible = true
+		uat_panel.visible = not ui_collapsed
 	request_step(step_idx)
 
 
@@ -519,14 +526,14 @@ func _evaluate_active_step(delta: float, tilt_pitch: float, tilt_roll: float) ->
 		step_completed[current_step] = true
 		steps_completed_count += 1
 		if audio != null:
-			audio.play_disarm_chime()
+			audio.play_mine_disarmed()
 
 
 func _update_uat_panel() -> void:
 	if uat_label == null:
 		return
 
-	var status_tag := "[PASS - PRESS ENTER/N FOR NEXT STEP]" if step_completed[current_step] else "[IN PROGRESS]"
+	var status_tag := "[PASS -> Enter/N]" if step_completed[current_step] else "[ACTIVE]"
 	var title := ""
 	var obj_desc := ""
 	var instructions := ""
@@ -534,117 +541,79 @@ func _update_uat_panel() -> void:
 
 	match current_step:
 		1:
-			title = "UAT STEP 1 / 9 : CHECKERED CORE ROLL, SPIN & 3D GIMBAL"
-			obj_desc = "Active Object : Core Sphere Only (8x4 Spherical Checker + Equatorial Band)"
-			instructions = (
-				"1. Drive with [WASD] to the cyan target ring — watch the checker tiles roll.\n"
-				+ "2. Hold [J] or [L] to spin the sphere around its gold equatorial band.\n"
-				+ "3. Press [Arrow Keys] to tilt the 3D Dipole Gimbal Ring independently of the sphere.\n"
-				+ "4. Orbit & zoom the 3D camera with [Z/X] and [C/F]."
-			)
-			telemetry = "Roll Dist: %.1f m | Spin: %.1f rad | Gimbal Tilted: %s" % [
+			title = "STEP 1/9 : CHECKERED CORE ROLL, SPIN & GIMBAL"
+			obj_desc = "Object : Core Sphere Only (8x4 Checker + Gold Equatorial Band)"
+			instructions = "• [WASD] Roll to cyan ring  • [J/L] Spin sphere  • [Arrows] Tilt Dipole Ring  • [Z/X C/F] Orbit/Zoom Cam"
+			telemetry = "Roll: %.1fm | Spin: %.1f rad | Tilted: %s" % [
 				step1_rolled_dist, step1_spun_rad, "YES" if step1_tilted else "NO"
 			]
 		2:
-			title = "UAT STEP 2 / 9 : FERROMAGNETIC ATTRACTION & COMPOUND LATCH"
-			obj_desc = "Active Object : FerroArmor Octagonal Shield Discs Only (MATERIAL_FERRO)"
-			instructions = (
-				"1. Drive near at least 2 FerroArmor discs so they pull in (R_field=4m) & latch (R_latch=0.75m).\n"
-				+ "2. Press [Q] to flip Polarity (+1 -> -1): notice Ferro ALWAYS attracts in both polarities!\n"
-				+ "3. Hold [Spacebar] (Cold-Core Stealth) to cut the field and drop the discs."
-			)
-			telemetry = "Latched >=2: %s | Flipped (Q) while latched: %s | Released (Space): %s" % [
+			title = "STEP 2/9 : FERRO ATTRACTION & COMPOUND LATCH"
+			obj_desc = "Object : FerroArmor Octagonal Discs Only (MATERIAL_FERRO)"
+			instructions = "• Drive near >=2 discs to latch  • Press [Q] (Ferro holds in +1 & -1!)  • Hold [Space] to release"
+			telemetry = "Latched >=2: %s | Flipped (Q): %s | Released (Space): %s" % [
 				"YES" if step2_latched_two else "NO",
 				"YES" if step2_flipped_while_latched else "NO",
 				"YES" if step2_released else "NO"
 			]
 		3:
-			title = "UAT STEP 3 / 9 : PERMANENT MAGNETS & POLARITY RAILGUN"
-			obj_desc = "Active Object : Two-Tone Conical RailDarts Only (MATERIAL_PERMANENT_MAGNET)"
-			instructions = (
-				"1. Approach the Crimson/Cobalt RailDarts on Polarity +1: watch them rotate (m x B) & latch.\n"
-				+ "2. Press [Q] (Flip Polarity to -1) + [E] (3x Capacitor Pulse) to fire the latched darts outward!"
-			)
-			telemetry = "Dart Latched: %s | Dart Fired via Polarity Flip (Q+E): %s" % [
+			title = "STEP 3/9 : PERMANENT MAGNETS & POLARITY RAILGUN"
+			obj_desc = "Object : Two-Tone Conical RailDarts Only (MATERIAL_PERMANENT_MAGNET)"
+			instructions = "• Latch a Crimson/Cobalt dart on +1  • Press [Q] (Flip to -1) + [E] (3x Pulse) to fire!"
+			telemetry = "Dart Latched: %s | Fired via Q+E: %s" % [
 				"YES" if step3_dart_latched else "NO",
 				"YES" if step3_dart_launched else "NO"
 			]
 		4:
-			title = "UAT STEP 4 / 9 : ANISOTROPIC STEEL I-BEAM TORQUE (E-5)"
-			obj_desc = "Active Object : 3D Structural Steel I-Beam Only (anisotropy = 0.85, unlatchable)"
-			instructions = (
-				"1. Drive within 2.5 m of the angled Steel I-Beam resting between the bridge piers.\n"
-				+ "2. Tilt the dipole axis with [Arrow Keys] or orbit the Core to torque the beam into alignment!"
-			)
-			telemetry = "I-Beam Yaw Rotation Delta: %.1f deg (Target > 8.5 deg)" % [
+			title = "STEP 4/9 : ANISOTROPIC STEEL I-BEAM TORQUE"
+			obj_desc = "Object : 3D Steel I-Beam Only (anisotropy = 0.85, unlatchable)"
+			instructions = "• Drive near the angled I-Beam & tilt dipole [Arrows] to torque it into alignment"
+			telemetry = "I-Beam Rotation Delta: %.1f deg (Target > 8.5 deg)" % [
 				rad_to_deg(absf(anisotropic_girder.rotation.y - step4_girder_start_yaw))
 			]
 		5:
-			title = "UAT STEP 5 / 9 : CONDUCTIVE COPPER EDDY-CURRENT BRAKE"
-			obj_desc = "Active Object : Toroidal Copper Induction Coil Only (MATERIAL_CONDUCTIVE)"
-			instructions = (
-				"1. Observe at rest: Copper is non-ferromagnetic and is NOT pulled statically.\n"
-				+ "2. Drive past or nudge the Copper Coil at speed: Lorentz Eddy-Current drag (-|B|^2 v_perp)\n"
-				+ "   brakes relative motion and makes the copper coil glow bright amber!"
-			)
-			telemetry = "Coil Moved Across Flux: %s | Copper Speed: %.2f m/s" % [
+			title = "STEP 5/9 : CONDUCTIVE COPPER EDDY-CURRENT BRAKE"
+			obj_desc = "Object : Toroidal Copper Induction Coil Only (MATERIAL_CONDUCTIVE)"
+			instructions = "• Drive past or nudge the Copper Coil at speed to trigger Lorentz Eddy braking & amber glow"
+			telemetry = "Moved Across Flux: %s | Speed: %.2f m/s" % [
 				"YES" if step5_copper_moved else "NO", copper_ring.linear_velocity.length()
 			]
 		6:
-			title = "UAT STEP 6 / 9 : AC RESONANCE TURBINE LOCKPICKING"
-			obj_desc = "Active Object : Two-Tone Cylindrical ACVaultRotor Only"
-			instructions = (
-				"1. Position the Core within 2.0 m of the two-tone cylindrical turbine rotor.\n"
-				+ "2. Press [3] or [Tab] to switch the Core to 6.0 Hz AC Mode — watch the oscillating field\n"
-				+ "   spin the turbine rotor continuously!"
-			)
-			telemetry = "Core Mode: %s | Cumulative Rotor Spin: %.2f / 2.50 rad" % [
-				"AC (6.0 Hz)" if field.get_mode() == 2 else "DC/Pulse (Press 3)", step6_rotor_accum
+			title = "STEP 6/9 : AC RESONANCE TURBINE LOCKPICKING"
+			obj_desc = "Object : Two-Tone Cylindrical ACVaultRotor Only"
+			instructions = "• Move within 2m of the rotor & press [3] or [Tab] (6 Hz AC Mode) to spin it open"
+			telemetry = "Mode: %s | Rotor Spin: %.2f / 2.50 rad" % [
+				"AC (6 Hz)" if field.get_mode() == 2 else "DC (Press 3)", step6_rotor_accum
 			]
 		7:
-			title = "UAT STEP 7 / 9 : CENTRIFUGAL WHIP CONCRETE BREACH"
-			obj_desc = "Active Object : Inert ConcreteBulkhead + 2 FerroArmor Throw Weights"
-			instructions = (
-				"1. Latch the 2 FerroArmor weights onto the Core.\n"
-				+ "2. Hold [J] or [L] to spin the checkered Core up to high angular velocity, drive toward\n"
-				+ "   the west ConcreteBulkhead, and press [Spacebar] to whip-throw the clump into the wall!"
-			)
-			telemetry = "Core Spin: %.1f rad/s | Bulkhead Displaced: %.2f m (Target > 0.18 m)" % [
+			title = "STEP 7/9 : CENTRIFUGAL WHIP CONCRETE BREACH"
+			obj_desc = "Object : Inert ConcreteBulkhead + 2 FerroArmor Throw Weights"
+			instructions = "• Latch weights, spin up [J/L], drive toward west wall, and cut field [Space] to whip-throw!"
+			telemetry = "Spin: %.1f rad/s | Wall Moved: %.2f m (Target > 0.18 m)" % [
 				core.angular_velocity.length(),
 				concrete_wall.global_position.distance_to(Vector3(-2.6, 0.45, 0.0))
 			]
 		8:
-			title = "UAT STEP 8 / 9 : COLD-CORE STEALTH & PAIRWISE MINE LURE"
-			obj_desc = "Active Object : Spiked Spherical Naval Mine + Pairwise Lure Magnet"
-			instructions = (
-				"1. Approach the Naval Mine carefully: its red ring flashes if it senses your Core flux!\n"
-				+ "2. Hold [Spacebar] (Cold-Core Stealth) to cut Core flux — while your Core is OFF,\n"
-				+ "   pairwise magnet-to-magnet force pulls the mine onto the Lure Magnet and disarms it!"
-			)
-			telemetry = "Core Field: %s | Mine State: %s" % [
+			title = "STEP 8/9 : COLD-CORE STEALTH & PAIRWISE MINE LURE"
+			obj_desc = "Object : Spiked Naval Mine + Pairwise Lure Magnet"
+			instructions = "• Hold [Space] (Cold-Core Stealth) near the mine so pairwise magnet pull disarms it safely"
+			telemetry = "Field: %s | Mine: %s" % [
 				"ACTIVE" if field.field_enabled else "STEALTH (OFF)",
 				"DISARMED!" if (hazards != null and hazards.mine_disarmed) else "ARMED"
 			]
 		9:
-			title = "UAT STEP 9 / 9 : 3D RAMP, OVERHEAD MAG-HOIST & EXTRACTION"
-			obj_desc = "Active Object : 3D Sloped Ramp + Overhead Hoist Emitter (y=+2.35m) + Reactor Seed"
-			instructions = (
-				"1. Latch the glowing green spherical ReactorSeed.\n"
-				+ "2. Drive south (+Z) up the 20-deg 3D Vault Ramp (assisted by the overhead cyan Torus hoist)\n"
-				+ "   onto the elevated Upper Extraction Deck (y = +0.85 m, Core Elev >= 1.30 m)!"
-			)
-			telemetry = "Core 3D Elevation: %.2f m (Target >= 1.20 m) | Steps Passed: %d / 9" % [
+			title = "STEP 9/9 : 3D RAMP, OVERHEAD MAG-HOIST & EXTRACTION"
+			obj_desc = "Object : 3D Sloped Ramp + Overhead Hoist (y=+2.35m) + Reactor Seed"
+			instructions = "• Latch green ReactorSeed & climb south (+Z) up the 3D ramp onto the Upper Deck (y>=1.2m)"
+			telemetry = "Core Elev: %.2f m (Target >= 1.20 m) | Steps Passed: %d / 9" % [
 				core.global_position.y, steps_completed_count
 			]
 
 	var lines := PackedStringArray([
 		"%s  %s" % [title, status_tag],
-		"----------------------------------------------------------------------",
 		obj_desc,
-		"",
 		instructions,
-		"",
-		"Live UAT Telemetry : %s" % telemetry,
-		"UAT Navigation     : [Enter / N] Next Step | [Backspace / B] Prev Step | [R] Reset Step | [M] Full Vault Mission"
+		"Status : %s" % telemetry,
+		"Nav    : [Enter/N] Next | [B] Prev | [R] Reset | [M] Full Mission | [H] Hide UI"
 	])
 	uat_label.text = "\n".join(lines)

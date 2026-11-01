@@ -514,19 +514,19 @@ func _setup_hud() -> void:
 	add_child(hud_canvas)
 
 	hud_label = Label.new()
-	hud_label.position = Vector2(18, 12)
-	hud_label.add_theme_font_size_override("font_size", 21)
+	hud_label.position = Vector2(16, 10)
+	hud_label.add_theme_font_size_override("font_size", 16)
 	hud_label.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0))
 	hud_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
-	hud_label.add_theme_constant_override("outline_size", 4)
+	hud_label.add_theme_constant_override("outline_size", 3)
 	hud_canvas.add_child(hud_label)
 
 	event_label = Label.new()
-	event_label.position = Vector2(18, 665)
-	event_label.add_theme_font_size_override("font_size", 19)
+	event_label.position = Vector2(16, 700)
+	event_label.add_theme_font_size_override("font_size", 15)
 	event_label.add_theme_color_override("font_color", Color(0.55, 0.95, 0.80))
 	event_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
-	event_label.add_theme_constant_override("outline_size", 4)
+	event_label.add_theme_constant_override("outline_size", 3)
 	hud_canvas.add_child(event_label)
 
 
@@ -589,6 +589,10 @@ func _unhandled_input(event: InputEvent) -> void:
 					else:
 						uat.start_uat_mode(1)
 						_log_event("MODE   Switched to Single-Object UAT Orientation (Step 1/9)")
+			KEY_H:
+				if uat != null:
+					uat.toggle_ui_collapsed()
+					_log_event("UI     %s HUD & UAT Guide" % ("Collapsed" if uat.ui_collapsed else "Expanded"))
 			KEY_BRACKETLEFT:
 				field.strength = maxf(0.0, field.strength - 0.1)
 			KEY_BRACKETRIGHT:
@@ -945,29 +949,40 @@ func _update_hud() -> void:
 	var mine_str := "DISARMED" if (hazards != null and hazards.mine_disarmed) else ("FLUX WARNING!" if (hazards != null and hazards.mine_warning) else "ARMED")
 	var seed_str := "EXTRACTED" if obj_seed_extracted else ("%.0f%% HEAT" % (hazards.seed_instability if hazards != null else 0.0))
 	var uat_on: bool = uat != null and uat.uat_active
+	var ui_hidden: bool = uat != null and uat.ui_collapsed
 	var uat_step_val: int = uat.current_step if uat != null else 1
-	var sector_banner: String = ("UAT ORIENTATION STEP %d / 9 (SINGLE-OBJECT BAY)" % uat_step_val) if uat_on else (campaign.get_sector_banner() if campaign != null else "SECTOR 01")
+	var sector_banner: String = ("UAT STEP %d / 9" % uat_step_val) if uat_on else (campaign.get_sector_banner() if campaign != null else "SECTOR 01")
 	var credits_val: int = campaign.salvage_credits if campaign != null else 0
 	var cleared_val: int = campaign.sectors_cleared if campaign != null else 0
 
+	event_label.visible = not ui_hidden
+
+	if ui_hidden:
+		hud_label.text = "%s | Core: %s (%+d, %s) | Mass: %.1f kg (Latched: %d) | [H] Show UI | [Enter/N] Next Step | [M] Mode" % [
+			sector_banner,
+			"ACTIVE" if field.field_enabled else "STEALTH",
+			field.polarity,
+			mode_names[m_idx],
+			field.get_assembly_mass(),
+			field.get_latched_count()
+		]
+		return
+
 	if uat_on:
 		var uat_lines := PackedStringArray([
-			"=== MAGNETOCORE: BREACH & SALVAGE | %s ===" % sector_banner,
-			"Core Field : %s | Strength: %3.0f%% | Polarity: %+d | Mode: %s | Elev: %.2f m" % [
-				"ACTIVE" if field.field_enabled else "DARK (STEALTH)",
-				field.strength * 100.0, field.polarity, mode_names[m_idx], core.global_position.y
+			"=== MAGNETOCORE | %s | Core: %s (%+d, %s) | Mass: %.1f kg (Latched: %d) ===" % [
+				sector_banner,
+				"ACTIVE" if field.field_enabled else "STEALTH",
+				field.polarity, mode_names[m_idx],
+				field.get_assembly_mass(), field.get_latched_count()
 			],
-			"Chassis    : %.1f kg (base 20 kg) | Latched: %d | |B|(1.5m): %.2f uT | Trim Assist: %.0f%%" % [
-				field.get_assembly_mass(), field.get_latched_count(),
-				b_probe.length() * 1e6, field.com_trim_assist * 100.0
-			],
-			"Controls   : [WASD] Roll [J/L] Spin [Arrows] Tilt [Q] Flip [E] Pulse [Space] Stealth [Z/X C/F] Cam [M] Full Mission"
+			"Controls: [WASD] Roll  [J/L] Spin  [Arrows] Tilt  [Q] Flip  [E] Pulse  [Space] Stealth  [Z/X C/F] Cam  [H] Hide UI"
 		])
 		hud_label.text = "\n".join(uat_lines)
 	else:
 		var lines := PackedStringArray([
 			"=== MAGNETOCORE: BREACH & SALVAGE | %s ===" % sector_banner,
-			"Mode / Nav : Campaign %d/3 (%d CR) | Elev: %.2f m (Peak %.2f m) | [M] UAT Mode | [P] Scoreboard" % [
+			"Mode / Nav : Campaign %d/3 (%d CR) | Elev: %.2f m (Peak %.2f m) | [M] UAT Mode | [H] Hide UI | [P] Scoreboard" % [
 				cleared_val, credits_val, core.global_position.y, peak_core_elevation
 			],
 			"Core Field : %s | Strength: %3.0f%% | Polarity: %+d | Mode: %s" % [
@@ -996,7 +1011,7 @@ func _update_hud() -> void:
 			"[%s] S2-B. Cold-Core Stealth: Cut Core (Space) so Pairwise Lure disarms Proximity Mine" % ("X" if obj_stealth_pairwise else " "),
 			"[%s] S3-A. 3D Vault Extraction: Climb Upper Ramp (y=+0.85m) or Lower Pad with Reactor Seed" % ("X" if obj_seed_extracted else " "),
 			"",
-			"Controls: [WASD] Move [Z/X] Orbit [C/F] Zoom [Arrows] Tilt [J/L] Spin [Q] Polarity [E] Pulse [Space] Stealth [M] UAT Mode [R] Reset"
+			"Controls: [WASD] Move [Z/X] Orbit [C/F] Zoom [Arrows] Tilt [J/L] Spin [Q] Polarity [E] Pulse [Space] Stealth [H] Hide UI [M] UAT Mode [R] Reset"
 		])
 		hud_label.text = "\n".join(lines)
 

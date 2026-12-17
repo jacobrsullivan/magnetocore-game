@@ -1,0 +1,19 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/magneto_prefab.gd" id="1_prefab"]
+
+[node name="ConcreteBulkhead" type="RigidBody3D"]
+script = ExtResource("1_prefab")
+prefab_id = "concrete_bulkhead"
+category = "hazard"
+shape_kind = 5
+collider_size = Vector3(0.45, 0.8, 1.2)
+body_mass = 3.5
+base_color = Color(0.82, 0.76, 0.28, 1)
+material_class = 0
+can_latch = false
+break_force_scale = 1.0
+anisotropy = 0.0
+moment = 0.0
+moment_axis = Vector3(0, 1, 0)
+emitter_strength = 0.0

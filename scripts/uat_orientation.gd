@@ -14,8 +14,9 @@ extends Node3D
 ##   Step 7: ConcreteBulkhead      — Centrifugal Whip spin-throw breach (J/L + Space)
 ##   Step 8: FerroProximityMine    — Cold-Core Stealth (Space) + Pairwise Lure disarm (E-3)
 ##   Step 9: 3D Ramp & Mag-Hoist   — Multi-elevation 3D ramp climb + Overhead Hoist Emitter + Extraction
+##   Step 10: BismuthCushion Only  — 5th Material Class: Diamagnetic repulsion (-grad B^2) in +1 & -1
 
-const TOTAL_STEPS := 9
+const TOTAL_STEPS := 10
 const PARK_BASE := Vector3(0.0, -35.0, -55.0)
 
 var uat_active: bool = false
@@ -40,12 +41,18 @@ var step5_copper_peak_glow: float = 0.0
 var step5_copper_moved: bool = false
 var step6_rotor_accum: float = 0.0
 var step6_rotor_prev: float = 0.0
+var step10_repelled_pos: bool = false
+var step10_repelled_neg: bool = false
+var step10_start_pos: Vector3 = Vector3(1.10, 0.30, 0.0)
 
 # Scene references populated in setup()
 var core: RigidBody3D
 var field: MagnetoField
 var armor_plates: Array[RigidBody3D] = []
 var rail_darts: Array[RigidBody3D] = []
+var bismuth_cushions: Array[RigidBody3D] = []
+var dipole_lances: Array[RigidBody3D] = []
+var volatile_canisters: Array[RigidBody3D] = []
 var turret_body: RigidBody3D
 var anisotropic_girder: RigidBody3D
 var concrete_wall: RigidBody3D
@@ -149,6 +156,16 @@ func setup(
 
 	if p_hud_canvas != null:
 		_build_uat_ui(p_hud_canvas)
+
+
+func register_extra_prefabs(
+	p_bismuth: Array[RigidBody3D],
+	p_lances: Array[RigidBody3D],
+	p_canisters: Array[RigidBody3D]
+) -> void:
+	bismuth_cushions = p_bismuth
+	dipole_lances = p_lances
+	volatile_canisters = p_canisters
 
 
 func _build_uat_ui(hud_canvas: CanvasLayer) -> void:
@@ -298,6 +315,15 @@ func _park_all_objects() -> void:
 	_park_rigid_body(stealth_lure, slot); slot += 1
 	_park_rigid_body(stealth_mine, slot); slot += 1
 	_park_rigid_body(reactor_seed, slot); slot += 1
+	for bc in bismuth_cushions:
+		_park_rigid_body(bc, slot)
+		slot += 1
+	for dl in dipole_lances:
+		_park_rigid_body(dl, slot)
+		slot += 1
+	for vc in volatile_canisters:
+		_park_rigid_body(vc, slot)
+		slot += 1
 
 	_set_static_prop_active(wall_repulsor, false, Vector3(3.4, 0.55, -2.5), 20)
 	_set_static_prop_active(hoist_emitter, false, Vector3(-4.20, 2.45, 4.10), 21)
@@ -405,6 +431,14 @@ func _apply_step_layout(step_idx: int) -> void:
 				hazards.extraction_complete = false
 				if hazards.upper_extraction_pad != null:
 					hazards.upper_extraction_pad.visible = true
+		10:
+			# STEP 10: BismuthCushion Only (5th Material Class: MATERIAL_DIAMAGNETIC Repulsion)
+			step10_repelled_pos = false
+			step10_repelled_neg = false
+			if bismuth_cushions.size() >= 1:
+				_place_rigid_body(bismuth_cushions[0], step10_start_pos)
+			if bismuth_cushions.size() >= 2:
+				_place_rigid_body(bismuth_cushions[1], Vector3(-1.10, 0.30, 0.0))
 
 	_update_uat_panel()
 
@@ -438,6 +472,14 @@ func _apply_full_mission_layout() -> void:
 	_place_rigid_body(stealth_lure, Vector3(-1.95, 0.35, -1.85))
 	_place_rigid_body(stealth_mine, Vector3(-1.25, 0.35, -1.85))
 	_place_rigid_body(reactor_seed, Vector3(-1.3, 0.40, -1.2))
+	if bismuth_cushions.size() >= 1:
+		_place_rigid_body(bismuth_cushions[0], Vector3(2.15, 0.30, 1.85))
+	if bismuth_cushions.size() >= 2:
+		_place_rigid_body(bismuth_cushions[1], Vector3(-2.15, 0.30, 1.85))
+	if dipole_lances.size() >= 1:
+		_place_rigid_body(dipole_lances[0], Vector3(-3.45, 0.35, 3.10))
+	if volatile_canisters.size() >= 1:
+		_place_rigid_body(volatile_canisters[0], Vector3(3.15, 0.38, 2.85))
 
 	_set_static_prop_active(wall_repulsor, true, Vector3(3.4, 0.55, -2.5), 20)
 	_set_static_prop_active(hoist_emitter, true, Vector3(-4.20, 2.45, 4.10), 21)
@@ -521,6 +563,15 @@ func _evaluate_active_step(delta: float, tilt_pitch: float, tilt_roll: float) ->
 		9:
 			if core.global_position.y > 1.20:
 				newly_done = true
+		10:
+			if bismuth_cushions.size() >= 1:
+				var moved := bismuth_cushions[0].global_position.distance_to(step10_start_pos) > 0.03
+				if moved and field.polarity > 0:
+					step10_repelled_pos = true
+				if moved and field.polarity < 0:
+					step10_repelled_neg = true
+				if step10_repelled_pos and step10_repelled_neg:
+					newly_done = true
 
 	if newly_done and not step_completed[current_step]:
 		step_completed[current_step] = true
@@ -541,14 +592,14 @@ func _update_uat_panel() -> void:
 
 	match current_step:
 		1:
-			title = "STEP 1/9 : CHECKERED CORE ROLL, SPIN & GIMBAL"
+			title = "STEP 1/10 : CHECKERED CORE ROLL, SPIN & GIMBAL"
 			obj_desc = "Object : Core Sphere Only (8x4 Checker + Gold Equatorial Band)"
 			instructions = "• [WASD] Roll to cyan ring  • [J/L] Spin sphere  • [Arrows] Tilt Dipole Ring  • [Z/X C/F] Orbit/Zoom Cam"
 			telemetry = "Roll: %.1fm | Spin: %.1f rad | Tilted: %s" % [
 				step1_rolled_dist, step1_spun_rad, "YES" if step1_tilted else "NO"
 			]
 		2:
-			title = "STEP 2/9 : FERRO ATTRACTION & COMPOUND LATCH"
+			title = "STEP 2/10 : FERRO ATTRACTION & COMPOUND LATCH"
 			obj_desc = "Object : FerroArmor Octagonal Discs Only (MATERIAL_FERRO)"
 			instructions = "• Drive near >=2 discs to latch  • Press [Q] (Ferro holds in +1 & -1!)  • Hold [Space] to release"
 			telemetry = "Latched >=2: %s | Flipped (Q): %s | Released (Space): %s" % [
@@ -557,7 +608,7 @@ func _update_uat_panel() -> void:
 				"YES" if step2_released else "NO"
 			]
 		3:
-			title = "STEP 3/9 : PERMANENT MAGNETS & POLARITY RAILGUN"
+			title = "STEP 3/10 : PERMANENT MAGNETS & POLARITY RAILGUN"
 			obj_desc = "Object : Two-Tone Conical RailDarts Only (MATERIAL_PERMANENT_MAGNET)"
 			instructions = "• Latch a Crimson/Cobalt dart on +1  • Press [Q] (Flip to -1) + [E] (3x Pulse) to fire!"
 			telemetry = "Dart Latched: %s | Fired via Q+E: %s" % [
@@ -565,28 +616,28 @@ func _update_uat_panel() -> void:
 				"YES" if step3_dart_launched else "NO"
 			]
 		4:
-			title = "STEP 4/9 : ANISOTROPIC STEEL I-BEAM TORQUE"
+			title = "STEP 4/10 : ANISOTROPIC STEEL I-BEAM TORQUE"
 			obj_desc = "Object : 3D Steel I-Beam Only (anisotropy = 0.85, unlatchable)"
 			instructions = "• Drive near the angled I-Beam & tilt dipole [Arrows] to torque it into alignment"
 			telemetry = "I-Beam Rotation Delta: %.1f deg (Target > 8.5 deg)" % [
 				rad_to_deg(absf(anisotropic_girder.rotation.y - step4_girder_start_yaw))
 			]
 		5:
-			title = "STEP 5/9 : CONDUCTIVE COPPER EDDY-CURRENT BRAKE"
+			title = "STEP 5/10 : CONDUCTIVE COPPER EDDY-CURRENT BRAKE"
 			obj_desc = "Object : Toroidal Copper Induction Coil Only (MATERIAL_CONDUCTIVE)"
 			instructions = "• Drive past or nudge the Copper Coil at speed to trigger Lorentz Eddy braking & amber glow"
 			telemetry = "Moved Across Flux: %s | Speed: %.2f m/s" % [
 				"YES" if step5_copper_moved else "NO", copper_ring.linear_velocity.length()
 			]
 		6:
-			title = "STEP 6/9 : AC RESONANCE TURBINE LOCKPICKING"
+			title = "STEP 6/10 : AC RESONANCE TURBINE LOCKPICKING"
 			obj_desc = "Object : Two-Tone Cylindrical ACVaultRotor Only"
 			instructions = "• Move within 2m of the rotor & press [3] or [Tab] (6 Hz AC Mode) to spin it open"
 			telemetry = "Mode: %s | Rotor Spin: %.2f / 2.50 rad" % [
 				"AC (6 Hz)" if field.get_mode() == 2 else "DC (Press 3)", step6_rotor_accum
 			]
 		7:
-			title = "STEP 7/9 : CENTRIFUGAL WHIP CONCRETE BREACH"
+			title = "STEP 7/10 : CENTRIFUGAL WHIP CONCRETE BREACH"
 			obj_desc = "Object : Inert ConcreteBulkhead + 2 FerroArmor Throw Weights"
 			instructions = "• Latch weights, spin up [J/L], drive toward west wall, and cut field [Space] to whip-throw!"
 			telemetry = "Spin: %.1f rad/s | Wall Moved: %.2f m (Target > 0.18 m)" % [
@@ -594,7 +645,7 @@ func _update_uat_panel() -> void:
 				concrete_wall.global_position.distance_to(Vector3(-2.6, 0.45, 0.0))
 			]
 		8:
-			title = "STEP 8/9 : COLD-CORE STEALTH & PAIRWISE MINE LURE"
+			title = "STEP 8/10 : COLD-CORE STEALTH & PAIRWISE MINE LURE"
 			obj_desc = "Object : Spiked Naval Mine + Pairwise Lure Magnet"
 			instructions = "• Hold [Space] (Cold-Core Stealth) near the mine so pairwise magnet pull disarms it safely"
 			telemetry = "Field: %s | Mine: %s" % [
@@ -602,11 +653,20 @@ func _update_uat_panel() -> void:
 				"DISARMED!" if (hazards != null and hazards.mine_disarmed) else "ARMED"
 			]
 		9:
-			title = "STEP 9/9 : 3D RAMP, OVERHEAD MAG-HOIST & EXTRACTION"
+			title = "STEP 9/10 : 3D RAMP, OVERHEAD MAG-HOIST & EXTRACTION"
 			obj_desc = "Object : 3D Sloped Ramp + Overhead Hoist (y=+2.35m) + Reactor Seed"
 			instructions = "• Latch green ReactorSeed & climb south (+Z) up the 3D ramp onto the Upper Deck (y>=1.2m)"
-			telemetry = "Core Elev: %.2f m (Target >= 1.20 m) | Steps Passed: %d / 9" % [
+			telemetry = "Core Elev: %.2f m (Target >= 1.20 m) | Steps Passed: %d / 10" % [
 				core.global_position.y, steps_completed_count
+			]
+		10:
+			title = "STEP 10/10 : DIAMAGNETIC BISMUTH CRYO-REPULSION"
+			obj_desc = "Object : Stepped Iridescent BismuthCushion Only (MATERIAL_DIAMAGNETIC)"
+			instructions = "• Drive close + Pulse [E] on +1, then Flip [Q] to -1: Diamagnets repel away in BOTH polarities!"
+			telemetry = "Repelled on +1: %s | Repelled on -1: %s | Passed: %d / 10" % [
+				"YES" if step10_repelled_pos else "NO",
+				"YES" if step10_repelled_neg else "NO",
+				steps_completed_count
 			]
 
 	var lines := PackedStringArray([
@@ -614,6 +674,6 @@ func _update_uat_panel() -> void:
 		obj_desc,
 		instructions,
 		"Status : %s" % telemetry,
-		"Nav    : [Enter/N] Next | [B] Prev | [R] Reset | [M] Full Mission | [H] Hide UI"
+		"Nav    : [Enter/N] Next | [B] Prev | [R] Reset | [M] Mission | [U] Workshop | [F5] 4-Room Facility | [H] Hide"
 	])
 	uat_label.text = "\n".join(lines)

@@ -12,6 +12,8 @@ const MagnetoVFX := preload("res://scripts/magneto_vfx.gd")
 const MagnetoHazards := preload("res://scripts/magneto_hazards.gd")
 const MagnetoCampaign := preload("res://scripts/magneto_campaign.gd")
 const MagnetoUAT := preload("res://scripts/uat_orientation.gd")
+const PrefabRegistry := preload("res://scripts/prefab_registry.gd")
+const MagnetoWorkshop := preload("res://scripts/magneto_workshop.gd")
 
 var core: RigidBody3D
 var field: MagnetoField
@@ -24,6 +26,8 @@ var vfx: Node3D
 var hazards: Node3D
 var campaign: Node3D
 var uat: Node3D
+var workshop: Node
+var prefabs: RefCounted
 
 var is_headless: bool = false
 var step_count: int = 0
@@ -44,9 +48,13 @@ var signal_break_count: int = 0
 var signal_culled_count: int = 0
 var recent_events: Array[String] = []
 
-# Mission objects & objective flags
+# Mission objects & objective flags (instantiated from reusable .tscn prefabs — Track 3)
 var armor_plates: Array[RigidBody3D] = []
 var rail_darts: Array[RigidBody3D] = []
+var bismuth_cushions: Array[RigidBody3D] = []
+var dipole_lances: Array[RigidBody3D] = []
+var volatile_canisters: Array[RigidBody3D] = []
+var all_dynamic_prefabs: Array[RigidBody3D] = []
 var turret_body: RigidBody3D
 var anisotropic_girder: RigidBody3D
 var concrete_wall: RigidBody3D
@@ -56,6 +64,8 @@ var stealth_lure: RigidBody3D
 var stealth_mine: RigidBody3D
 var reactor_seed: RigidBody3D
 var wall_repulsor: StaticBody3D
+var bismuth_initial_pos: Vector3 = Vector3(2.15, 0.30, 1.85)
+var run_credits_banked: bool = false
 
 var obj_railgun_breach: bool = false
 var obj_aniso_aligned: bool = false
@@ -90,21 +100,39 @@ func _ready() -> void:
 	uat = MagnetoUAT.new()
 	uat.name = "MagnetoUAT"
 	add_child(uat)
+	workshop = MagnetoWorkshop.new()
+	workshop.name = "MagnetoWorkshop"
+	add_child(workshop)
+	prefabs = PrefabRegistry.new()
+	prefabs.preload_all()
 	_build_sector()
 	audio.setup(is_headless)
 	vfx.setup(is_headless, core)
 	hazards.setup(turret_body, stealth_mine, stealth_lure, reactor_seed, copper_ring, mine_initial_pos)
 	_setup_hud()
 	campaign.setup(hud_canvas)
+	workshop.setup(is_headless, hud_canvas)
+	_sync_workshop_upgrades()
 	uat.setup(
 		core, field, armor_plates, rail_darts, turret_body,
 		anisotropic_girder, concrete_wall, copper_ring, ac_rotor,
 		stealth_lure, stealth_mine, reactor_seed, wall_repulsor,
 		self, hazards, campaign, audio, vfx, hud_canvas
 	)
+	uat.register_extra_prefabs(bismuth_cushions, dipole_lances, volatile_canisters)
 	if not is_headless:
 		uat.start_uat_mode(1)
-	print("[SLICE] MagnetoCore: Breach & Salvage vertical slice ready (headless=%s)" % str(is_headless))
+	print("[SLICE] MagnetoCore: Breach & Salvage vertical slice ready (headless=%s, prefabs=%d)" % [
+		str(is_headless), prefabs.total_spawned
+	])
+
+
+func _sync_workshop_upgrades() -> void:
+	if workshop == null:
+		return
+	var stats: Dictionary = workshop.apply_to_systems(field, hazards)
+	drive_speed = float(stats["drive_speed"])
+	spin_torque = float(stats["spin_torque"])
 
 
 func _setup_environment() -> void:
@@ -167,7 +195,11 @@ func _on_body_broken(body: RigidBody3D, break_impulse: float) -> void:
 	if body != null:
 		if vfx != null:
 			vfx.spawn_spark_burst(body.global_position, Color(1.0, 0.35, 0.20), 22, 1.35)
-		_log_event("BREAK  %-16s (J=%.1f N*s)" % [body.name, break_impulse])
+		if body.get_meta("is_volatile", false) and break_impulse >= 2.5 and hazards != null:
+			var hit_count: int = hazards.trigger_volatile_blast(body, all_dynamic_prefabs, vfx, audio)
+			_log_event("BLAST  %-16s detonated (%d targets hit!)" % [body.name, hit_count])
+		else:
+			_log_event("BREAK  %-16s (J=%.1f N*s)" % [body.name, break_impulse])
 
 
 func _on_emitter_culled(body: Node3D) -> void:
@@ -238,77 +270,37 @@ func _build_sector() -> void:
 	field.emitter_budget_culled.connect(_on_emitter_culled)
 	add_child(field)
 
-	# 4. Station 1: Heavy Ferro Armor Plates (CylinderShape3D + Octagonal Shield, shape_kind=1) +
-	#    Neodymium Rail-Darts (CapsuleShape3D + Conical Dart, shape_kind=2) +
-	#    Security Turret (CylinderShape3D + Articulated Swivel Dome, shape_kind=3)
+	# 4. Station 1: Instantiate reusable .tscn prefabs via PrefabRegistry (Track 3)
 	for i in range(4):
 		var angle := float(i) * PI * 0.5 + 0.3
 		var pos := Vector3(cos(angle) * 1.35, 0.35, sin(angle) * 1.35)
-		var plate := _spawn_box(
-			"FerroArmor_%d" % i, pos, Vector3(0.36, 0.32, 0.32), 2.5,
-			Color(0.50, 0.56, 0.64), MagnetoBody.MATERIAL_FERRO,
-			true, 2.5, 0.0, 0.0, Vector3.UP, 22.0, 1
-		)
+		var plate := _spawn_prefab("ferro_armor", "FerroArmor_%d" % i, pos)
 		armor_plates.append(plate)
 
 	for i in range(4):
 		var z_off := -0.45 + float(i) * 0.30
-		var dart := _spawn_box(
-			"RailDart_%d" % i, Vector3(1.15, 0.35, z_off), Vector3(0.32, 0.30, 0.30), 1.5,
-			Color(0.95, 0.22, 0.28), MagnetoBody.MATERIAL_PERMANENT_MAGNET,
-			true, 1.0, 0.0, 1.6e6, Vector3(0.0, 1.0, 0.0), 25.0, 2
-		)
+		var dart := _spawn_prefab("rail_dart", "RailDart_%d" % i, Vector3(1.15, 0.35, z_off))
 		rail_darts.append(dart)
 
-	# Security Turret: Ferromagnetic housing, anchored/unlatchable (can_latch = false, E-2)
-	turret_body = _spawn_box(
-		"SecurityTurret", Vector3(2.35, 0.45, 0.0), Vector3(0.55, 0.70, 0.55), 4.0,
-		Color(0.95, 0.55, 0.12), MagnetoBody.MATERIAL_FERRO,
-		false, 1.0, 0.0, 0.0, Vector3.UP, 0.0, 3
-	)
+	turret_body = _spawn_prefab("security_turret", "SecurityTurret", Vector3(2.35, 0.45, 0.0))
 
-	# 5. Station 2: Anisotropic Steel I-Beam Bridge Girder (E-5, anisotropy = 0.85, shape_kind=4) +
-	#    Reinforced Concrete Blast Bulkhead (Inert, shape_kind=5)
-	anisotropic_girder = _spawn_box(
-		"AnisoSteelGirder", Vector3(0.0, 0.35, -2.1), Vector3(1.10, 0.30, 0.32), 3.0,
-		Color(0.62, 0.72, 0.85), MagnetoBody.MATERIAL_FERRO,
-		false, 1.0, 0.85, 0.0, Vector3(1.0, 0.0, 0.0), 0.0, 4
+	# 5. Station 2: Anisotropic Steel I-Beam Girder + Reinforced Concrete Bulkhead (.tscn prefabs)
+	anisotropic_girder = _spawn_prefab(
+		"aniso_girder", "AnisoSteelGirder", Vector3(0.0, 0.35, -2.1),
+		Vector3(0.0, deg_to_rad(42.0), 0.0)
 	)
-	anisotropic_girder.rotation.y = deg_to_rad(42.0)
 	girder_initial_yaw = anisotropic_girder.rotation.y
 
-	concrete_wall = _spawn_box(
-		"ConcreteBulkhead", Vector3(-2.6, 0.45, 0.0), Vector3(0.45, 0.80, 1.20), 3.5,
-		Color(0.82, 0.76, 0.28), MagnetoBody.MATERIAL_INERT,
-		false, 1.0, 0.0, 0.0, Vector3.UP, 0.0, 5
-	)
+	concrete_wall = _spawn_prefab("concrete_bulkhead", "ConcreteBulkhead", Vector3(-2.6, 0.45, 0.0))
 
-	# 6. Station 3: Toroidal Copper Eddy-Brake Ring (CylinderShape3D + TorusMesh, shape_kind=6) +
-	#    Cylindrical AC Resonance Turbine Rotor (CylinderShape3D, shape_kind=7)
-	copper_ring = _spawn_box(
-		"CopperEddyBrake", Vector3(0.0, 0.35, 1.85), Vector3(0.38, 0.32, 0.38), 2.0,
-		Color(0.92, 0.52, 0.22), MagnetoBody.MATERIAL_CONDUCTIVE,
-		false, 1.0, 0.0, 0.0, Vector3.UP, 0.0, 6
-	)
+	# 6. Station 3: Toroidal Copper Eddy-Brake Ring + Cylindrical AC Resonance Rotor (.tscn prefabs)
+	copper_ring = _spawn_prefab("copper_eddy_coil", "CopperEddyBrake", Vector3(0.0, 0.35, 1.85))
+	ac_rotor = _spawn_prefab("ac_vault_rotor", "ACVaultRotor", Vector3(0.0, 0.45, 2.35))
 
-	ac_rotor = _spawn_box(
-		"ACVaultRotor", Vector3(0.0, 0.45, 2.35), Vector3(0.42, 0.32, 0.32), 1.5,
-		Color(0.88, 0.20, 0.65), MagnetoBody.MATERIAL_PERMANENT_MAGNET,
-		false, 1.0, 0.0, 1.8e6, Vector3(1.0, 0.0, 0.0), 0.0, 7
-	)
-
-	# 7. Station 4: Cylindrical Pairwise Lure (shape_kind=9) & Spiked Spherical Naval Mine (SphereShape3D, shape_kind=8)
-	stealth_lure = _spawn_box(
-		"PairwiseLureMagnet", Vector3(-1.95, 0.35, -1.85), Vector3(0.36, 0.36, 0.36), 2.0,
-		Color(1.0, 0.25, 0.35), MagnetoBody.MATERIAL_PERMANENT_MAGNET,
-		false, 1.0, 0.0, 1.9e6, Vector3(1.0, 0.0, 0.0), 0.0, 9
-	)
+	# 7. Station 4: Cylindrical Pairwise Lure & Spiked Spherical Naval Mine (.tscn prefabs)
+	stealth_lure = _spawn_prefab("pairwise_lure", "PairwiseLureMagnet", Vector3(-1.95, 0.35, -1.85))
 	mine_initial_pos = Vector3(-1.25, 0.35, -1.85)
-	stealth_mine = _spawn_box(
-		"FerroProximityMine", mine_initial_pos, Vector3(0.32, 0.32, 0.32), 1.2,
-		Color(0.45, 0.50, 0.58), MagnetoBody.MATERIAL_FERRO,
-		false, 1.0, 0.0, 0.0, Vector3.UP, 0.0, 8
-	)
+	stealth_mine = _spawn_prefab("proximity_mine", "FerroProximityMine", mine_initial_pos)
 
 	# 8. Standalone 3D Cylindrical/Toroidal Environmental Emitter on East Wall (v0.2)
 	wall_repulsor = StaticBody3D.new()
@@ -337,14 +329,14 @@ func _build_sector() -> void:
 	wall_repulsor.add_child(wr_mb)
 	add_child(wall_repulsor)
 
-	# 9. Unstable Reactor Seed (SphereShape3D + Gyroscopic Cage, shape_kind=10)
-	reactor_seed = _spawn_box(
-		"ReactorSeed", Vector3(-1.3, 0.40, -1.2), Vector3(0.38, 0.38, 0.38), 4.0,
-		Color(0.25, 1.0, 0.55), MagnetoBody.MATERIAL_FERRO,
-		true, 3.0, 0.0, 0.0, Vector3.UP, 35.0, 10
-	)
+	# 9. Unstable Reactor Seed + New Track 3 Archetypes (BismuthCushion, DipoleLance, VolatileCanister)
+	reactor_seed = _spawn_prefab("reactor_seed", "ReactorSeed", Vector3(-1.3, 0.40, -1.2))
+	bismuth_cushions.append(_spawn_prefab("bismuth_cushion", "BismuthCushion_0", bismuth_initial_pos))
+	bismuth_cushions.append(_spawn_prefab("bismuth_cushion", "BismuthCushion_1", Vector3(-2.15, 0.30, 1.85)))
+	dipole_lances.append(_spawn_prefab("dipole_lance", "DipoleLance_0", Vector3(-3.45, 0.35, 3.10)))
+	volatile_canisters.append(_spawn_prefab("volatile_canister", "VolatileCanister_0", Vector3(3.15, 0.38, 2.85)))
 
-	# 10. Pre-allocate Security Turret kinetic ferromagnetic slug pool (Track 1 Step 2)
+	# 10. Pre-allocate Security Turret kinetic ferromagnetic slug pool (.tscn prefab)
 	if hazards != null:
 		hazards.create_slug_pool(self, vfx)
 
@@ -443,69 +435,15 @@ func _spawn_static_prop(
 	return sb
 
 
-func _spawn_box(
-	node_name: String, pos: Vector3, sz: Vector3, body_mass: float,
-	col: Color, mat_class: int, can_latch: bool, break_scale: float,
-	aniso: float, mom: float, mom_axis: Vector3, em_strength: float,
-	shape_kind: int = 0
+func _spawn_prefab(
+	prefab_id: String,
+	node_name: String,
+	pos: Vector3,
+	rot_rad: Vector3 = Vector3.ZERO
 ) -> RigidBody3D:
-	var rb := RigidBody3D.new()
-	rb.name = node_name
-	rb.position = pos
-	rb.mass = body_mass
-	rb.linear_damp = 0.4
-	rb.angular_damp = 2.5 if shape_kind == 8 else 0.5
-
-	# Step A: Select genuine 3D Jolt collision primitive with volume-matched dimensions
-	var cs := CollisionShape3D.new()
-	if shape_kind == 2:
-		# RAIL_DART -> CapsuleShape3D
-		var cap := CapsuleShape3D.new()
-		cap.radius = minf(sz.x, sz.z) * 0.52
-		cap.height = maxf(sz.y * 1.25, cap.radius * 2.04)
-		cs.shape = cap
-	elif shape_kind in [1, 3, 6, 7, 9]:
-		# FERRO_ARMOR, TURRET, COPPER_COIL, AC_ROTOR, LURE_MAGNET -> CylinderShape3D
-		var cyl := CylinderShape3D.new()
-		cyl.radius = sz.x * 0.56
-		cyl.height = sz.y
-		cs.shape = cyl
-	elif shape_kind in [8, 10, 11]:
-		# NAVAL_MINE, REACTOR_SEED, SLUG -> SphereShape3D
-		var sph := SphereShape3D.new()
-		sph.radius = sz.x * 0.58
-		cs.shape = sph
-	else:
-		# GIRDER, BULKHEAD, generic -> BoxShape3D
-		var box := BoxShape3D.new()
-		box.size = sz
-		cs.shape = box
-	rb.add_child(cs)
-
-	if vfx != null:
-		vfx.build_body_visuals(rb, sz, col, mat_class, mom_axis, aniso, shape_kind)
-	else:
-		var mi := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = sz
-		mi.mesh = mesh
-		mi.material_override = _make_mat(col, 0.5, 0.35)
-		rb.add_child(mi)
-
-	var mb := MagnetoBody.new()
-	mb.name = "MagnetoBody"
-	mb.material_class = mat_class
-	mb.auto_geometry = true
-	mb.can_latch = can_latch
-	mb.break_force_scale = break_scale
-	mb.anisotropy = aniso
-	mb.moment = mom
-	mb.moment_axis = mom_axis
-	mb.emitter_strength = em_strength
-	mb.emitter_axis = mom_axis
-	rb.add_child(mb)
-
-	add_child(rb)
+	var rb: RigidBody3D = prefabs.spawn(prefab_id, self, vfx, pos, node_name, rot_rad)
+	if rb != null:
+		all_dynamic_prefabs.append(rb)
 	return rb
 
 
@@ -533,6 +471,26 @@ func _setup_hud() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := event as InputEventKey
+		if workshop != null and workshop.is_open:
+			match k.keycode:
+				KEY_1:
+					if workshop.purchase_upgrade("solenoid", audio):
+						_sync_workshop_upgrades()
+				KEY_2:
+					if workshop.purchase_upgrade("trim", audio):
+						_sync_workshop_upgrades()
+				KEY_3:
+					if workshop.purchase_upgrade("lut", audio):
+						_sync_workshop_upgrades()
+				KEY_4:
+					if workshop.purchase_upgrade("cooling", audio):
+						_sync_workshop_upgrades()
+				KEY_U, KEY_ESCAPE:
+					workshop.close()
+				KEY_F5:
+					get_tree().change_scene_to_file("res://scenes/multi_room_facility.tscn")
+			return
+
 		match k.keycode:
 			KEY_Q:
 				field.polarity = -field.polarity
@@ -557,13 +515,16 @@ func _unhandled_input(event: InputEvent) -> void:
 				field.set_ac_freq(6.0)
 				_log_event("INPUT  Switched to AC Mode (6.0 Hz)")
 			KEY_T:
-				field.com_trim_assist = 0.0 if field.com_trim_assist > 0.0 else 0.65
+				field.com_trim_assist = 0.0 if field.com_trim_assist > 0.0 else (workshop.get_trim_assist() if workshop != null else 0.65)
 				_log_event("INPUT  CoM Trim Assist -> %.2f" % field.com_trim_assist)
 			KEY_V:
 				field.debug_draw_enabled = not field.debug_draw_enabled
 			KEY_P:
 				if campaign != null:
 					campaign.toggle_scoreboard(hazards.mine_detonations if hazards != null else 0)
+			KEY_U:
+				if workshop != null:
+					workshop.toggle_open()
 			KEY_F1:
 				if campaign != null:
 					campaign.jump_to_sector(1, core, field)
@@ -573,14 +534,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F3:
 				if campaign != null:
 					campaign.jump_to_sector(3, core, field)
+			KEY_F5:
+				get_tree().change_scene_to_file("res://scenes/multi_room_facility.tscn")
 			KEY_ENTER, KEY_KP_ENTER, KEY_N:
 				if uat != null and uat.uat_active:
 					uat.next_step()
-					_log_event("UAT    Step -> %d / 9" % uat.current_step)
+					_log_event("UAT    Step -> %d / %d" % [uat.current_step, uat.TOTAL_STEPS])
 			KEY_BACKSPACE, KEY_B:
 				if uat != null and uat.uat_active:
 					uat.prev_step()
-					_log_event("UAT    Step -> %d / 9" % uat.current_step)
+					_log_event("UAT    Step -> %d / %d" % [uat.current_step, uat.TOTAL_STEPS])
 			KEY_M:
 				if uat != null:
 					if uat.uat_active:
@@ -588,7 +551,7 @@ func _unhandled_input(event: InputEvent) -> void:
 						_log_event("MODE   Switched to Full Vault Campaign Mission")
 					else:
 						uat.start_uat_mode(1)
-						_log_event("MODE   Switched to Single-Object UAT Orientation (Step 1/9)")
+						_log_event("MODE   Switched to Single-Object UAT Orientation (Step 1/%d)" % uat.TOTAL_STEPS)
 			KEY_H:
 				if uat != null:
 					uat.toggle_ui_collapsed()
@@ -596,11 +559,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_BRACKETLEFT:
 				field.strength = maxf(0.0, field.strength - 0.1)
 			KEY_BRACKETRIGHT:
-				field.strength = minf(1.0, field.strength + 0.1)
+				var max_s: float = workshop.get_max_field_strength() if workshop != null else 1.0
+				field.strength = minf(max_s, field.strength + 0.1)
 			KEY_R:
 				if uat != null and uat.uat_active:
 					uat.reset_current_step()
-					_log_event("UAT    Reset Step %d / 9" % uat.current_step)
+					_log_event("UAT    Reset Step %d / %d" % [uat.current_step, uat.TOTAL_STEPS])
 				else:
 					get_tree().reload_current_scene()
 
@@ -645,6 +609,10 @@ func _physics_process(delta: float) -> void:
 			audio,
 			_get_active_waypoint_target()
 		)
+		if campaign.campaign_complete and not run_credits_banked and workshop != null:
+			run_credits_banked = true
+			workshop.deposit_credits(campaign.salvage_credits, true)
+			_log_event("BANKED +%d CR into Salvage Workshop ([U] to upgrade!)" % campaign.salvage_credits)
 
 	if not is_headless:
 		# Smooth 3D orbital camera follow with dynamic pitch & zoom (Step B)
@@ -869,7 +837,33 @@ func _run_headless_director(_delta: float) -> void:
 			and cop_col != null and (cop_col.shape is CylinderShape3D)
 			and vfx.distinct_3d_shapes_built >= 15
 		)
-		# Verify UAT single-object isolation on Step 2 (FerroArmor visible, RailDart parked & hidden)
+		# Verify Track 3: .tscn Prefabs + PR-1 CCD + 5th Material (Diamagnetic) + Workshop + UAT Step 10
+		var bismuth_dist_0 := Vector2(bismuth_initial_pos.x, bismuth_initial_pos.z).length()
+		var bismuth_dist_now := Vector2(bismuth_cushions[0].global_position.x, bismuth_cushions[0].global_position.z).length()
+		var bismuth_repelled: bool = (bismuth_dist_now > bismuth_dist_0 + 0.005)
+		var prefabs_ccd_ok: bool = (
+			prefabs.total_spawned >= 19
+			and armor_plates[0].continuous_cd
+			and rail_darts[0].continuous_cd
+			and bismuth_cushions[0].continuous_cd
+			and volatile_canisters[0].continuous_cd
+		)
+		var workshop_ok: bool = false
+		if workshop != null:
+			var bought_sol: bool = workshop.purchase_upgrade("solenoid")
+			var bought_trim: bool = workshop.purchase_upgrade("trim")
+			_sync_workshop_upgrades()
+			var cfg_rt: ConfigFile = workshop.serialize_to_config()
+			workshop.deserialize_from_config(cfg_rt)
+			workshop_ok = (
+				bought_sol and bought_trim
+				and field.strength > 1.15
+				and field.com_trim_assist > 0.75
+				and workshop.get_runs_completed() >= 1
+			)
+			workshop.reset_for_testing()
+
+		# Verify UAT single-object isolation on Step 2 and Step 10 (Diamagnetic Bismuth)
 		field.field_enabled = false
 		uat._apply_step_layout(2)
 		var uat_step2_isolated: bool = (
@@ -877,10 +871,17 @@ func _run_headless_director(_delta: float) -> void:
 			and not rail_darts[0].visible
 			and not turret_body.visible
 		)
+		uat._apply_step_layout(10)
+		var uat_step10_isolated: bool = (
+			bismuth_cushions[0].visible
+			and not armor_plates[0].visible
+			and not rail_darts[0].visible
+		)
 		var checker_and_uat_ok: bool = (
 			vfx.core_checker_applied
 			and uat != null
 			and uat_step2_isolated
+			and uat_step10_isolated
 		)
 		print("[SLICE] ===== MAGNETOCORE VERTICAL SLICE VERIFICATION =====")
 		print("[SLICE] E-1 Godot Signals       : latches=%d breaks=%d" % [signal_latch_count, signal_break_count])
@@ -894,8 +895,11 @@ func _run_headless_director(_delta: float) -> void:
 		print("[SLICE] Step B 3D Multi-Level   : peak_core_elevation=%.2f m upper_deck_extracted=%s" % [
 			peak_core_elevation, str(obj_seed_extracted)
 		])
-		print("[SLICE] Core Checker & UAT Suite: checker_shader=%s uat_steps=9 verified=%s" % [
-			str(vfx.core_checker_applied), str(checker_and_uat_ok)
+		print("[SLICE] Track 3 Prefabs & 5-Mat : prefabs_spawned=%d ccd_all=%s diamagnetic_repelled=%s workshop_ok=%s" % [
+			prefabs.total_spawned, str(prefabs_ccd_ok), str(bismuth_repelled), str(workshop_ok)
+		])
+		print("[SLICE] Core Checker & UAT Suite: checker_shader=%s uat_steps=%d verified=%s" % [
+			str(vfx.core_checker_applied), uat.TOTAL_STEPS, str(checker_and_uat_ok)
 		])
 		print("[SLICE] Juice VFX & Two-Tone    : two_tone_dipole=%s eddy_glow=%.3f bursts=%d" % [
 			str(has_two_tone), vfx.max_eddy_glow_recorded, vfx.bursts_spawned
@@ -922,6 +926,10 @@ func _run_headless_director(_delta: float) -> void:
 			return
 		if not shapes_3d_ok or peak_core_elevation < 1.25 or not checker_and_uat_ok:
 			print("[SLICE] FAIL: Step A (3D shapes), Step B (3D multi-elevation), or Core Checker/UAT verification failed")
+			get_tree().quit(1)
+			return
+		if not prefabs_ccd_ok or not bismuth_repelled or not workshop_ok:
+			print("[SLICE] FAIL: Track 3 Prefabs / CCD / Diamagnetic / Workshop verification failed")
 			get_tree().quit(1)
 			return
 		if not has_two_tone or vfx.max_eddy_glow_recorded <= 0.1 or audio.latches_played < 4:
@@ -951,39 +959,41 @@ func _update_hud() -> void:
 	var uat_on: bool = uat != null and uat.uat_active
 	var ui_hidden: bool = uat != null and uat.ui_collapsed
 	var uat_step_val: int = uat.current_step if uat != null else 1
-	var sector_banner: String = ("UAT STEP %d / 9" % uat_step_val) if uat_on else (campaign.get_sector_banner() if campaign != null else "SECTOR 01")
+	var uat_tot_val: int = uat.TOTAL_STEPS if uat != null else 10
+	var sector_banner: String = ("UAT STEP %d / %d" % [uat_step_val, uat_tot_val]) if uat_on else (campaign.get_sector_banner() if campaign != null else "SECTOR 01")
 	var credits_val: int = campaign.salvage_credits if campaign != null else 0
+	var banked_val: int = workshop.get_banked_credits() if workshop != null else 0
 	var cleared_val: int = campaign.sectors_cleared if campaign != null else 0
 
 	event_label.visible = not ui_hidden
 
 	if ui_hidden:
-		hud_label.text = "%s | Core: %s (%+d, %s) | Mass: %.1f kg (Latched: %d) | [H] Show UI | [Enter/N] Next Step | [M] Mode" % [
+		hud_label.text = "%s | Core: %s (%+d, %s) | Mass: %.1f kg | Bank: %d CR | [H] Show UI | [U] Workshop | [F5] 4-Room Facility" % [
 			sector_banner,
 			"ACTIVE" if field.field_enabled else "STEALTH",
 			field.polarity,
 			mode_names[m_idx],
 			field.get_assembly_mass(),
-			field.get_latched_count()
+			banked_val
 		]
 		return
 
 	if uat_on:
 		var uat_lines := PackedStringArray([
-			"=== MAGNETOCORE | %s | Core: %s (%+d, %s) | Mass: %.1f kg (Latched: %d) ===" % [
+			"=== MAGNETOCORE | %s | Core: %s (%+d, %s) | Mass: %.1f kg (Latched: %d) | Bank: %d CR ===" % [
 				sector_banner,
 				"ACTIVE" if field.field_enabled else "STEALTH",
 				field.polarity, mode_names[m_idx],
-				field.get_assembly_mass(), field.get_latched_count()
+				field.get_assembly_mass(), field.get_latched_count(), banked_val
 			],
-			"Controls: [WASD] Roll  [J/L] Spin  [Arrows] Tilt  [Q] Flip  [E] Pulse  [Space] Stealth  [Z/X C/F] Cam  [H] Hide UI"
+			"Controls: [WASD] Roll  [J/L] Spin  [Arrows] Tilt  [Q] Flip  [E] Pulse  [Space] Stealth  [U] Workshop  [F5] 4-Room Facility  [H] Hide"
 		])
 		hud_label.text = "\n".join(uat_lines)
 	else:
 		var lines := PackedStringArray([
 			"=== MAGNETOCORE: BREACH & SALVAGE | %s ===" % sector_banner,
-			"Mode / Nav : Campaign %d/3 (%d CR) | Elev: %.2f m (Peak %.2f m) | [M] UAT Mode | [H] Hide UI | [P] Scoreboard" % [
-				cleared_val, credits_val, core.global_position.y, peak_core_elevation
+			"Mode / Nav : Campaign %d/3 (Run %d CR | Bank %d CR) | Elev: %.2f m | [U] Workshop | [F5] 4-Room Facility | [M] UAT" % [
+				cleared_val, credits_val, banked_val, core.global_position.y
 			],
 			"Core Field : %s | Strength: %3.0f%% | Polarity: %+d | Mode: %s" % [
 				"ACTIVE" if field.field_enabled else "DARK (STEALTH)",

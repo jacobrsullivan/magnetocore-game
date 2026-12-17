@@ -1,0 +1,19 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/magneto_prefab.gd" id="1_prefab"]
+
+[node name="RailDart" type="RigidBody3D"]
+script = ExtResource("1_prefab")
+prefab_id = "rail_dart"
+category = "module"
+shape_kind = 2
+collider_size = Vector3(0.32, 0.3, 0.3)
+body_mass = 1.5
+base_color = Color(0.95, 0.22, 0.28, 1)
+material_class = 2
+can_latch = true
+break_force_scale = 1.0
+anisotropy = 0.0
+moment = 1600000.0
+moment_axis = Vector3(0, 1, 0)
+emitter_strength = 25.0

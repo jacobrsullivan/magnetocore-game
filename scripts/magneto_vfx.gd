@@ -29,7 +29,10 @@ enum ShapeKind {
 	NAVAL_MINE = 8,
 	LURE_MAGNET = 9,
 	REACTOR_SEED = 10,
-	SLUG = 11
+	SLUG = 11,
+	BISMUTH_CUSHION = 12,
+	DIPOLE_LANCE = 13,
+	VOLATILE_CANISTER = 14
 }
 
 const FIELD_SHADER_CODE := """
@@ -170,6 +173,7 @@ var core_south_cap: MeshInstance3D
 # Registered dynamic material entries for E-3 spatial field reactive shaders
 var conductive_entries: Array[Dictionary] = []
 var ferro_entries: Array[Dictionary] = []
+var diamagnetic_entries: Array[Dictionary] = []
 var distinct_3d_shapes_built: int = 0
 
 # Pooled CPUParticles3D emitters for zero-stutter impact bursts
@@ -321,6 +325,15 @@ func build_body_visuals(
 			return
 		ShapeKind.SLUG:
 			_build_slug(rb, sz, base_col)
+			return
+		ShapeKind.BISMUTH_CUSHION:
+			_build_bismuth_cushion(rb, sz, base_col)
+			return
+		ShapeKind.DIPOLE_LANCE:
+			_build_dipole_lance(rb, sz, base_col)
+			return
+		ShapeKind.VOLATILE_CANISTER:
+			_build_volatile_canister(rb, sz, base_col)
 			return
 
 	# Fallback for generic PermanentMagnet or Box bodies
@@ -738,6 +751,100 @@ func _build_slug(rb: RigidBody3D, sz: Vector3, base_col: Color) -> void:
 	rb.add_child(sph_mi)
 
 
+func _build_bismuth_cushion(rb: RigidBody3D, sz: Vector3, base_col: Color) -> void:
+	# 3D Iridescent Stepped Bismuth Hopper Crystal (MATERIAL_DIAMAGNETIC, R-4)
+	var dia_mat_base := _create_mat(base_col, 0.88, 0.14, Color(0.28, 0.95, 0.92), 0.25)
+	var dia_mat_mid := _create_mat(Color(0.62, 0.42, 0.95), 0.90, 0.12, Color(0.55, 0.35, 1.0), 0.30)
+	var dia_mat_top := _create_mat(Color(0.32, 0.96, 0.86), 0.92, 0.10, Color(0.35, 1.0, 0.90), 0.40)
+	diamagnetic_entries.append({"body": rb, "mat": dia_mat_top})
+
+	var tiers := [
+		{"name": "BismuthStepBase", "scale": Vector3(1.00, 0.36, 1.00), "y": -sz.y * 0.30, "mat": dia_mat_base},
+		{"name": "BismuthStepMid",  "scale": Vector3(0.72, 0.34, 0.72), "y":  0.00,         "mat": dia_mat_mid},
+		{"name": "BismuthStepPeak", "scale": Vector3(0.44, 0.32, 0.44), "y":  sz.y * 0.28,  "mat": dia_mat_top}
+	]
+	for t in tiers:
+		var mi := MeshInstance3D.new()
+		mi.name = t["name"]
+		var box := BoxMesh.new()
+		var sc: Vector3 = t["scale"]
+		box.size = Vector3(sz.x * sc.x, sz.y * sc.y, sz.z * sc.z)
+		mi.mesh = box
+		mi.position = Vector3(0.0, float(t["y"]), 0.0)
+		mi.rotation_degrees = Vector3(0.0, 15.0 if t["name"] == "BismuthStepMid" else 0.0, 0.0)
+		mi.material_override = t["mat"]
+		rb.add_child(mi)
+
+
+func _build_dipole_lance(rb: RigidBody3D, sz: Vector3, base_col: Color) -> void:
+	# 3D Elongated Anisotropic Ferro-Concentrator Lance (+X easy axis, high emitter reach)
+	var ferro_mat := _create_mat(base_col, 0.85, 0.22, Color(0.20, 0.88, 1.0), 0.25)
+	ferro_entries.append({"body": rb, "mat": ferro_mat})
+
+	var shaft_mi := MeshInstance3D.new()
+	shaft_mi.name = "LanceShaftMesh"
+	var cyl := CylinderMesh.new()
+	var r := minf(sz.y, sz.z) * 0.36
+	cyl.top_radius = r * 0.75
+	cyl.bottom_radius = r
+	cyl.height = sz.x * 0.78
+	shaft_mi.mesh = cyl
+	shaft_mi.rotation_degrees = Vector3(0.0, 0.0, -90.0)
+	shaft_mi.material_override = ferro_mat
+	rb.add_child(shaft_mi)
+
+	var tip_mi := MeshInstance3D.new()
+	tip_mi.name = "LanceFocusTip"
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.02
+	cone.bottom_radius = r * 0.95
+	cone.height = sz.x * 0.26
+	tip_mi.mesh = cone
+	tip_mi.position = Vector3(sz.x * 0.42, 0.0, 0.0)
+	tip_mi.rotation_degrees = Vector3(0.0, 0.0, -90.0)
+	tip_mi.material_override = _create_mat(Color(0.20, 0.95, 1.0), 0.70, 0.15, Color(0.15, 0.90, 1.0), 1.15)
+	rb.add_child(tip_mi)
+
+	for x_off in [-sz.x * 0.18, sz.x * 0.14]:
+		var coil_mi := MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = r * 0.85
+		torus.outer_radius = r * 1.28
+		coil_mi.mesh = torus
+		coil_mi.position = Vector3(x_off, 0.0, 0.0)
+		coil_mi.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+		coil_mi.material_override = _create_mat(Color(0.95, 0.55, 0.20), 0.88, 0.20, Color(1.0, 0.50, 0.12), 0.35)
+		rb.add_child(coil_mi)
+
+
+func _build_volatile_canister(rb: RigidBody3D, sz: Vector3, base_col: Color) -> void:
+	# 3D Pressurized Cryo-Flux Volatile Canister (E-2 fragile break_force_scale = 0.30)
+	var plasma_mat := _create_mat(base_col, 0.35, 0.15, Color(1.0, 0.42, 0.08), 1.35)
+	var core_mi := MeshInstance3D.new()
+	core_mi.name = "VolatilePlasmaCore"
+	var cyl := CylinderMesh.new()
+	var r := sz.x * 0.42
+	cyl.top_radius = r
+	cyl.bottom_radius = r
+	cyl.height = sz.y * 0.78
+	core_mi.mesh = cyl
+	core_mi.material_override = plasma_mat
+	rb.add_child(core_mi)
+
+	var cap_mat := _create_mat(Color(0.26, 0.30, 0.36), 0.88, 0.24, Color(0.95, 0.35, 0.08), 0.20)
+	ferro_entries.append({"body": rb, "mat": cap_mat})
+	for y_sign in [-1.0, 1.0]:
+		var cap_mi := MeshInstance3D.new()
+		var cap_cyl := CylinderMesh.new()
+		cap_cyl.top_radius = r * 1.12
+		cap_cyl.bottom_radius = r * 1.12
+		cap_cyl.height = sz.y * 0.16
+		cap_mi.mesh = cap_cyl
+		cap_mi.position = Vector3(0.0, y_sign * sz.y * 0.38, 0.0)
+		cap_mi.material_override = cap_mat
+		rb.add_child(cap_mi)
+
+
 func spawn_spark_burst(world_pos: Vector3, col: Color, count: int = 16, speed_scale: float = 1.0) -> void:
 	bursts_spawned += 1
 	if is_headless or particle_pool.is_empty():
@@ -757,8 +864,8 @@ func update_vfx(core_body: RigidBody3D, field: MagnetoField) -> void:
 	if core_body == null or field == null:
 		return
 
-	# 1. Follow Core in full 3D (X, Y, Z) with the field shader disc and 3D dipole gimbal ring
-	var aura_y := maxf(0.025, core_body.global_position.y - 0.46)
+	# 1. Follow Core in full 3D (X, Y, Z) across both elevated decks (+Y) and drop-shafts (-Y)
+	var aura_y := core_body.global_position.y - 0.475
 	field_disc.global_position = Vector3(core_body.global_position.x, aura_y, core_body.global_position.z)
 	if core_axis_ring != null:
 		core_axis_ring.global_position = core_body.global_position
@@ -824,10 +931,20 @@ func update_vfx(core_body: RigidBody3D, field: MagnetoField) -> void:
 			var flux_glow := clampf(b_mag * 2.0e5 * 0.35, 0.04, 1.15)
 			mat.emission_energy_multiplier = flux_glow
 
+	# 5. Update Diamagnetic bismuth crystals with cryo-frost shimmer when repelled down -grad(B^2)
+	for entry in diamagnetic_entries:
+		var rb := entry["body"] as RigidBody3D
+		var mat := entry["mat"] as StandardMaterial3D
+		if rb != null and is_instance_valid(rb) and mat != null:
+			var b_mag := field.sample_field_at(rb.global_position).length()
+			var frost_glow := clampf(0.30 + b_mag * 2.4e5 * 0.55, 0.30, 1.85)
+			mat.emission_energy_multiplier = frost_glow
+
 
 func clear_dynamic_entries() -> void:
 	conductive_entries.clear()
 	ferro_entries.clear()
+	diamagnetic_entries.clear()
 
 
 func _create_mat(

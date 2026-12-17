@@ -1,0 +1,19 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/magneto_prefab.gd" id="1_prefab"]
+
+[node name="AnisoSteelGirder" type="RigidBody3D"]
+script = ExtResource("1_prefab")
+prefab_id = "aniso_girder"
+category = "hazard"
+shape_kind = 4
+collider_size = Vector3(1.1, 0.3, 0.32)
+body_mass = 3.0
+base_color = Color(0.62, 0.72, 0.85, 1)
+material_class = 1
+can_latch = false
+break_force_scale = 1.0
+anisotropy = 0.85
+moment = 0.0
+moment_axis = Vector3(1, 0, 0)
+emitter_strength = 0.0

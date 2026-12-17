@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/magneto_prefab.gd" id="1_prefab"]
+
+[node name="VolatileCanister" type="RigidBody3D"]
+script = ExtResource("1_prefab")
+prefab_id = "volatile_canister"
+category = "module"
+shape_kind = 14
+collider_size = Vector3(0.32, 0.44, 0.32)
+body_mass = 1.8
+base_color = Color(1, 0.45, 0.12, 1)
+material_class = 1
+can_latch = true
+break_force_scale = 0.3
+anisotropy = 0.0
+moment = 0.0
+moment_axis = Vector3(0, 1, 0)
+emitter_strength = 15.0
+is_volatile = true
+volatile_blast_radius = 2.6
+volatile_blast_impulse = 28.0

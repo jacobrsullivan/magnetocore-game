@@ -1,0 +1,19 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/magneto_prefab.gd" id="1_prefab"]
+
+[node name="PairwiseLureMagnet" type="RigidBody3D"]
+script = ExtResource("1_prefab")
+prefab_id = "pairwise_lure"
+category = "module"
+shape_kind = 9
+collider_size = Vector3(0.36, 0.36, 0.36)
+body_mass = 2.0
+base_color = Color(1, 0.25, 0.35, 1)
+material_class = 2
+can_latch = false
+break_force_scale = 1.0
+anisotropy = 0.0
+moment = 1900000.0
+moment_axis = Vector3(1, 0, 0)
+emitter_strength = 0.0

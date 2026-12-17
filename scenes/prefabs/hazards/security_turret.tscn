@@ -1,0 +1,19 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/magneto_prefab.gd" id="1_prefab"]
+
+[node name="SecurityTurret" type="RigidBody3D"]
+script = ExtResource("1_prefab")
+prefab_id = "security_turret"
+category = "hazard"
+shape_kind = 3
+collider_size = Vector3(0.55, 0.7, 0.55)
+body_mass = 4.0
+base_color = Color(0.95, 0.55, 0.12, 1)
+material_class = 1
+can_latch = false
+break_force_scale = 1.0
+anisotropy = 0.0
+moment = 0.0
+moment_axis = Vector3(0, 1, 0)
+emitter_strength = 0.0

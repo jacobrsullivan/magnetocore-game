@@ -1,0 +1,19 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/magneto_prefab.gd" id="1_prefab"]
+
+[node name="CopperEddyBrake" type="RigidBody3D"]
+script = ExtResource("1_prefab")
+prefab_id = "copper_eddy_coil"
+category = "hazard"
+shape_kind = 6
+collider_size = Vector3(0.38, 0.32, 0.38)
+body_mass = 2.0
+base_color = Color(0.92, 0.52, 0.22, 1)
+material_class = 3
+can_latch = false
+break_force_scale = 1.0
+anisotropy = 0.0
+moment = 0.0
+moment_axis = Vector3(0, 1, 0)
+emitter_strength = 0.0

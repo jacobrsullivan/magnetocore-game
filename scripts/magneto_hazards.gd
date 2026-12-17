@@ -43,6 +43,9 @@ var mine_beacon_mat: StandardMaterial3D
 var seed_instability: float = 18.0
 var seed_peak_instability: float = 18.0
 var seed_cooled_total: float = 0.0
+var cooling_rate_mult: float = 1.0
+var heat_buildup_mult: float = 1.0
+var volatile_blasts_triggered: int = 0
 var seed_mat: StandardMaterial3D
 var extraction_pad: MeshInstance3D
 var upper_extraction_pad: MeshInstance3D
@@ -52,38 +55,57 @@ var upper_extraction_pos: Vector3 = Vector3(0.0, 0.85, 5.05)
 var extraction_complete: bool = false
 
 
-func create_slug_pool(parent_scene: Node3D, vfx: Node3D) -> void:
-	# Pre-allocate 3 spherical ferromagnetic kinetic slugs parked outside R_field so MagnetoField
-	# registers them deterministically at scene startup (Step A: SphereShape3D).
-	for i in range(3):
-		var rb := RigidBody3D.new()
+func create_slug_pool(parent_scene: Node3D, vfx: Node3D, count: int = 3) -> void:
+	# Pre-allocate spherical ferromagnetic kinetic slugs from the reusable .tscn prefab
+	# parked outside R_field so MagnetoField registers them deterministically at startup.
+	var slug_scene: PackedScene = load("res://scenes/prefabs/hazards/turret_slug.tscn") as PackedScene
+	for i in range(count):
+		var rb: RigidBody3D = slug_scene.instantiate() as RigidBody3D
 		rb.name = "TurretSlug_%d" % i
-		rb.position = Vector3(12.0, 0.30, -10.0 + float(i) * 1.2)
-		rb.mass = 0.8
-		rb.continuous_cd = true
+		rb.position = Vector3(14.0, 0.30, -12.0 + float(i) * 1.2)
+		if rb.has_method("initialize_prefab"):
+			rb.call("initialize_prefab", vfx)
 		rb.linear_damp = 0.25
 		rb.angular_damp = 0.40
-
-		var cs := CollisionShape3D.new()
-		var sph := SphereShape3D.new()
-		sph.radius = 0.10
-		cs.shape = sph
-		rb.add_child(cs)
-
-		var sz := Vector3(0.20, 0.20, 0.20)
-		if vfx != null:
-			vfx.build_body_visuals(rb, sz, Color(0.95, 0.68, 0.22), MagnetoBody.MATERIAL_FERRO, Vector3.UP, 0.0, 11)
-
-		var mb := MagnetoBody.new()
-		mb.name = "MagnetoBody"
-		mb.material_class = MagnetoBody.MATERIAL_FERRO
-		mb.auto_geometry = true
-		mb.can_latch = true
-		mb.break_force_scale = 2.0
-		rb.add_child(mb)
-
 		parent_scene.add_child(rb)
 		slug_pool.append(rb)
+
+
+func trigger_volatile_blast(
+	canister: RigidBody3D,
+	candidates: Array[RigidBody3D],
+	vfx: Node3D,
+	audio: Node
+) -> int:
+	if canister == null or not is_instance_valid(canister):
+		return 0
+	if canister.get_meta("volatile_detonated", false):
+		return 0
+	canister.set_meta("volatile_detonated", true)
+	volatile_blasts_triggered += 1
+
+	var origin := canister.global_position
+	var radius := 2.6
+	var blast_imp := 28.0
+	var affected := 0
+	for target in candidates:
+		if target == null or not is_instance_valid(target) or target == canister:
+			continue
+		if target.freeze:
+			continue
+		var delta_pos := target.global_position - origin
+		var d := delta_pos.length()
+		if d < radius and d > 0.02:
+			var falloff := clampf(1.0 - (d / radius), 0.25, 1.0)
+			var dir := (delta_pos / d + Vector3(0.0, 0.25, 0.0)).normalized()
+			target.apply_central_impulse(dir * blast_imp * falloff)
+			affected += 1
+
+	if vfx != null:
+		vfx.spawn_spark_burst(origin, Color(1.0, 0.48, 0.10), 32, 2.0)
+	if audio != null:
+		audio.play_break(26.0)
+	return affected
 
 
 func setup(
@@ -334,13 +356,13 @@ func _update_seed_and_extraction(
 
 	# 1. Thermal instability rises slowly, but cools rapidly near CopperEddyBrake
 	if not extraction_complete:
-		var heat_rate := 9.5
+		var heat_rate := 9.5 * heat_buildup_mult
 		var cool_rate := 0.0
 		if copper_ring != null:
 			var d_copper := reactor_seed.global_position.distance_to(copper_ring.global_position)
 			var d_core_copper := core.global_position.distance_to(copper_ring.global_position)
 			if minf(d_copper, d_core_copper) < 2.25:
-				cool_rate = 26.0
+				cool_rate = 26.0 * cooling_rate_mult
 				seed_cooled_total += cool_rate * delta
 
 		seed_instability = clampf(seed_instability + (heat_rate - cool_rate) * delta, 5.0, 100.0)

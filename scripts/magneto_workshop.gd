@@ -199,7 +199,7 @@ func get_drive_speed() -> float:
 
 func get_trim_assist() -> float:
 	var t := get_tier("trim")
-	var table := [0.65, 0.78, 0.88, 0.96]
+	var table := [0.74, 0.83, 0.91, 0.97]
 	return float(table[clampi(t, 0, 3)])
 
 

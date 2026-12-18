@@ -35,6 +35,10 @@ var turret_shots_fired: int = 0
 var mine_disarmed: bool = false
 var mine_warning: bool = false
 var mine_detonations: int = 0
+var mine_trigger_radius: float = 1.42
+var mine_stealth_dwell_req: float = 0.40
+var _mine_stealth_dwell: float = 0.0
+var _mine_blast_cooldown: float = 0.0
 var mine_ring: MeshInstance3D
 var mine_ring_mat: StandardMaterial3D
 var mine_beacon_mat: StandardMaterial3D
@@ -67,6 +71,7 @@ func create_slug_pool(parent_scene: Node3D, vfx: Node3D, count: int = 3) -> void
 			rb.call("initialize_prefab", vfx)
 		rb.linear_damp = 0.25
 		rb.angular_damp = 0.40
+		rb.visible = false
 		parent_scene.add_child(rb)
 		slug_pool.append(rb)
 
@@ -212,7 +217,7 @@ func update_hazards(
 		return
 
 	_update_turret(delta, core, field, vfx, audio)
-	_update_proximity_mine(core, field, vfx, audio)
+	_update_proximity_mine(delta, core, field, vfx, audio)
 	_update_seed_and_extraction(delta, core, vfx, audio, ac_unlocked)
 
 
@@ -282,6 +287,7 @@ func _fire_turret_slug(muzzle_pos: Vector3, aim_dir: Vector3, vfx: Node3D, audio
 	slug_cursor = (slug_cursor + 1) % slug_pool.size()
 
 	# Only recycle a slug if it isn't currently latched to the Core
+	slug.visible = true
 	slug.global_position = muzzle_pos + aim_dir * 0.25
 	slug.linear_velocity = aim_dir * 4.8
 	slug.angular_velocity = Vector3.ZERO
@@ -294,6 +300,7 @@ func _fire_turret_slug(muzzle_pos: Vector3, aim_dir: Vector3, vfx: Node3D, audio
 
 
 func _update_proximity_mine(
+	delta: float,
 	core: RigidBody3D,
 	field: MagnetoField,
 	vfx: Node3D,
@@ -307,8 +314,21 @@ func _update_proximity_mine(
 	if mine_disarmed:
 		return
 
-	# Check Cold-Core Stealth Pairwise Disarm: Core field OFF + pulled toward PairwiseLureMagnet
-	if not field.field_enabled and stealth_mine.global_position.distance_to(mine_initial_pos) > 0.06:
+	if _mine_blast_cooldown > 0.0:
+		_mine_blast_cooldown = maxf(0.0, _mine_blast_cooldown - delta)
+
+	var dist_to_core := core.global_position.distance_to(stealth_mine.global_position)
+	if not field.field_enabled:
+		_mine_stealth_dwell += delta
+	else:
+		_mine_stealth_dwell = 0.0
+
+	# Check Cold-Core Stealth Pairwise Disarm: sustained Cold-Core Stealth near mine + pairwise pull
+	var pulled_to_lure := stealth_mine.global_position.distance_to(mine_initial_pos) > 0.06
+	if mine_stealth_dwell_req > 0.0:
+		pulled_to_lure = pulled_to_lure and (dist_to_core < 3.6)
+
+	if not field.field_enabled and _mine_stealth_dwell >= mine_stealth_dwell_req and pulled_to_lure:
 		mine_disarmed = true
 		mine_warning = false
 		if mine_ring_mat != null:
@@ -323,8 +343,7 @@ func _update_proximity_mine(
 			vfx.spawn_spark_burst(stealth_mine.global_position, Color(0.20, 1.0, 0.55), 18, 1.1)
 		return
 
-	# Check active-field proximity warning & detonation
-	var dist_to_core := core.global_position.distance_to(stealth_mine.global_position)
+	# Check active-field proximity warning & detonation (with 0.75s shockwave recharge cooldown)
 	var b_at_mine := field.sample_field_at(stealth_mine.global_position).length()
 	mine_warning = field.field_enabled and (dist_to_core < 2.2 or b_at_mine > 8e-6)
 
@@ -332,8 +351,9 @@ func _update_proximity_mine(
 		var pulse_e := 1.6 if mine_warning else 0.75
 		mine_ring_mat.emission_energy_multiplier = pulse_e
 
-	if field.field_enabled and dist_to_core < 1.05:
-		# Detonate magnetic shockwave! Push Core away and reset mine
+	if field.field_enabled and dist_to_core < mine_trigger_radius and _mine_blast_cooldown <= 0.0:
+		# Detonate magnetic shockwave! Push Core away with cooldown to prevent multi-frame launch
+		_mine_blast_cooldown = 0.75
 		mine_detonations += 1
 		var push_dir := (core.global_position - stealth_mine.global_position).normalized()
 		push_dir.y = 0.2

@@ -52,12 +52,15 @@ This repository contains **zero C++ code**. It consumes the prebuilt
 - **`scripts/magneto_hazards.gd` & `scripts/magneto_campaign.gd`**: Turret AI, kinetic slug
   pool, Volatile Canister radial blast shockwaves, Proximity Mine stealth disarm loop,
   Reactor Seed eddy-cooling, and Post-Run Salvage Scoreboard (`S / A / B / C` Rank).
-- **`addons/magneto_playtester/` + `scenes/ai_playtest_suite.tscn` (AI Playtester Phase 1):**
+- **`addons/magneto_playtester/` + `scenes/ai_playtest_suite.tscn` + `tools/playtest_optimizer.py` (AI Playtester Phase 1 & Phase 2):**
   - Game-agnostic companion addon for any game built on `MagnetoForce` (`playtest_observer.gd`,
-    `persona_agent.gd`, `telemetry_critic.gd`, and `playtest_runner.gd`).
+    `persona_agent.gd`, `parameter_injector.gd`, `visual_critic.gd`, `telemetry_critic.gd`, and
+    `playtest_runner.gd`).
   - Drives games exclusively via 60 Hz `PR-2` physical forces/torques across 7 motor skills
     and 3 synthetic player personas (`skirmisher`, `hoarder`, `novice`) + verb-ablation runs,
-    emitting actionable design & tuning reports to `reports/playtest_report.md` and `.json`.
+    sweeps candidate parameter & level-geometry profiles on a `0..100` Composite Playability
+    Scorecard (`tools/playtest_optimizer.py`), audits 10 Hz 3D camera-to-Core occlusion, and
+    captures rendered Metal 4.0 PNG keyframes + VLM JSON sidecars (`reports/keyframes/`).
 
 To update the engine addon from a local `magno-engine` build:
 
@@ -87,12 +90,19 @@ Play the **Connected 4-Room 3D Facility Heist** interactively (or press `F5` in-
 godot --path . scenes/multi_room_facility.tscn
 ```
 
-Run both automated headless verification suites and the **Multi-Persona AI Playtester & Telemetry Critic**:
+Run both automated headless verification suites, the **Multi-Persona AI Playtester**, and the **Closed-Loop Parameter & Visual Optimizer**:
 
 ```bash
 godot --headless --path . scenes/vertical_slice_vault.tscn
 godot --headless --path . scenes/multi_room_facility.tscn
 godot --headless --path . scenes/ai_playtest_suite.tscn
+python3 tools/playtest_optimizer.py
+```
+
+Launch interactive live AI autopilot directly from the CLI:
+
+```bash
+godot --path . scenes/vertical_slice_vault.tscn -- --ai-live
 ```
 
 ---
@@ -111,7 +121,7 @@ godot --headless --path . scenes/ai_playtest_suite.tscn
 | `Space` (hold) | Cut Core field (`field_enabled = false`) — releases clump with tangential momentum $\mathbf{v}_{\text{core}} + \boldsymbol{\omega}\times\mathbf{r}$ and enables Cold-Core Stealth |
 | `1` / `2` / `3` | Switch `DC` / `Pulse` / `AC` (`6 Hz` resonance spin) — or purchase Upgrade `1–4` when Workshop is open |
 | `[` / `]` | Adjust field strength (`0%` up to Workshop Solenoid cap `100%–155%`) |
-| `T` | Toggle CoM Trim Assist (`com_trim_assist`: upgraded `0.65–0.96` vs `0.00`) |
+| `T` | Toggle CoM Trim Assist (`com_trim_assist`: upgraded `0.74–0.97` vs `0.00`) |
 | `U` | Open / Close **Salvage Workshop & Core Upgrade Hangar** (`[1–4]` purchase upgrades) |
 | `F5` | Switch live between **Vault / 10-Step UAT Bay** and **4-Room Connected Facility Heist** |
 | `F6` | Cycle **Live AI Persona Autopilot** (`OFF -> SKIRMISHER -> HOARDER -> NOVICE -> OFF`) |
@@ -150,7 +160,7 @@ godot --headless --path . scenes/ai_playtest_suite.tscn
 2.6. **Capacitor Pulse (`E` or `2`):** Multiplies the magnetic moment by `3.0x` for `0.25 s`.  
 2.7. **AC Resonance Mode (`3` or `Tab`):** Oscillates the magnetic field at `6.0 Hz` ($\cos(2\pi f t)$) to spin permanent-magnet turbine locks.  
 2.8. **Cold-Core Stealth (`Spacebar`):** Cuts power to the `Core` field (`field_enabled = false`), releasing all attached objects with tangential velocity ($\mathbf{v}_{\text{core}} + \boldsymbol{\omega} \times \mathbf{r}$).  
-2.9. **Center-of-Mass Trim Assist (`T`):** Applies corrective steering torque (`com_trim_assist = 0.65` base, upgradeable to `0.96`) when off-axis modules shift the center of mass.
+2.9. **Center-of-Mass Trim Assist (`T`):** Applies corrective steering torque (`com_trim_assist = 0.74` base, upgradeable to `0.97`) when off-axis modules shift the center of mass.
 
 ### 3. Five Material Classes (`PR-3`)
 
@@ -166,11 +176,11 @@ All five `MagnetoForce` material classes are interactive in gameplay and UAT:
 
 ### 4. Five Signature Gameplay Combos
 
-4.1. **Combo 1 — Polarity Railgun Volley:** Latch `FerroArmor` (`break_force_scale = 2.5`) and `RailDart` permanent magnets, then press `Q` + `E` (`3× Pulse`). `FerroArmor` stays locked while `RailDart` projectiles fire outward.  
+4.1. **Combo 1 — Polarity Railgun Volley:** Latch `FerroArmor` (`break_force_scale = 2.75`) and `RailDart` permanent magnets (`break_force_scale = 1.0`), then press `Q` + `E` (`3× Pulse`). `FerroArmor` stays locked while `RailDart` projectiles fire outward.  
 4.2. **Combo 2 — Centrifugal Whip & Volatile Breach:** Latch heavy armor or a fragile `VolatileCanister` (`break_force_scale = 0.30`), spin up (`J/L`), and cut the field (`Spacebar`) to hurl the payload tangentially through `ConcreteBulkhead` walls or detonate radial shockwaves against turrets.  
 4.3. **Combo 3 — Copper Eddy-Current Airbraking & Thermal Cooling:** Descend the `-3.0 m` Vertical Copper Eddy Drop-Shaft with active perpendicular flux for controlled airbraked descent, and pass overheated `ReactorSeed` payloads near `CopperEddyBrake` coils to shed heat.  
 4.4. **Combo 4 — AC Resonance Lockpicking:** Engage `6.0 Hz` AC Mode (`3`/`Tab`) near `ACVaultRotor` to drive continuous synchronous rotation (`> 2.5 rad`) and unlock Vault Extraction Pads.  
-4.5. **Combo 5 — Cold-Core Stealth & Pairwise Mine Disarm:** Hold `Spacebar` near `FerroProximityMine` hazards so flux sensors remain dark while nearby `PairwiseLureMagnet` capsules pull and disarm the mines autonomously.
+4.5. **Combo 5 — Cold-Core Stealth & Pairwise Mine Disarm:** Hold `Spacebar` for `>= 0.40 s` within `3.6 m` of `FerroProximityMine` hazards (`1.42 m` active-flux trigger radius) so flux sensors remain dark while nearby `PairwiseLureMagnet` capsules pull and disarm the mines autonomously.
 
 ### 5. Reusable `.tscn` Prefab Catalog & 3D Silhouettes (Step A & Track 3)
 
@@ -178,20 +188,20 @@ All 14 dynamic archetypes live under `scenes/prefabs/` (`scripts/magneto_prefab.
 
 | Prefab Scene (`.tscn`) | Material Class | Jolt `Shape3D` | 3D Visual Silhouette (`ShapeKind`) & Tactical Role |
 |---|---|---|---|
-| `modules/ferro_armor.tscn` | `Ferro` | `CylinderShape3D` | Octagonal beveled shield disc + `TorusMesh` rim (`2.5 kg`, `break_force_scale = 2.5`, armor + emitter) |
-| `modules/rail_dart.tscn` | `PermanentMagnet` | `CapsuleShape3D` | Two-tone conical Crimson North / Cobalt South dart (`1.5 kg`, Polarity Railgun ammo) |
-| `modules/dipole_lance.tscn` | `Ferro` (`aniso=0.8`) | `BoxShape3D` | Elongated concentrator shaft + copper coils + glowing cyan focus cone (`emitter_strength = 42.0`) |
+| `modules/ferro_armor.tscn` | `Ferro` | `CylinderShape3D` | Octagonal beveled shield disc + `TorusMesh` rim (`2.5 kg`, `break_force_scale = 2.75`, armor + emitter) |
+| `modules/rail_dart.tscn` | `PermanentMagnet` | `CapsuleShape3D` | Two-tone conical Crimson North / Cobalt South dart (`1.5 kg`, `break_force_scale = 1.0`, Polarity Railgun ammo) |
+| `modules/dipole_lance.tscn` | `Ferro` (`aniso=0.8`) | `BoxShape3D` | Elongated concentrator shaft + copper coils + glowing cyan focus cone (`break_force_scale = 2.0`, `emitter_strength = 42.0`) |
 | `modules/volatile_canister.tscn` | `Ferro` | `CylinderShape3D` | Pressurized orange cryo-flux plasma cell (`break_force_scale = 0.30`; detonates `2.6 m` radial blast on shear/impact) |
 | `modules/bismuth_cushion.tscn` | `Diamagnetic` | `BoxShape3D` | 3-tier iridescent stepped bismuth hopper crystal (repels in both `+1` and `-1` polarities) |
 | `modules/pairwise_lure.tscn` | `PermanentMagnet` | `CylinderShape3D` | Two-tone cylindrical dipole capsule + equatorial stabilizer torus (Cold-Core mine lure) |
 | `hazards/security_turret.tscn` | `Ferro` | `CylinderShape3D` | 8-sided base + tracking `TurretSwivelHead` dome + dual railgun barrels (`can_latch = false`) |
-| `hazards/turret_slug.tscn` | `Ferro` | `SphereShape3D` | Glowing spherical kinetic slug fired by turrets (catchable as ablative Core mass) |
+| `hazards/turret_slug.tscn` | `Ferro` | `SphereShape3D` | Glowing spherical kinetic slug fired by turrets (`break_force_scale = 1.35`, hidden while pooled; catchable as ablative Core mass) |
 | `hazards/aniso_girder.tscn` | `Ferro` (`aniso=0.85`) | `BoxShape3D` | True 3D structural I-beam + cyan `AnisoFluxSpine` (aligns remotely via shape-anisotropy torque) |
 | `hazards/concrete_bulkhead.tscn` | `Inert` | `BoxShape3D` | Reinforced concrete barrier with hazard stripe & rebar (breached via Centrifugal Whip / Volatile blast) |
 | `hazards/copper_eddy_coil.tscn` | `Conductive` | `CylinderShape3D` | Copper `TorusMesh` induction coil + ceramic core (Lorentz eddy drag & `ReactorSeed` cooling) |
 | `hazards/ac_vault_rotor.tscn` | `PermanentMagnet` | `CylinderShape3D` | Two-tone cylindrical magnetic turbine lock + spindle (`6.0 Hz` AC Mode target) |
 | `hazards/proximity_mine.tscn` | `Ferro` | `SphereShape3D` | Spiked spherical naval mine + 3 orthogonal contact horns + flux danger ring |
-| `hazards/reactor_seed.tscn` | `Ferro` | `SphereShape3D` | Glowing green reactor core inside orthogonal gyroscopic `TorusMesh` rings (`4.0 kg` extraction payload) |
+| `hazards/reactor_seed.tscn` | `Ferro` | `SphereShape3D` | Glowing green reactor core inside orthogonal gyroscopic `TorusMesh` rings (`4.0 kg`, `break_force_scale = 3.4`, extraction payload) |
 
 ### 6. Multi-Room 3D Facility & Per-Room Physics Sleeping (`scenes/multi_room_facility.tscn`)
 
@@ -205,7 +215,7 @@ All 14 dynamic archetypes live under `scenes/prefabs/` (`scripts/magneto_prefab.
 
 Completed runs bank earned Salvage Credits (`CR`) into `user://salvage_profile.cfg`. Opening the Workshop (`[U]`) lets players install four persistent upgrades:
 - **`[1]` Overwound Solenoid (Tiers `0–3`):** Raises peak `field.strength` (`100% -> 155%`) and heavy-clump drive thrust (`26.0 -> 34.0`).
-- **`[2]` Gyroscopic CoM Trim Servos (Tiers `0–3`):** Upgrades `field.com_trim_assist` (`65% -> 96%`) and spin torque (`28.0 -> 44.0`).
+- **`[2]` Gyroscopic CoM Trim Servos (Tiers `0–3`):** Upgrades `field.com_trim_assist` (`74% -> 97%`) and spin torque (`28.0 -> 44.0`).
 - **`[3]` Cryo-Cylinder Hero LUT Core (Tier `0–1`):** Equips `res://addons/magnetoforce/hero_cylinder.lut` (`PR-14`) from frame 1.
 - **`[4]` Copper-Fin Eddy Heat Sink (Tiers `0–3`):** Multiplies `ReactorSeed` copper eddy-cooling (`1.0x -> 2.4x`) and reduces passive thermal buildup (`1.0x -> 0.5x`).
 
@@ -226,8 +236,10 @@ Interactive runs in `vertical_slice_vault.tscn` start in **Single-Object UAT Mod
 | **Step 9 / 10** | `UpperVaultRamp` + `OverheadHoistEmitter` + `ReactorSeed` | **3D Multi-Elevation Traversal:** climbing the `-20°` 3D ramp assisted by the overhead `TorusMesh` hoist emitter (`y = +2.35 m`) onto the `UpperExtractionDeck`. |
 | **Step 10 / 10** | `BismuthCushion` Crystal Only | **5th Material Class (`MATERIAL_DIAMAGNETIC`):** verifying outward cryo-repulsion down $-\nabla\|\mathbf{B}\|^2$ under **both** `+1` and `-1` polarities. |
 
-### 9. AI Playtester & Automated Telemetry Design Critic (`addons/magneto_playtester/`)
+### 9. AI Playtester, Closed-Loop Parameter Optimizer & Visual Critic (`addons/magneto_playtester/`)
 
 9.1. **Universal Perception (`playtest_observer.gd`):** Auto-discovers `MagnetoField` and `Core`, extracts Core/clump telemetry, $K = 16$ egocentric magnetic body descriptors with `sample_field_at()` microtesla probes, and a 16-ray 3D Jolt obstacle/drop-shaft sensor fan.  
 9.2. **60 Hz Motor Skills & Personas (`persona_agent.gd`):** Executes `RollTo`, `ScavengeMaterial`, `AimPolarityRailgun`, `SpinCentrifugalWhip`, `EddyBrakeDescent`, `ACResonanceSpin`, and `ColdCoreStealthPass` through real Jolt forces (zero teleportation) across `skirmisher`, `hoarder`, and `novice` personas plus verb-ablation overrides (`no_stealth`, `no_polarity_flip`, `no_ac`).  
-9.3. **Automated Telemetry Critic (`telemetry_critic.gd`):** Evaluates `R-2` CoM steering drift, `E-2` unintended latch-chatter (`< 0.85 s`), 3D spatial stall/doorway-jam hotspots with collider attribution, `R-4` verb-ablation puzzle bypasses, and `PR-5`/`PR-8` solver budget guardrails, writing `reports/playtest_report.md` and `reports/playtest_report.json`.
+9.3. **Automated Telemetry Critic & `0..100` Scorecard (`telemetry_critic.gd`):** Evaluates `R-2` CoM steering drift, `E-2` unintended latch-chatter (`< 0.85 s`), 3D spatial stall/doorway-jam hotspots with collider attribution, `R-4` verb-ablation puzzle bypasses, and `PR-5`/`PR-8` solver budget guardrails, computing a `0..100` Composite Playability Score and writing `reports/playtest_report.md` and `reports/playtest_report.json`.  
+9.4. **Closed-Loop Parameter & Geometry Sweeper (`parameter_injector.gd` + `tools/playtest_optimizer.py`):** Injects candidate `MagnetoField`, `.tscn` prefab (`break_force_scale`), and level-geometry overrides (`mine_stealth_dwell_s`, `mine_trigger_radius_m`, `ramp_funnel_width_m`, `doorway_aperture_shift_m`, `camera_low_backwall`), benchmarks all candidates at exact `60 Hz` sub-step physics (`6×` speed), and emits `reports/phase2_optimization_report.md` and `.json`.  
+9.5. **3D Camera-Occlusion & Rendered Keyframe Visual Critic (`visual_critic.gd`):** Samples 10 Hz Jolt 3D camera-to-Core wall occlusion, `DipoleAxisRing` clump occlusion, and viewport safe-frame bounds (`10%..90%`), and captures rendered Metal 4.0 PNG keyframes + VLM JSON ground-truth sidecars (`reports/keyframes/kf_01..04.{png,json}`).

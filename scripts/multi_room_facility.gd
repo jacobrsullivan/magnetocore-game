@@ -170,6 +170,8 @@ func _ready() -> void:
 	workshop.setup(is_headless, hud_canvas)
 	_sync_workshop_upgrades()
 	_update_room_sleeping(true)
+	if not is_headless and not ai_autonomous_mode and "--ai-live" in OS.get_cmdline_user_args():
+		_cycle_live_ai_autopilot()
 
 	print("[FACILITY] MagnetoCore 4-Room Facility ready (headless=%s, total_prefabs=%d, active=%d, sleeping=%d)" % [
 		str(is_headless), prefabs.total_spawned, active_body_count, sleeping_body_count
@@ -333,7 +335,7 @@ func _build_four_room_facility() -> void:
 	field.latching_enabled = true
 	field.attach_mode = MagnetoField.ATTACH_COMPOUND
 	field.pairwise_enabled = true
-	field.com_trim_assist = 0.65
+	field.com_trim_assist = 0.74
 	field.debug_draw_enabled = false
 	field.body_latched.connect(_on_body_latched)
 	field.body_broken.connect(_on_body_broken)
@@ -344,7 +346,8 @@ func _build_four_room_facility() -> void:
 	# ROOM 01 (idx=0): Bare-Core Ventilation Airlock & Perimeter Armory (y = 0.0 m, z = +6.0 .. -6.0)
 	# =========================================================================
 	_spawn_static_box("R1_Floor", Vector3(0.0, -0.4, 0.0), Vector3(11.5, 0.8, 12.2), Vector3.ZERO, Color(0.12, 0.14, 0.19))
-	_spawn_static_box("R1_BackWall", Vector3(0.0, 0.8, 6.0), Vector3(11.5, 1.6, 0.4), Vector3.ZERO, Color(0.15, 0.18, 0.24))
+	# Low South diorama wall (0.64 m tall) prevents camera-to-Core ray occlusion in Airlock (VisualCritic)
+	_spawn_static_box("R1_BackWall", Vector3(0.0, 0.32, 6.0), Vector3(11.5, 0.64, 0.4), Vector3.ZERO, Color(0.15, 0.18, 0.24))
 	_spawn_static_box("R1_WestWall", Vector3(-5.6, 0.8, 0.0), Vector3(0.4, 1.6, 12.2), Vector3.ZERO, Color(0.15, 0.18, 0.24))
 	_spawn_static_box("R1_EastWall", Vector3(5.6, 0.8, 0.0), Vector3(0.4, 1.6, 12.2), Vector3.ZERO, Color(0.15, 0.18, 0.24))
 
@@ -354,11 +357,11 @@ func _build_four_room_facility() -> void:
 	var airlock_gap := (duct_e.position.x - 0.40) - (duct_w.position.x + 0.40)
 	airlock_verified_narrow = (airlock_gap > 1.05 and airlock_gap < 1.45)
 
-	# Room 1 Divider Bulkhead Frames & Sliding Blast Door 1 (z = -6.0 m)
-	_spawn_static_box("R1_NorthFrameW", Vector3(-3.65, 0.9, -6.0), Vector3(3.9, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
-	_spawn_static_box("R1_NorthFrameE", Vector3(3.65, 0.9, -6.0), Vector3(3.9, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
+	# Room 1 Divider Bulkhead Frames & Sliding Blast Door 1 (z = -6.0 m, 4.50 m heavy-clump aperture)
+	_spawn_static_box("R1_NorthFrameW", Vector3(-3.925, 0.9, -6.0), Vector3(3.35, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
+	_spawn_static_box("R1_NorthFrameE", Vector3(3.925, 0.9, -6.0), Vector3(3.35, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
 	blast_doors.append(_spawn_static_box(
-		"BlastDoor_R1_R2", Vector3(0.0, door_base_y[0], -6.0), Vector3(3.4, 1.7, 0.32),
+		"BlastDoor_R1_R2", Vector3(0.0, door_base_y[0], -6.0), Vector3(4.5, 1.7, 0.32),
 		Vector3.ZERO, Color(0.90, 0.36, 0.12), Color(0.95, 0.30, 0.08)
 	))
 
@@ -417,11 +420,11 @@ func _build_four_room_facility() -> void:
 	r2_conveyor_repulsor.add_child(conv_mb)
 	add_child(r2_conveyor_repulsor)
 
-	# Room 2 Divider & Sliding Blast Door 2 (z = -20.0 m, floor y = -3.0 m)
-	_spawn_static_box("R2_NorthFrameW", Vector3(-3.65, -2.1, -20.0), Vector3(3.9, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
-	_spawn_static_box("R2_NorthFrameE", Vector3(3.65, -2.1, -20.0), Vector3(3.9, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
+	# Room 2 Divider & Sliding Blast Door 2 (z = -20.0 m, floor y = -3.0 m, 4.50 m aperture)
+	_spawn_static_box("R2_NorthFrameW", Vector3(-3.925, -2.1, -20.0), Vector3(3.35, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
+	_spawn_static_box("R2_NorthFrameE", Vector3(3.925, -2.1, -20.0), Vector3(3.35, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
 	blast_doors.append(_spawn_static_box(
-		"BlastDoor_R2_R3", Vector3(0.0, door_base_y[1], -20.0), Vector3(3.4, 1.7, 0.32),
+		"BlastDoor_R2_R3", Vector3(0.0, door_base_y[1], -20.0), Vector3(4.5, 1.7, 0.32),
 		Vector3.ZERO, Color(0.85, 0.22, 0.58), Color(0.92, 0.16, 0.62)
 	))
 
@@ -461,17 +464,17 @@ func _build_four_room_facility() -> void:
 	# =========================================================================
 	# ROOM 03 (idx=2): Twin-Turret Foundry & Chasm Bridge (y = -3.0 -> -1.5 m, z = -20.0 .. -34.0)
 	# =========================================================================
-	_spawn_static_box("R3_LowerFloor", Vector3(0.0, -3.4, -24.8), Vector3(12.2, 0.8, 9.8), Vector3.ZERO, Color(0.13, 0.14, 0.18))
+	_spawn_static_box("R3_LowerFloor", Vector3(0.0, -3.4, -27.0), Vector3(12.2, 0.8, 14.2), Vector3.ZERO, Color(0.13, 0.14, 0.18))
 	_spawn_static_box("R3_AscentRamp", Vector3(0.0, -2.25, -30.5), Vector3(4.2, 0.22, 4.6), Vector3(19.5, 0.0, 0.0), Color(0.19, 0.25, 0.34), Color(0.12, 0.58, 0.78))
 	_spawn_static_box("R3_UpperPlatform", Vector3(0.0, -1.9, -33.1), Vector3(12.2, 0.8, 2.2), Vector3.ZERO, Color(0.15, 0.19, 0.25))
 	_spawn_static_box("R3_WestWall", Vector3(-6.0, -1.2, -27.0), Vector3(0.4, 4.0, 14.2), Vector3.ZERO, Color(0.15, 0.18, 0.24))
 	_spawn_static_box("R3_EastWall", Vector3(6.0, -1.2, -27.0), Vector3(0.4, 4.0, 14.2), Vector3.ZERO, Color(0.15, 0.18, 0.24))
 
-	# Room 3 Divider & Sliding Blast Door 3 (z = -34.0 m, floor y = -1.5 m)
-	_spawn_static_box("R3_NorthFrameW", Vector3(-3.85, -0.6, -34.0), Vector3(4.3, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
-	_spawn_static_box("R3_NorthFrameE", Vector3(3.85, -0.6, -34.0), Vector3(4.3, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
+	# Room 3 Divider & Sliding Blast Door 3 (z = -34.0 m, floor y = -1.5 m, 4.50 m aperture)
+	_spawn_static_box("R3_NorthFrameW", Vector3(-4.125, -0.6, -34.0), Vector3(3.75, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
+	_spawn_static_box("R3_NorthFrameE", Vector3(4.125, -0.6, -34.0), Vector3(3.75, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
 	blast_doors.append(_spawn_static_box(
-		"BlastDoor_R3_R4", Vector3(0.0, door_base_y[2], -34.0), Vector3(3.4, 1.7, 0.32),
+		"BlastDoor_R3_R4", Vector3(0.0, door_base_y[2], -34.0), Vector3(4.5, 1.7, 0.32),
 		Vector3.ZERO, Color(0.20, 0.82, 0.65), Color(0.15, 0.88, 0.55)
 	))
 
@@ -513,7 +516,7 @@ func _build_four_room_facility() -> void:
 	# ROOM 04 (idx=3): High-Flux Reactor Vault & Elevated Extraction Deck (y = -1.5 -> -0.3 m, z = -34.0 .. -48.0)
 	# =========================================================================
 	_spawn_static_box("R4_VaultFloor", Vector3(0.0, -1.9, -41.0), Vector3(11.8, 0.8, 14.2), Vector3.ZERO, Color(0.11, 0.14, 0.20))
-	_spawn_static_box("R4_ExtractionRamp", Vector3(0.0, -0.92, -42.4), Vector3(2.8, 0.18, 3.3), Vector3(21.0, 0.0, 0.0), Color(0.18, 0.26, 0.34), Color(0.14, 0.72, 0.56))
+	_spawn_static_box("R4_ExtractionRamp", Vector3(0.0, -0.92, -42.4), Vector3(3.35, 0.18, 3.3), Vector3(21.0, 0.0, 0.0), Color(0.18, 0.26, 0.34), Color(0.14, 0.72, 0.56))
 	_spawn_static_box("R4_UpperExtractionDeck", Vector3(0.0, -0.90, -45.4), Vector3(4.2, 1.25, 3.2), Vector3.ZERO, Color(0.15, 0.22, 0.30), Color(0.16, 0.84, 0.54))
 	_spawn_static_box("R4_NorthBackWall", Vector3(0.0, 0.2, -48.0), Vector3(11.8, 3.6, 0.4), Vector3.ZERO, Color(0.14, 0.17, 0.24))
 	_spawn_static_box("R4_WestWall", Vector3(-5.8, -0.2, -41.0), Vector3(0.4, 3.6, 14.2), Vector3.ZERO, Color(0.14, 0.17, 0.24))
@@ -754,7 +757,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				field.set_ac_freq(6.0)
 				_log_event("INPUT  Switched to AC Mode (6.0 Hz)")
 			KEY_T:
-				field.com_trim_assist = 0.0 if field.com_trim_assist > 0.0 else (workshop.get_trim_assist() if workshop != null else 0.65)
+				field.com_trim_assist = 0.0 if field.com_trim_assist > 0.0 else (workshop.get_trim_assist() if workshop != null else 0.74)
 			KEY_V:
 				field.debug_draw_enabled = not field.debug_draw_enabled
 			KEY_U:
@@ -821,6 +824,7 @@ func _physics_process(delta: float) -> void:
 		pass
 	elif not is_headless:
 		if ai_autopilot_idx > 0 and live_ai_observer != null and live_ai_agent != null:
+			_handle_camera_orbit_keys(delta)
 			var obs: Dictionary = live_ai_observer.call("observe")
 			var ctrl: Dictionary = live_ai_agent.call("step", obs, delta)
 			playtest_apply_controls(ctrl, delta)
@@ -840,9 +844,11 @@ func _physics_process(delta: float) -> void:
 	if not is_headless:
 		_update_camera(delta)
 		_update_hud()
+	elif ai_autonomous_mode:
+		_update_camera(delta)
 
 
-func _handle_interactive_controls(delta: float) -> void:
+func _handle_camera_orbit_keys(delta: float) -> void:
 	if Input.is_key_pressed(KEY_Z):
 		cam_yaw -= 1.6 * delta
 	if Input.is_key_pressed(KEY_X):
@@ -853,6 +859,10 @@ func _handle_interactive_controls(delta: float) -> void:
 	if Input.is_key_pressed(KEY_F):
 		cam_pitch_deg = clampf(cam_pitch_deg + 24.0 * delta, 24.0, 68.0)
 		cam_dist = clampf(cam_dist + 4.5 * delta, 10.0, 23.0)
+
+
+func _handle_interactive_controls(delta: float) -> void:
+	_handle_camera_orbit_keys(delta)
 
 	var move := Vector3.ZERO
 	if Input.is_key_pressed(KEY_W): move.z -= 1.0
@@ -1084,6 +1094,7 @@ func _step_turret_ai(t_rb: RigidBody3D, laser: MeshInstance3D, slot: int, delta:
 			var s_cs := slug.get_child(0) as CollisionShape3D
 			if s_cs != null and not s_cs.disabled:
 				var dir := to_core.normalized()
+				slug.visible = true
 				slug.freeze = false
 				slug.global_position = muzzle + dir * 0.50
 				slug.linear_velocity = dir * 10.5
@@ -1134,6 +1145,70 @@ func _cycle_live_ai_autopilot() -> void:
 
 func playtest_configure_autonomous(enabled: bool) -> void:
 	ai_autonomous_mode = enabled
+	if enabled and workshop != null:
+		workshop.is_headless = true
+		workshop.reset_for_testing()
+
+
+func _resize_box_x(node: StaticBody3D, width_x: float) -> void:
+	if node == null:
+		return
+	for ch in node.get_children():
+		if ch is CollisionShape3D and (ch as CollisionShape3D).shape is BoxShape3D:
+			var b := ((ch as CollisionShape3D).shape as BoxShape3D).duplicate() as BoxShape3D
+			b.size.x = width_x
+			(ch as CollisionShape3D).shape = b
+		elif ch is MeshInstance3D and (ch as MeshInstance3D).mesh is BoxMesh:
+			var m := ((ch as MeshInstance3D).mesh as BoxMesh).duplicate() as BoxMesh
+			m.size.x = width_x
+			(ch as MeshInstance3D).mesh = m
+
+
+func playtest_apply_tuning(tuning: Dictionary) -> void:
+	if tuning.has("doorway_aperture_shift_m"):
+		var shift := clampf(float(tuning["doorway_aperture_shift_m"]), 0.0, 1.2)
+		var half_ap := 1.70 + shift
+		var specs := [
+			["R1_NorthFrameW", "R1_NorthFrameE", "BlastDoor_R1_R2", 5.60],
+			["R2_NorthFrameW", "R2_NorthFrameE", "BlastDoor_R2_R3", 5.60],
+			["R3_NorthFrameW", "R3_NorthFrameE", "BlastDoor_R3_R4", 6.00]
+		]
+		for sp: Array in specs:
+			var wall_x := float(sp[3])
+			var frame_w := maxf(0.8, wall_x - half_ap)
+			var frame_cx := (wall_x + half_ap) * 0.5
+			var fw := get_node_or_null(String(sp[0])) as StaticBody3D
+			var fe := get_node_or_null(String(sp[1])) as StaticBody3D
+			var bd := get_node_or_null(String(sp[2])) as StaticBody3D
+			if fw != null:
+				fw.position.x = -frame_cx
+				_resize_box_x(fw, frame_w)
+			if fe != null:
+				fe.position.x = frame_cx
+				_resize_box_x(fe, frame_w)
+			if bd != null:
+				_resize_box_x(bd, half_ap * 2.0)
+	if tuning.has("ramp_funnel_width_m"):
+		var rw := clampf(float(tuning["ramp_funnel_width_m"]), 2.8, 5.4)
+		var r3 := get_node_or_null("R3_AscentRamp") as StaticBody3D
+		var r4 := get_node_or_null("R4_ExtractionRamp") as StaticBody3D
+		_resize_box_x(r3, maxf(4.2, rw))
+		_resize_box_x(r4, rw)
+	if tuning.has("camera_low_backwall"):
+		var low_bw := bool(tuning["camera_low_backwall"])
+		var target_h := 0.64 if low_bw else 1.60
+		var bw := get_node_or_null("R1_BackWall") as StaticBody3D
+		if bw != null:
+			bw.position.y = target_h * 0.5
+			for ch in bw.get_children():
+				if ch is CollisionShape3D and (ch as CollisionShape3D).shape is BoxShape3D:
+					var b2 := ((ch as CollisionShape3D).shape as BoxShape3D).duplicate() as BoxShape3D
+					b2.size.y = target_h
+					(ch as CollisionShape3D).shape = b2
+				elif ch is MeshInstance3D and (ch as MeshInstance3D).mesh is BoxMesh:
+					var m2 := ((ch as MeshInstance3D).mesh as BoxMesh).duplicate() as BoxMesh
+					m2.size.y = target_h
+					(ch as MeshInstance3D).mesh = m2
 
 
 func playtest_get_objectives() -> Array[Dictionary]:

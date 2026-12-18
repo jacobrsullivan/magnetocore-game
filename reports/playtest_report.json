@@ -1,81 +1,72 @@
 {
+	"candidate_id": "baseline",
 	"e2_latch_chatter": [
 		{
-			"max_break_impulse": 543.0,
-			"prefab_id": "ferro_armor",
-			"sample_coords": [
-				-2.9,
-				-0.1,
-				-33.5
-			],
-			"unintended_shears": 37
-		},
-		{
-			"max_break_impulse": 341.9,
-			"prefab_id": "dipole_lance",
-			"sample_coords": [
-				2.8,
-				0.4,
-				-33.2
-			],
-			"unintended_shears": 5
-		},
-		{
-			"max_break_impulse": 127.3,
-			"prefab_id": "reactor_seed",
-			"sample_coords": [
-				-2.0,
-				0.2,
-				-3.8
-			],
-			"unintended_shears": 3
-		},
-		{
-			"max_break_impulse": 90.9,
-			"prefab_id": "turret_slug",
-			"sample_coords": [
-				3.1,
-				0.4,
-				-33.7
-			],
-			"unintended_shears": 2
-		},
-		{
-			"max_break_impulse": 512.0,
-			"prefab_id": "volatile_canister",
-			"sample_coords": [
-				-1.7,
-				0.3,
-				-5.5
-			],
-			"unintended_shears": 2
-		},
-		{
-			"max_break_impulse": 36.2,
+			"max_break_impulse": 443.9,
 			"prefab_id": "rail_dart",
 			"sample_coords": [
-				3.7,
+				1.2,
 				-0.5,
-				-25.9
+				-6.4
+			],
+			"unintended_shears": 18
+		},
+		{
+			"max_break_impulse": 1355.4,
+			"prefab_id": "ferro_armor",
+			"sample_coords": [
+				-0.4,
+				0.5,
+				-4.2
+			],
+			"unintended_shears": 28
+		},
+		{
+			"max_break_impulse": 41.5,
+			"prefab_id": "reactor_seed",
+			"sample_coords": [
+				1.0,
+				0.2,
+				-3.7
+			],
+			"unintended_shears": 1
+		},
+		{
+			"max_break_impulse": 169.9,
+			"prefab_id": "dipole_lance",
+			"sample_coords": [
+				-1.7,
+				-1.4,
+				-31.6
 			],
 			"unintended_shears": 4
+		},
+		{
+			"max_break_impulse": 481.1,
+			"prefab_id": "volatile_canister",
+			"sample_coords": [
+				-5.4,
+				-2.7,
+				-28.1
+			],
+			"unintended_shears": 2
 		}
 	],
 	"engine_guardrails": {
-		"apply_usec_p95": 50.0,
+		"apply_usec_p95": 44.0,
 		"budget_limit_ms": 1.0,
-		"eval_usec_p50": 7.0,
+		"eval_usec_p50": 6.0,
 		"eval_usec_p95": 17.0,
 		"nan_or_oob_events": 0,
-		"peak_active_bodies": 22,
-		"peak_clamped_ratio": 0.833,
+		"peak_active_bodies": 29,
+		"peak_clamped_ratio": 1.0,
 		"pr5_pr8_pass": true,
-		"total_field_p95_ms": 0.067
+		"total_field_p95_ms": 0.061
 	},
 	"episodes": [
 		{
 			"ablate_verb": "none",
-			"breaks": 47,
+			"breaks": 33,
 			"completed_ids": [
 				"railgun_turret",
 				"aniso_girder",
@@ -85,134 +76,174 @@
 				"ac_vault_lock",
 				"extract_seed"
 			],
-			"elapsed_s": 11.1666666666668,
-			"emitter_culls": 1,
-			"heavy_drift_mean_deg": 46.9762050205807,
+			"elapsed_s": 10.4166666666668,
+			"emitter_culls": 0,
+			"heavy_drift_mean_deg": 33.5823015768405,
 			"incomplete_ids": [],
-			"latches": 53,
-			"light_drift_mean_deg": 33.2611459412795,
+			"latches": 37,
+			"light_drift_mean_deg": 49.79159016054,
 			"min_puzzle_flux_uT": 0.995230948319659,
 			"objectives_completed": 7,
 			"objectives_total": 7,
-			"peak_com_m": 0.802664995193481,
-			"peak_mass_kg": 39.2000000476837,
+			"peak_com_m": 0.628910183906555,
+			"peak_mass_kg": 37.0,
 			"penalties": {
-				"credits_earned": 2780,
-				"mine_detonations": 0,
-				"seed_peak_instability": 99.5333333333328,
+				"credits_earned": 2575,
+				"mine_detonations": 2,
+				"seed_peak_instability": 47.3333333333333,
 				"turret_shots_fired": 0
 			},
 			"persona": "skirmisher",
 			"scene": "VaultSlice",
-			"stall_ticks": 109,
-			"ticks": 670,
-			"unintended_chatter": 15
-		},
-		{
-			"ablate_verb": "none",
-			"breaks": 26,
-			"completed_ids": [
-				"railgun_turret",
-				"aniso_girder",
-				"centrifugal_whip",
-				"stealth_mine",
-				"eddy_cooling",
-				"ac_vault_lock",
-				"extract_seed"
-			],
-			"elapsed_s": 6.23333333333332,
-			"emitter_culls": 5,
-			"heavy_drift_mean_deg": 45.3858685717127,
-			"incomplete_ids": [],
-			"latches": 28,
-			"light_drift_mean_deg": 33.3658989266316,
-			"min_puzzle_flux_uT": 0.995230948319659,
-			"objectives_completed": 7,
-			"objectives_total": 7,
-			"peak_com_m": 0.537233471870422,
-			"peak_mass_kg": 40.2999999523163,
-			"penalties": {
-				"credits_earned": 2807,
-				"mine_detonations": 0,
-				"seed_peak_instability": 56.6499999999998,
-				"turret_shots_fired": 0
-			},
-			"persona": "hoarder",
-			"scene": "VaultSlice",
-			"stall_ticks": 3,
-			"ticks": 374,
-			"unintended_chatter": 6
-		},
-		{
-			"ablate_verb": "none",
-			"breaks": 37,
-			"completed_ids": [
-				"railgun_turret",
-				"aniso_girder",
-				"centrifugal_whip",
-				"stealth_mine",
-				"eddy_cooling",
-				"ac_vault_lock",
-				"extract_seed"
-			],
-			"elapsed_s": 7.03333333333331,
-			"emitter_culls": 2,
-			"heavy_drift_mean_deg": 50.9811987535323,
-			"incomplete_ids": [],
-			"latches": 42,
-			"light_drift_mean_deg": 29.651054546974,
-			"min_puzzle_flux_uT": 0.995230948319659,
-			"objectives_completed": 7,
-			"objectives_total": 7,
-			"peak_com_m": 0.55916428565979,
-			"peak_mass_kg": 39.7000000476837,
-			"penalties": {
-				"credits_earned": 2792,
-				"mine_detonations": 0,
-				"seed_peak_instability": 50.9166666666666,
-				"turret_shots_fired": 2
-			},
-			"persona": "novice",
-			"scene": "VaultSlice",
-			"stall_ticks": 3,
-			"ticks": 422,
+			"stall_ticks": 6,
+			"ticks": 625,
 			"unintended_chatter": 7
 		},
 		{
-			"ablate_verb": "no_stealth",
+			"ablate_verb": "none",
 			"breaks": 25,
 			"completed_ids": [
 				"railgun_turret",
 				"aniso_girder",
 				"centrifugal_whip",
 				"stealth_mine",
-				"eddy_cooling"
-			],
-			"elapsed_s": 9.00000000000003,
-			"emitter_culls": 0,
-			"heavy_drift_mean_deg": 56.7899038380434,
-			"incomplete_ids": [
+				"eddy_cooling",
 				"ac_vault_lock",
 				"extract_seed"
 			],
-			"latches": 28,
-			"light_drift_mean_deg": 20.287421395802,
+			"elapsed_s": 6.28333333333332,
+			"emitter_culls": 6,
+			"heavy_drift_mean_deg": 34.7758299912054,
+			"incomplete_ids": [],
+			"latches": 26,
+			"light_drift_mean_deg": 50.115961368903,
 			"min_puzzle_flux_uT": 0.995230948319659,
-			"objectives_completed": 5,
+			"objectives_completed": 7,
 			"objectives_total": 7,
-			"peak_com_m": 1.01885223388672,
-			"peak_mass_kg": 37.0,
+			"peak_com_m": 0.657338321208954,
+			"peak_mass_kg": 38.7999999523163,
 			"penalties": {
-				"credits_earned": 1350,
+				"credits_earned": 2769,
 				"mine_detonations": 0,
+				"seed_peak_instability": 34.0750000000002,
+				"turret_shots_fired": 0
+			},
+			"persona": "hoarder",
+			"scene": "VaultSlice",
+			"stall_ticks": 3,
+			"ticks": 377,
+			"unintended_chatter": 14
+		},
+		{
+			"ablate_verb": "none",
+			"breaks": 29,
+			"completed_ids": [
+				"railgun_turret",
+				"aniso_girder",
+				"centrifugal_whip",
+				"eddy_cooling"
+			],
+			"elapsed_s": 10.0000000000001,
+			"emitter_culls": 2,
+			"heavy_drift_mean_deg": 63.441509327389,
+			"incomplete_ids": [
+				"stealth_mine",
+				"ac_vault_lock",
+				"extract_seed"
+			],
+			"latches": 34,
+			"light_drift_mean_deg": 27.9945914287205,
+			"min_puzzle_flux_uT": 0.588630257425393,
+			"objectives_completed": 4,
+			"objectives_total": 7,
+			"peak_com_m": 0.415280312299728,
+			"peak_mass_kg": 38.5,
+			"penalties": {
+				"credits_earned": 1000,
+				"mine_detonations": 0,
+				"seed_peak_instability": 89.7083333333328,
+				"turret_shots_fired": 0
+			},
+			"persona": "novice",
+			"scene": "VaultSlice",
+			"stall_ticks": 2,
+			"ticks": 600,
+			"unintended_chatter": 3
+		},
+		{
+			"ablate_verb": "no_stealth",
+			"breaks": 23,
+			"completed_ids": [
+				"railgun_turret",
+				"aniso_girder",
+				"centrifugal_whip",
+				"eddy_cooling"
+			],
+			"elapsed_s": 9.00000000000003,
+			"emitter_culls": 1,
+			"heavy_drift_mean_deg": 57.6588809467993,
+			"incomplete_ids": [
+				"stealth_mine",
+				"ac_vault_lock",
+				"extract_seed"
+			],
+			"latches": 25,
+			"light_drift_mean_deg": 50.5455304795881,
+			"min_puzzle_flux_uT": 0.895574885362294,
+			"objectives_completed": 4,
+			"objectives_total": 7,
+			"peak_com_m": 0.583850204944611,
+			"peak_mass_kg": 38.5,
+			"penalties": {
+				"credits_earned": 1000,
+				"mine_detonations": 2,
 				"seed_peak_instability": 93.8083333333328,
 				"turret_shots_fired": 0
 			},
 			"persona": "skirmisher",
 			"scene": "VaultSlice",
-			"stall_ticks": 45,
+			"stall_ticks": 4,
 			"ticks": 540,
-			"unintended_chatter": 1
+			"unintended_chatter": 0
+		},
+		{
+			"ablate_verb": "none",
+			"breaks": 35,
+			"completed_ids": [
+				"r1_exit_airlock",
+				"r1_breach_gate",
+				"r1_enter_shaft",
+				"r2_eddy_shaft",
+				"r2_Mines",
+				"r2_enter_foundry",
+				"r3_twin_turrets",
+				"r3_aniso_bridge",
+				"r3_enter_vault",
+				"r4_ac_lock",
+				"r4_extract_seed"
+			],
+			"elapsed_s": 7.19999999999998,
+			"emitter_culls": 30,
+			"heavy_drift_mean_deg": 30.4988725399152,
+			"incomplete_ids": [],
+			"latches": 51,
+			"light_drift_mean_deg": 48.746945493689,
+			"min_puzzle_flux_uT": 0.957961901804083,
+			"objectives_completed": 11,
+			"objectives_total": 11,
+			"peak_com_m": 1.75944399833679,
+			"peak_mass_kg": 59.2999999523163,
+			"penalties": {
+				"credits_earned": 4782,
+				"mine_detonations": 0,
+				"seed_peak_instability": 0.0,
+				"turret_shots_fired": 1
+			},
+			"persona": "skirmisher",
+			"scene": "MultiRoomFacility",
+			"stall_ticks": 1,
+			"ticks": 432,
+			"unintended_chatter": 23
 		},
 		{
 			"ablate_verb": "none",
@@ -226,209 +257,119 @@
 				"r2_enter_foundry",
 				"r3_twin_turrets",
 				"r3_aniso_bridge",
-				"r3_enter_vault",
+				"r3_enter_vault"
+			],
+			"elapsed_s": 16.0000000000004,
+			"emitter_culls": 16,
+			"heavy_drift_mean_deg": 51.4644316969599,
+			"incomplete_ids": [
 				"r4_ac_lock",
 				"r4_extract_seed"
 			],
-			"elapsed_s": 5.94999999999998,
-			"emitter_culls": 9,
-			"heavy_drift_mean_deg": 37.3595427210091,
-			"incomplete_ids": [],
-			"latches": 32,
-			"light_drift_mean_deg": 44.0649825586141,
-			"min_puzzle_flux_uT": 1.39682651933981,
-			"objectives_completed": 11,
+			"latches": 39,
+			"light_drift_mean_deg": 17.9214125401791,
+			"min_puzzle_flux_uT": 0.0,
+			"objectives_completed": 9,
 			"objectives_total": 11,
-			"peak_com_m": 1.75902128219604,
-			"peak_mass_kg": 44.7000000476837,
+			"peak_com_m": 1.62675881385803,
+			"peak_mass_kg": 54.6000000238419,
 			"penalties": {
-				"credits_earned": 4067,
+				"credits_earned": 2400,
 				"mine_detonations": 0,
-				"seed_peak_instability": 0.0,
-				"turret_shots_fired": 2
-			},
-			"persona": "skirmisher",
-			"scene": "MultiRoomFacility",
-			"stall_ticks": 1,
-			"ticks": 357,
-			"unintended_chatter": 11
-		},
-		{
-			"ablate_verb": "none",
-			"breaks": 34,
-			"completed_ids": [
-				"r1_exit_airlock",
-				"r1_breach_gate",
-				"r1_enter_shaft",
-				"r2_eddy_shaft",
-				"r2_Mines",
-				"r2_enter_foundry",
-				"r3_twin_turrets",
-				"r3_aniso_bridge",
-				"r3_enter_vault",
-				"r4_ac_lock",
-				"r4_extract_seed"
-			],
-			"elapsed_s": 11.5333333333335,
-			"emitter_culls": 17,
-			"heavy_drift_mean_deg": 50.6269646387039,
-			"incomplete_ids": [],
-			"latches": 46,
-			"light_drift_mean_deg": 6.56271770945797,
-			"min_puzzle_flux_uT": 1.4447323337663,
-			"objectives_completed": 11,
-			"objectives_total": 11,
-			"peak_com_m": 1.62078607082367,
-			"peak_mass_kg": 47.5999999046326,
-			"penalties": {
-				"credits_earned": 3889,
-				"mine_detonations": 0,
-				"seed_peak_instability": 0.0,
-				"turret_shots_fired": 2
+				"seed_peak_instability": 68.883333333333,
+				"turret_shots_fired": 1
 			},
 			"persona": "hoarder",
 			"scene": "MultiRoomFacility",
-			"stall_ticks": 23,
-			"ticks": 692,
-			"unintended_chatter": 13
+			"stall_ticks": 2,
+			"ticks": 960,
+			"unintended_chatter": 6
 		}
 	],
 	"r2_steering_feel": {
-		"heavy_clump_mean_drift_deg": 46.9,
-		"heavy_clump_p95_drift_deg": 161.2,
-		"light_clump_mean_drift_deg": 29.4,
+		"heavy_clump_mean_drift_deg": 42.9,
+		"heavy_clump_p95_drift_deg": 162.1,
+		"light_clump_mean_drift_deg": 46.4,
 		"peak_com_offset_m": 1.759
 	},
 	"recommendations": [
 		{
 			"action": "Raise baseline `MagnetoField.com_trim_assist` from 0.65 to 0.75 (or scale lateral damping with `get_assembly_com_local().length()`).",
 			"detector": "R-2 Clump Steering & CoM Drift",
-			"evidence": "Heavy clumps (>=31 kg, peak CoM offset 1.76 m) showed 46.9 deg mean / 161.2 deg p95 heading drift vs 29.4 deg for light clumps.",
+			"evidence": "Heavy clumps (>=31 kg, peak CoM offset 1.76 m) showed 42.9 deg mean / 162.1 deg p95 heading drift vs 46.4 deg for light clumps.",
 			"id": "REC-R2-TRIM",
 			"severity": "MEDIUM"
 		},
 		{
-			"action": "Increase `break_force_scale` on `ferro_armor.tscn` by +0.15 to +0.25, or smooth ramp/wall collision transitions near [-2.9, -0.1, -33.5].",
+			"action": "Increase `break_force_scale` on `rail_dart.tscn` by +0.15 to +0.25, or smooth ramp/wall collision transitions near [1.2, -0.5, -6.4].",
 			"detector": "E-2 Premature Shear / Latch-Chatter",
-			"evidence": "Prefab `ferro_armor` sheared off unintentionally 37 time(s) within <0.85s of latching (peak J=543.0 N*s near [-2.9, -0.1, -33.5]).",
-			"id": "REC-E2-CHATTER-FERRO_ARMOR",
-			"severity": "HIGH"
-		},
-		{
-			"action": "Increase `break_force_scale` on `dipole_lance.tscn` by +0.15 to +0.25, or smooth ramp/wall collision transitions near [2.8, 0.4, -33.2].",
-			"detector": "E-2 Premature Shear / Latch-Chatter",
-			"evidence": "Prefab `dipole_lance` sheared off unintentionally 5 time(s) within <0.85s of latching (peak J=341.9 N*s near [2.8, 0.4, -33.2]).",
-			"id": "REC-E2-CHATTER-DIPOLE_LANCE",
-			"severity": "HIGH"
-		},
-		{
-			"action": "Increase `break_force_scale` on `reactor_seed.tscn` by +0.15 to +0.25, or smooth ramp/wall collision transitions near [-2.0, 0.2, -3.8].",
-			"detector": "E-2 Premature Shear / Latch-Chatter",
-			"evidence": "Prefab `reactor_seed` sheared off unintentionally 3 time(s) within <0.85s of latching (peak J=127.3 N*s near [-2.0, 0.2, -3.8]).",
-			"id": "REC-E2-CHATTER-REACTOR_SEED",
-			"severity": "HIGH"
-		},
-		{
-			"action": "Increase `break_force_scale` on `turret_slug.tscn` by +0.15 to +0.25, or smooth ramp/wall collision transitions near [3.1, 0.4, -33.7].",
-			"detector": "E-2 Premature Shear / Latch-Chatter",
-			"evidence": "Prefab `turret_slug` sheared off unintentionally 2 time(s) within <0.85s of latching (peak J=90.9 N*s near [3.1, 0.4, -33.7]).",
-			"id": "REC-E2-CHATTER-TURRET_SLUG",
-			"severity": "MEDIUM"
-		},
-		{
-			"action": "Increase `break_force_scale` on `volatile_canister.tscn` by +0.15 to +0.25, or smooth ramp/wall collision transitions near [-1.7, 0.3, -5.5].",
-			"detector": "E-2 Premature Shear / Latch-Chatter",
-			"evidence": "Prefab `volatile_canister` sheared off unintentionally 2 time(s) within <0.85s of latching (peak J=512.0 N*s near [-1.7, 0.3, -5.5]).",
-			"id": "REC-E2-CHATTER-VOLATILE_CANISTER",
-			"severity": "MEDIUM"
-		},
-		{
-			"action": "Increase `break_force_scale` on `rail_dart.tscn` by +0.15 to +0.25, or smooth ramp/wall collision transitions near [3.7, -0.5, -25.9].",
-			"detector": "E-2 Premature Shear / Latch-Chatter",
-			"evidence": "Prefab `rail_dart` sheared off unintentionally 4 time(s) within <0.85s of latching (peak J=36.2 N*s near [3.7, -0.5, -25.9]).",
+			"evidence": "Prefab `rail_dart` sheared off unintentionally 18 time(s) within <0.85s of latching (peak J=443.9 N*s near [1.2, -0.5, -6.4]).",
 			"id": "REC-E2-CHATTER-RAIL_DART",
 			"severity": "HIGH"
 		},
 		{
-			"action": "Add a 15-deg chamfered guide rail or lower ramp lip friction on `WestMagClimbRamp` at [-3.0, 0.0, 0.0].",
-			"detector": "3D Spatial Stall & Geometry Jam Heatmap",
-			"evidence": "Scene `VaultSlice` logged 0.75s of stalled drive input near `WestMagClimbRamp` at [-3.0, 0.0, 0.0] (avg clump mass 28.8 kg).",
-			"id": "REC-3D-STALL-WESTMAGCLIMBRAMP",
-			"severity": "MEDIUM"
-		},
-		{
-			"action": "Heavy clump jammed against `UpperExtractionDeck`: add visual width-clearance chevron markers or widen aperture by 0.4 m if clumps are intended to pass.",
-			"detector": "3D Spatial Stall & Geometry Jam Heatmap",
-			"evidence": "Scene `VaultSlice` logged 0.72s of stalled drive input near `UpperExtractionDeck` at [-1.5, 0.0, 4.5] (avg clump mass 36.8 kg).",
-			"id": "REC-3D-STALL-UPPEREXTRACTIONDECK",
-			"severity": "MEDIUM"
-		},
-		{
-			"action": "Heavy clump jammed against `UpperExtractionDeck`: add visual width-clearance chevron markers or widen aperture by 0.4 m if clumps are intended to pass.",
-			"detector": "3D Spatial Stall & Geometry Jam Heatmap",
-			"evidence": "Scene `VaultSlice` logged 0.72s of stalled drive input near `UpperExtractionDeck` at [-1.5, 1.5, 4.5] (avg clump mass 38.2 kg).",
-			"id": "REC-3D-STALL-UPPEREXTRACTIONDECK",
-			"severity": "MEDIUM"
-		},
-		{
-			"action": "Move `PairwiseLureMagnet` 0.25 m farther from `FerroProximityMine` or widen mine flux trigger radius (`1.05 m -> 1.35 m`) so active Core flux cannot bypass stealth.",
-			"detector": "R-4 Verb-Ablation & Puzzle Degeneracy",
-			"evidence": "Stealth-ablated agent (`no_stealth`) cleared the mine objective in `VaultSlice` with 0 detonations!",
-			"id": "REC-R4-STEALTH-BYPASS-VAULTSLICE",
+			"action": "Increase `break_force_scale` on `ferro_armor.tscn` by +0.15 to +0.25, or smooth ramp/wall collision transitions near [-0.4, 0.5, -4.2].",
+			"detector": "E-2 Premature Shear / Latch-Chatter",
+			"evidence": "Prefab `ferro_armor` sheared off unintentionally 28 time(s) within <0.85s of latching (peak J=1355.4 N*s near [-0.4, 0.5, -4.2]).",
+			"id": "REC-E2-CHATTER-FERRO_ARMOR",
 			"severity": "HIGH"
+		},
+		{
+			"action": "Increase `break_force_scale` on `reactor_seed.tscn` by +0.15 to +0.25, or smooth ramp/wall collision transitions near [1.0, 0.2, -3.7].",
+			"detector": "E-2 Premature Shear / Latch-Chatter",
+			"evidence": "Prefab `reactor_seed` sheared off unintentionally 1 time(s) within <0.85s of latching (peak J=41.5 N*s near [1.0, 0.2, -3.7]).",
+			"id": "REC-E2-CHATTER-REACTOR_SEED",
+			"severity": "MEDIUM"
+		},
+		{
+			"action": "Increase `break_force_scale` on `dipole_lance.tscn` by +0.15 to +0.25, or smooth ramp/wall collision transitions near [-1.7, -1.4, -31.6].",
+			"detector": "E-2 Premature Shear / Latch-Chatter",
+			"evidence": "Prefab `dipole_lance` sheared off unintentionally 4 time(s) within <0.85s of latching (peak J=169.9 N*s near [-1.7, -1.4, -31.6]).",
+			"id": "REC-E2-CHATTER-DIPOLE_LANCE",
+			"severity": "HIGH"
+		},
+		{
+			"action": "Increase `break_force_scale` on `volatile_canister.tscn` by +0.15 to +0.25, or smooth ramp/wall collision transitions near [-5.4, -2.7, -28.1].",
+			"detector": "E-2 Premature Shear / Latch-Chatter",
+			"evidence": "Prefab `volatile_canister` sheared off unintentionally 2 time(s) within <0.85s of latching (peak J=481.1 N*s near [-5.4, -2.7, -28.1]).",
+			"id": "REC-E2-CHATTER-VOLATILE_CANISTER",
+			"severity": "MEDIUM"
+		},
+		{
+			"action": "Minefield enforces Cold-Core Stealth (`Space`) as designed; consider pulsing a 3D HUD `[HOLD SPACE: STEALTH]` prompt after a player's 2nd detonation.",
+			"detector": "R-4 Verb-Ablation & Affordance Audit",
+			"evidence": "`skirmisher` (ablation=`no_stealth`) triggered 2 Proximity Mine detonation(s) in `VaultSlice`, confirming active-flux mines punish non-stealth approach.",
+			"id": "REC-R4-MINE-TELEGRAPH-VAULTSLICE",
+			"severity": "LOW"
 		},
 		{
 			"action": "C++ field solver has >10x headroom under chaotic multi-persona AI play; safe to add cosmetic particle/shader polish.",
 			"detector": "PR-5 / PR-8 Engine Envelope Guardrail",
-			"evidence": "MagnetoField p95 cost = 67.0 us (eval 17.0 us + apply 50.0 us, 6.7% of 1000 us mobile cap), peak active bodies = 22, NaN/OOB = 0.",
+			"evidence": "MagnetoField p95 cost = 61.0 us (eval 17.0 us + apply 44.0 us, 6.1% of 1000 us mobile cap), peak active bodies = 29, NaN/OOB = 0.",
 			"id": "REC-PR8-BUDGET",
 			"severity": "INFO"
 		}
 	],
-	"spatial_stall_hotspots": [
-		{
-			"avg_mass_kg": 28.8,
-			"coords": [
-				-3.0,
-				0.0,
-				0.0
-			],
-			"nearest_collider": "WestMagClimbRamp",
-			"scene": "VaultSlice",
-			"stall_seconds": 0.75
-		},
-		{
-			"avg_mass_kg": 36.8,
-			"coords": [
-				-1.5,
-				0.0,
-				4.5
-			],
-			"nearest_collider": "UpperExtractionDeck",
-			"scene": "VaultSlice",
-			"stall_seconds": 0.72
-		},
-		{
-			"avg_mass_kg": 38.2,
-			"coords": [
-				-1.5,
-				1.5,
-				4.5
-			],
-			"nearest_collider": "UpperExtractionDeck",
-			"scene": "VaultSlice",
-			"stall_seconds": 0.72
-		},
-		{
-			"avg_mass_kg": 36.4,
-			"coords": [
-				1.5,
-				0.0,
-				-1.5
-			],
-			"nearest_collider": "open_floor",
-			"scene": "MultiRoomFacility",
-			"stall_seconds": 0.35
-		}
-	]
+	"score_card": {
+		"completion_pts": 37.78,
+		"composite_score": 81.48,
+		"latch_stability_pts": 3.3,
+		"spatial_flow_pts": 9.18,
+		"stealth_bypass_detected": false,
+		"steering_feel_pts": 6.22,
+		"total_stall_seconds": 0.3,
+		"total_unintended_chatter": 53,
+		"verb_enforcement_pts": 15.0,
+		"visual_and_budget_pts": 10.0
+	},
+	"spatial_stall_hotspots": [],
+	"visual_readability": {
+		"gimbal_clump_occlusion_pct": 0.17,
+		"keyframes": [],
+		"keyframes_captured": 0,
+		"off_frame_pct": 0.0,
+		"samples": 588,
+		"visual_readability_pass": true,
+		"wall_occlusion_pct": 0.0
+	}
 }

@@ -1,0 +1,192 @@
+{
+	"caption": "3D Vertical Copper Eddy Drop-Shaft & Lower Conduit",
+	"contrast_std": 0.158,
+	"core_mass_kg": 21.5,
+	"core_screen_xy": [
+		680,
+		387
+	],
+	"emissive_highlight_ratio": 0.062,
+	"latched_count": 1,
+	"material_class_counts": {
+		"0": 0,
+		"1": 11,
+		"2": 5,
+		"3": 0,
+		"4": 0
+	},
+	"mean_luminance": 0.138,
+	"mode": 0,
+	"persona": "hoarder",
+	"png_path": "res://reports/keyframes/kf_03_vertical_3d_shaft.png",
+	"polarity": 1,
+	"resolution": [
+		1440,
+		900
+	],
+	"scene": "MultiRoomFacility",
+	"tag": "kf_03_vertical_3d_shaft",
+	"tick": 173,
+	"visible_objects": [
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "TurretSlug_0",
+			"prefab_id": "turret_slug",
+			"screen_xy": [
+				702,
+				413
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "R1_FerroArmor_4",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				614,
+				444
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "R2_ProximityMine_0",
+			"prefab_id": "proximity_mine",
+			"screen_xy": [
+				660,
+				389
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 2,
+			"name": "R2_PairwiseLure_0",
+			"prefab_id": "pairwise_lure",
+			"screen_xy": [
+				642,
+				389
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 2,
+			"name": "R1_RailDart_1",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				698,
+				527
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "R1_Volatile_0",
+			"prefab_id": "volatile_canister",
+			"screen_xy": [
+				615,
+				521
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "R1_FerroArmor_1",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				527,
+				443
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 2,
+			"name": "R1_RailDart_2",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				512,
+				442
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 2,
+			"name": "R1_RailDart_3",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				529,
+				483
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "R1_DipoleLance_0",
+			"prefab_id": "dipole_lance",
+			"screen_xy": [
+				593,
+				470
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "R1_FerroArmor_3",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				568,
+				468
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "R2_ProximityMine_1",
+			"prefab_id": "proximity_mine",
+			"screen_xy": [
+				791,
+				367
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 2,
+			"name": "R2_PairwiseLure_1",
+			"prefab_id": "pairwise_lure",
+			"screen_xy": [
+				820,
+				368
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "R2_FerroArmor_2",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				697,
+				316
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "R2_FerroArmor_1",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				663,
+				315
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "R2_FerroArmor_0",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				628,
+				314
+			]
+		}
+	]
+}

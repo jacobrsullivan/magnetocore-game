@@ -7,3 +7,6 @@ export_presets.cfg
 # OS metadata
 .DS_Store
 *.bak
+
+# Optimizer scratch candidate outputs
+reports/candidates/

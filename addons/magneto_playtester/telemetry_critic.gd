@@ -248,7 +248,7 @@ func finish_episode() -> Dictionary:
 	return finished
 
 
-func build_report_data() -> Dictionary:
+func build_report_data(visual_summary: Dictionary = {}, candidate_id: String = "baseline") -> Dictionary:
 	var light_mean := _mean(_light_drift_deg)
 	var heavy_mean := _mean(_heavy_drift_deg)
 	var heavy_p95 := _percentile(_heavy_drift_deg, 0.95)
@@ -290,8 +290,13 @@ func build_report_data() -> Dictionary:
 	var recommendations := _synthesize_recommendations(
 		light_mean, heavy_mean, heavy_p95, hotspots, chatter_list, eval_p95, apply_p95
 	)
+	var score_card := _compute_composite_score(
+		heavy_mean, hotspots, chatter_list, visual_summary, eval_p95 + apply_p95
+	)
 
 	return {
+		"candidate_id": candidate_id,
+		"score_card": score_card,
 		"engine_guardrails": {
 			"eval_usec_p50": snappedf(eval_p50, 0.1),
 			"eval_usec_p95": snappedf(eval_p95, 0.1),
@@ -309,10 +314,68 @@ func build_report_data() -> Dictionary:
 			"heavy_clump_p95_drift_deg": snappedf(heavy_p95, 0.1),
 			"peak_com_offset_m": snappedf(_peak_com_offset_m, 0.001)
 		},
+		"visual_readability": visual_summary,
 		"e2_latch_chatter": chatter_list,
 		"spatial_stall_hotspots": hotspots,
 		"episodes": episodes,
 		"recommendations": recommendations
+	}
+
+
+func _compute_composite_score(
+	heavy_mean: float,
+	hotspots: Array[Dictionary],
+	chatter_list: Array[Dictionary],
+	visual_summary: Dictionary,
+	total_field_p95_us: float
+) -> Dictionary:
+	# 1. Objective Completion (0..40 pts across non-ablated Skirmisher & Hoarder runs)
+	var obj_done := 0
+	var obj_tot := 0
+	var stealth_bypass_found := false
+	var total_stall_s := 0.0
+
+	for ep in episodes:
+		var abl := String(ep["ablate_verb"])
+		var p_id := String(ep["persona"])
+		var pens: Dictionary = ep["penalties"]
+		var dets := int(pens.get("mine_detonations", 0))
+		var done_ids: Array = ep["completed_ids"]
+		total_stall_s += float(int(ep["stall_ticks"])) / 60.0
+
+		if abl == "none" and p_id in ["skirmisher", "hoarder"]:
+			obj_done += int(ep["objectives_completed"])
+			obj_tot += int(ep["objectives_total"])
+		elif abl == "no_stealth" and dets == 0 and ("stealth_mine" in done_ids or "r2_Mines" in done_ids):
+			stealth_bypass_found = true
+
+	var comp_ratio := float(obj_done) / float(maxi(1, obj_tot))
+	var s_completion := 40.0 * comp_ratio
+	var s_verb := 0.0 if stealth_bypass_found else 15.0
+
+	var total_chatter := 0
+	for c in chatter_list:
+		total_chatter += int(c["unintended_shears"])
+	var s_chatter := 15.0 * exp(-float(total_chatter) / 35.0)
+	var s_steering := 10.0 * clampf(1.0 - maxf(0.0, heavy_mean - 24.0) / 50.0, 0.0, 1.0)
+	var s_flow := 10.0 * exp(-total_stall_s / 3.5)
+
+	var wall_occ := float(visual_summary.get("wall_occlusion_pct", 0.0))
+	var s_visual := 5.0 * clampf(1.0 - wall_occ / 15.0, 0.0, 1.0)
+	var s_budget := 5.0 if (_nan_or_oob_events == 0 and total_field_p95_us < 1000.0) else 0.0
+
+	var total := s_completion + s_verb + s_chatter + s_steering + s_flow + s_visual + s_budget
+	return {
+		"composite_score": snappedf(total, 0.01),
+		"completion_pts": snappedf(s_completion, 0.01),
+		"verb_enforcement_pts": snappedf(s_verb, 0.01),
+		"latch_stability_pts": snappedf(s_chatter, 0.01),
+		"steering_feel_pts": snappedf(s_steering, 0.01),
+		"spatial_flow_pts": snappedf(s_flow, 0.01),
+		"visual_and_budget_pts": snappedf(s_visual + s_budget, 0.01),
+		"total_unintended_chatter": total_chatter,
+		"total_stall_seconds": snappedf(total_stall_s, 0.01),
+		"stealth_bypass_detected": stealth_bypass_found
 	}
 
 
@@ -437,10 +500,15 @@ func _synthesize_recommendations(
 	return recs
 
 
-func write_reports(md_res_path: String = "res://reports/playtest_report.md", json_res_path: String = "res://reports/playtest_report.json") -> Dictionary:
-	var data := build_report_data()
-	var abs_md := ProjectSettings.globalize_path(md_res_path)
-	var abs_json := ProjectSettings.globalize_path(json_res_path)
+func write_reports(
+	md_res_path: String = "res://reports/playtest_report.md",
+	json_res_path: String = "res://reports/playtest_report.json",
+	visual_summary: Dictionary = {},
+	candidate_id: String = "baseline"
+) -> Dictionary:
+	var data := build_report_data(visual_summary, candidate_id)
+	var abs_md := md_res_path if (md_res_path.begins_with("/") and not md_res_path.begins_with("res://")) else ProjectSettings.globalize_path(md_res_path)
+	var abs_json := json_res_path if (json_res_path.begins_with("/") and not json_res_path.begins_with("res://")) else ProjectSettings.globalize_path(json_res_path)
 	DirAccess.make_dir_recursive_absolute(abs_md.get_base_dir())
 
 	var jf := FileAccess.open(abs_json, FileAccess.WRITE)
@@ -460,10 +528,23 @@ func write_reports(md_res_path: String = "res://reports/playtest_report.md", jso
 func _format_markdown(data: Dictionary) -> String:
 	var eg: Dictionary = data["engine_guardrails"]
 	var r2: Dictionary = data["r2_steering_feel"]
+	var sc: Dictionary = data.get("score_card", {})
+	var vis: Dictionary = data.get("visual_readability", {})
 	var lines := PackedStringArray([
 		"# MagnetoPlaytester — Automated AI Playtest & Game-Enhancement Report",
 		"",
-		"Generated by `addons/magneto_playtester/` executing **60 Hz Jolt physics motor skills** (zero teleportation) across synthetic player personas.",
+		"- **Candidate Profile:** `%s`   |   **Composite Playability Score:** **`%.2f / 100.0`**" % [
+			String(data.get("candidate_id", "baseline")), float(sc.get("composite_score", 0.0))
+		],
+		"- **Sub-Scores:** Completion `%.1f/40` | Verb Enforcement `%.1f/15` | Latch Stability `%.1f/15` | Steering `%.1f/10` | Flow `%.1f/10` | Visual+Budget `%.1f/10`" % [
+			float(sc.get("completion_pts", 0.0)), float(sc.get("verb_enforcement_pts", 0.0)),
+			float(sc.get("latch_stability_pts", 0.0)), float(sc.get("steering_feel_pts", 0.0)),
+			float(sc.get("spatial_flow_pts", 0.0)), float(sc.get("visual_and_budget_pts", 0.0))
+		],
+		"- **Camera & Visual Readability:** Wall Occlusion `%.2f%%` | Gimbal Clump Occlusion `%.2f%%` | Off-Frame `%.2f%%` | Keyframes `%d`" % [
+			float(vis.get("wall_occlusion_pct", 0.0)), float(vis.get("gimbal_clump_occlusion_pct", 0.0)),
+			float(vis.get("off_frame_pct", 0.0)), int(vis.get("keyframes_captured", 0))
+		],
 		"",
 		"## 1. Engine Envelope & Mobile Budget Guardrails (`PR-5` / `PR-8`)",
 		"",

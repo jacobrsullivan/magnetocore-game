@@ -22,16 +22,42 @@ game built on [`MagnetoForce`](../../addons/magnetoforce).
      - `playtest_get_objectives() -> Array[Dictionary]`
      - `playtest_get_penalties() -> Dictionary`
      - `playtest_apply_controls(ctrl: Dictionary, delta: float) -> void`
+     - *(Optional, Phase 2)* `playtest_apply_tuning(tuning: Dictionary) -> void`
 3. **7 Motor Skills & 3 Synthetic Personas (`persona_agent.gd`):**
    - **Layer 1 Skills (60 Hz Jolt force control, zero teleportation):** `RollTo`,
      `ScavengeMaterial`, `AimPolarityRailgun`, `SpinCentrifugalWhip`, `EddyBrakeDescent`,
      `ACResonanceSpin`, and `ColdCoreStealthPass`.
    - **Layer 2 Personas:** `"novice"` (no stealth/tilt, reactive polarity flips),
-     `"hoarder"` (`45-60+ kg` max-clump stress tester), and `"skirmisher"` (balanced
+     `"hoarder"` (`45-75+ kg` max-clump stress tester), and `"skirmisher"` (balanced
      speedrunner), plus verb-ablation overrides (`"no_stealth"`, `"no_polarity_flip"`,
      `"no_ac"`).
-4. **Automated Telemetry Critic (`telemetry_critic.gd`):**
-   - Evaluates 6 diagnostic detectors (`R-2` CoM steering drift, `E-2` latch-chatter,
+4. **Closed-Loop Parameter & Geometry Injector (`parameter_injector.gd`, Phase 2):**
+   - Loads JSON candidate sheets (`--candidate=<path>`) and dynamically applies
+     `field_overrides` (`com_trim_assist`, `strength`, `lut_path`, `params_path`),
+     `prefab_overrides` (`break_force_scale`, `body_mass`, `emitter_strength`, `anisotropy`),
+     and `adapter_tuning` (`playtest_apply_tuning`) at episode startup without C++ edits.
+5. **Visual Readability, 3D Camera-Occlusion & Keyframe Critic (`visual_critic.gd`, Phase 2):**
+   - Audits 10 Hz Jolt 3D camera-to-Core static wall occlusion, `DipoleAxisRing` clump
+     occlusion (`>= 3/4` gimbal beacons obscured), and viewport safe-frame bounds (`10%..90%`).
+   - When run with `--capture-keyframes` or `--keyframes-only` (without `--headless`),
+     captures high-entropy Metal 4.0 PNG keyframes and VLM JSON ground-truth sidecars
+     (`reports/keyframes/kf_01..04.{png,json}`).
+6. **Automated Telemetry Critic & `0..100` Composite Scorecard (`telemetry_critic.gd`):**
+   - Evaluates 7 diagnostic detectors (`R-2` CoM steering drift, `E-2` latch-chatter,
      3D spatial stall/doorway-jam hotspots with collider names, `R-4` verb-ablation bypass,
-     dead-flux/hazard balance, and `PR-5`/`PR-8` solver budget guardrails) and emits
+     dead-flux/hazard balance, `VisualCritic` readability, and `PR-5`/`PR-8` solver budget
+     guardrails) plus a `0..100` **Composite Playability & Feel Scorecard**, emitting
      `reports/playtest_report.md` and `reports/playtest_report.json`.
+
+## CLI & Closed-Loop Optimizer Usage
+
+```bash
+# Fast headless 6-episode playtest & diagnostic scorecard (~9s at 6x 60Hz exact physics)
+godot --headless --path . res://scenes/ai_playtest_suite.tscn
+
+# Rendered Metal 4.0 keyframe capture + VLM sidecar export
+godot --path . res://scenes/ai_playtest_suite.tscn -- --keyframes-only
+
+# Full multi-candidate closed-loop parameter & level-geometry sweep + keyframe capture
+python3 tools/playtest_optimizer.py
+```

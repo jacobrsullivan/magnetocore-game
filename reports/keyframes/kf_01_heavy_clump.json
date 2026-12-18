@@ -1,0 +1,192 @@
+{
+	"caption": "Heavy Multi-Material Clump (>=7 Latched)",
+	"contrast_std": 0.145,
+	"core_mass_kg": 37.0,
+	"core_screen_xy": [
+		719,
+		448
+	],
+	"emissive_highlight_ratio": 0.073,
+	"latched_count": 7,
+	"material_class_counts": {
+		"0": 1,
+		"1": 8,
+		"2": 5,
+		"3": 1,
+		"4": 1
+	},
+	"mean_luminance": 0.238,
+	"mode": 1,
+	"persona": "skirmisher",
+	"png_path": "res://reports/keyframes/kf_01_heavy_clump.png",
+	"polarity": -1,
+	"resolution": [
+		1440,
+		900
+	],
+	"scene": "VaultSlice",
+	"tag": "kf_01_heavy_clump",
+	"tick": 31,
+	"visible_objects": [
+		{
+			"is_latched": true,
+			"material_class": 1,
+			"name": "FerroArmor_3",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				764,
+				455
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 2,
+			"name": "RailDart_2",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				777,
+				481
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "AnisoSteelGirder",
+			"prefab_id": "aniso_girder",
+			"screen_xy": [
+				682,
+				421
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 2,
+			"name": "RailDart_1",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				793,
+				468
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 1,
+			"name": "FerroArmor_0",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				776,
+				500
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 1,
+			"name": "FerroArmor_2",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				626,
+				451
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 2,
+			"name": "RailDart_0",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				812,
+				451
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "SecurityTurret",
+			"prefab_id": "security_turret",
+			"screen_xy": [
+				808,
+				494
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 1,
+			"name": "FerroArmor_1",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				684,
+				560
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 2,
+			"name": "RailDart_3",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				733,
+				584
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 1,
+			"name": "ReactorSeed",
+			"prefab_id": "reactor_seed",
+			"screen_xy": [
+				595,
+				404
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 3,
+			"name": "CopperEddyBrake",
+			"prefab_id": "copper_eddy_coil",
+			"screen_xy": [
+				695,
+				610
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "FerroProximityMine",
+			"prefab_id": "proximity_mine",
+			"screen_xy": [
+				545,
+				416
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 4,
+			"name": "BismuthCushion_0",
+			"prefab_id": "bismuth_cushion",
+			"screen_xy": [
+				834,
+				614
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 2,
+			"name": "ACVaultRotor",
+			"prefab_id": "ac_vault_rotor",
+			"screen_xy": [
+				681,
+				636
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 0,
+			"name": "ConcreteBulkhead",
+			"prefab_id": "concrete_bulkhead",
+			"screen_xy": [
+				500,
+				499
+			]
+		}
+	]
+}

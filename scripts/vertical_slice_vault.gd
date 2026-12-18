@@ -127,7 +127,10 @@ func _ready() -> void:
 	)
 	uat.register_extra_prefabs(bismuth_cushions, dipole_lances, volatile_canisters)
 	if not is_headless and not ai_autonomous_mode:
-		uat.start_uat_mode(1)
+		if "--ai-live" in OS.get_cmdline_user_args():
+			_cycle_live_ai_autopilot()
+		else:
+			uat.start_uat_mode(1)
 	print("[SLICE] MagnetoCore: Breach & Salvage vertical slice ready (headless=%s, prefabs=%d)" % [
 		str(is_headless), prefabs.total_spawned
 	])
@@ -269,7 +272,7 @@ func _build_sector() -> void:
 	field.latching_enabled = true
 	field.attach_mode = MagnetoField.ATTACH_COMPOUND
 	field.pairwise_enabled = true
-	field.com_trim_assist = 0.65  # E-4: damp off-axis CoM drift for responsive steering
+	field.com_trim_assist = 0.74  # E-4: Phase 2 AI-tuned CoM drift damping for heavy clumps
 	field.debug_draw_enabled = not is_headless
 	field.body_latched.connect(_on_body_latched)
 	field.body_broken.connect(_on_body_broken)
@@ -356,10 +359,10 @@ func _build_3d_arena_topology() -> void:
 			Vector3.ZERO, Color(0.22, 0.26, 0.34), Color(0.10, 0.45, 0.65)
 		)
 
-	# 2. South 3D Sloped Ascent Ramp (-20 deg) & Elevated Upper Extraction Deck (y_top = +0.80 m)
+	# 2. South 3D Sloped Ascent Ramp (-20 deg, Phase 2 widened 3.35 m funnel) & Elevated Upper Extraction Deck (y_top = +0.80 m)
 	_spawn_static_prop(
 		"UpperVaultRamp",
-		Vector3(0.0, 0.40, 3.65), Vector3(2.40, 0.16, 1.45),
+		Vector3(0.0, 0.40, 3.65), Vector3(3.35, 0.16, 1.45),
 		Vector3(-20.0, 0.0, 0.0), Color(0.18, 0.24, 0.32), Color(0.12, 0.65, 0.55)
 	)
 	_spawn_static_prop(
@@ -414,6 +417,17 @@ func _build_3d_arena_topology() -> void:
 	_spawn_static_prop(
 		"EastPerimeterWall",
 		Vector3(4.8, 0.75, 0.0), Vector3(0.35, 1.50, 10.0),
+		Vector3.ZERO, Color(0.14, 0.17, 0.22), Color(0.08, 0.35, 0.52)
+	)
+	# Low-profile West & South safety curbs (0.55 m tall: zero camera occlusion, prevents OOB knockoffs)
+	_spawn_static_prop(
+		"WestSafetyCurb",
+		Vector3(-5.3, 0.28, 0.5), Vector3(0.35, 0.56, 11.2),
+		Vector3.ZERO, Color(0.14, 0.17, 0.22), Color(0.08, 0.35, 0.52)
+	)
+	_spawn_static_prop(
+		"SouthSafetyCurb",
+		Vector3(0.0, 0.28, 6.2), Vector3(11.0, 0.56, 0.35),
 		Vector3.ZERO, Color(0.14, 0.17, 0.22), Color(0.08, 0.35, 0.52)
 	)
 
@@ -521,7 +535,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				field.set_ac_freq(6.0)
 				_log_event("INPUT  Switched to AC Mode (6.0 Hz)")
 			KEY_T:
-				field.com_trim_assist = 0.0 if field.com_trim_assist > 0.0 else (workshop.get_trim_assist() if workshop != null else 0.65)
+				field.com_trim_assist = 0.0 if field.com_trim_assist > 0.0 else (workshop.get_trim_assist() if workshop != null else 0.74)
 				_log_event("INPUT  CoM Trim Assist -> %.2f" % field.com_trim_assist)
 			KEY_V:
 				field.debug_draw_enabled = not field.debug_draw_enabled
@@ -588,6 +602,7 @@ func _physics_process(delta: float) -> void:
 		pass
 	elif not is_headless:
 		if ai_autopilot_idx > 0 and live_ai_observer != null and live_ai_agent != null:
+			_handle_camera_orbit_keys(delta)
 			var obs: Dictionary = live_ai_observer.call("observe")
 			var ctrl: Dictionary = live_ai_agent.call("step", obs, delta)
 			playtest_apply_controls(ctrl, delta)
@@ -629,7 +644,7 @@ func _physics_process(delta: float) -> void:
 			workshop.deposit_credits(campaign.salvage_credits, true)
 			_log_event("BANKED +%d CR into Salvage Workshop ([U] to upgrade!)" % campaign.salvage_credits)
 
-	if not is_headless:
+	if not is_headless or ai_autonomous_mode:
 		# Smooth 3D orbital camera follow with dynamic pitch & zoom (Step B)
 		var pitch_rad := deg_to_rad(cam_pitch_deg)
 		var horiz := cos(pitch_rad) * cam_dist
@@ -638,7 +653,8 @@ func _physics_process(delta: float) -> void:
 		var target_cam := core.global_position + cam_offset
 		cam.global_position = cam.global_position.lerp(target_cam, 7.0 * delta)
 		cam.look_at(core.global_position, Vector3.UP)
-		_update_hud()
+		if not is_headless:
+			_update_hud()
 
 
 func _get_active_waypoint_target() -> Vector3:
@@ -655,8 +671,7 @@ func _get_active_waypoint_target() -> Vector3:
 	return Vector3.ZERO
 
 
-func _handle_interactive_controls(delta: float) -> void:
-	# 3D Camera Orbit & Pitch/Zoom controls (Step B)
+func _handle_camera_orbit_keys(delta: float) -> void:
 	if Input.is_key_pressed(KEY_Z):
 		cam_yaw -= 1.6 * delta
 	if Input.is_key_pressed(KEY_X):
@@ -667,6 +682,11 @@ func _handle_interactive_controls(delta: float) -> void:
 	if Input.is_key_pressed(KEY_F):
 		cam_pitch_deg = clampf(cam_pitch_deg + 24.0 * delta, 24.0, 68.0)
 		cam_dist = clampf(cam_dist + 4.5 * delta, 9.5, 21.0)
+
+
+func _handle_interactive_controls(delta: float) -> void:
+	# 3D Camera Orbit & Pitch/Zoom controls (Step B)
+	_handle_camera_orbit_keys(delta)
 
 	var move := Vector3.ZERO
 	if Input.is_key_pressed(KEY_W): move.z -= 1.0
@@ -728,7 +748,7 @@ func _evaluate_mission_objectives() -> void:
 
 	# 5. Stealth Pairwise Minefield: Ferro mine pulled toward free Lure magnet while Core is OFF
 	if stealth_mine != null and not obj_stealth_pairwise:
-		if (hazards != null and hazards.mine_disarmed) or (not field.field_enabled and stealth_mine.global_position.distance_to(mine_initial_pos) > 0.06):
+		if (hazards != null and hazards.mine_disarmed) or (hazards == null and not field.field_enabled and stealth_mine.global_position.distance_to(mine_initial_pos) > 0.06):
 			obj_stealth_pairwise = true
 			_log_event("OBJ 4  Proximity mine disarmed via Cold-Core Pairwise Lure!")
 
@@ -766,8 +786,36 @@ func _cycle_live_ai_autopilot() -> void:
 
 func playtest_configure_autonomous(enabled: bool) -> void:
 	ai_autonomous_mode = enabled
-	if enabled and uat != null and uat.uat_active:
-		uat.exit_to_full_mission()
+	if enabled:
+		if workshop != null:
+			workshop.is_headless = true
+			workshop.reset_for_testing()
+		if uat != null and uat.uat_active:
+			uat.exit_to_full_mission()
+
+
+func playtest_apply_tuning(tuning: Dictionary) -> void:
+	if hazards != null:
+		if tuning.has("mine_trigger_radius_m"):
+			hazards.set("mine_trigger_radius", float(tuning["mine_trigger_radius_m"]))
+		if tuning.has("mine_stealth_dwell_s"):
+			hazards.set("mine_stealth_dwell_req", float(tuning["mine_stealth_dwell_s"]))
+	if tuning.has("mine_lure_spacing_m") and stealth_lure != null and stealth_mine != null:
+		var spacing := clampf(float(tuning["mine_lure_spacing_m"]), 0.60, 1.30)
+		stealth_lure.global_position = mine_initial_pos + Vector3(-spacing, 0.0, 0.0)
+	if tuning.has("ramp_funnel_width_m"):
+		var w := clampf(float(tuning["ramp_funnel_width_m"]), 2.0, 3.8)
+		var ramp := get_node_or_null("UpperVaultRamp") as StaticBody3D
+		if ramp != null:
+			for ch in ramp.get_children():
+				if ch is CollisionShape3D and (ch as CollisionShape3D).shape is BoxShape3D:
+					var b := ((ch as CollisionShape3D).shape as BoxShape3D).duplicate() as BoxShape3D
+					b.size.x = w
+					(ch as CollisionShape3D).shape = b
+				elif ch is MeshInstance3D and (ch as MeshInstance3D).mesh is BoxMesh:
+					var m := ((ch as MeshInstance3D).mesh as BoxMesh).duplicate() as BoxMesh
+					m.size.x = w
+					(ch as MeshInstance3D).mesh = m
 
 
 func playtest_get_objectives() -> Array[Dictionary]:
@@ -1149,36 +1197,25 @@ func _update_hud() -> void:
 	else:
 		var lines := PackedStringArray([
 			"=== MAGNETOCORE: BREACH & SALVAGE | %s ===" % sector_banner,
-			"Mode / Nav : Campaign %d/3 (Run %d CR | Bank %d CR) | Elev: %.2f m | [U] Workshop | [F5] 4-Room Facility | [M] UAT" % [
-				cleared_val, credits_val, banked_val, core.global_position.y
+			"Campaign : Sector %d/3 (Run %d CR | Bank %d CR) | Elev: %.2f m | Solver: %.0f+%.0f us | [U] Workshop [F5] 4-Room [M] UAT" % [
+				cleared_val, credits_val, banked_val, core.global_position.y,
+				field.get_last_eval_usec(), field.get_last_apply_usec()
 			],
-			"Core Field : %s | Strength: %3.0f%% | Polarity: %+d | Mode: %s" % [
-				"ACTIVE" if field.field_enabled else "DARK (STEALTH)",
-				field.strength * 100.0, field.polarity, mode_names[m_idx]
+			"Field    : %s (%3.0f%%, %+d, %s) | Mass: %.1f kg (%d latched, Trim %.0f%%) | Emitters: %d/8 (%d culled) | Pairwise: %d" % [
+				"ACTIVE" if field.field_enabled else "STEALTH",
+				field.strength * 100.0, field.polarity, mode_names[m_idx],
+				field.get_assembly_mass(), field.get_latched_count(), field.com_trim_assist * 100.0,
+				field.get_emitters_active(), field.get_emitters_culled(), field.get_pairwise_active()
 			],
-			"Chassis    : %.1f kg (base 20 kg) | Latched: %d | CoM Offset: (%.2f, %.2f, %.2f) m | Trim Assist: %.0f%%" % [
-				field.get_assembly_mass(), field.get_latched_count(), com.x, com.y, com.z, field.com_trim_assist * 100.0
+			"Hazards  : Turret %s (shots=%d) | Mine %s | Reactor Seed %s | |B|(1.5m): %.1f uT" % [
+				turret_str, hazards.turret_shots_fired if hazards != null else 0, mine_str, seed_str, b_probe.length() * 1e6
 			],
-			"Emitters   : %d / 8 active (%d culled) | Pairwise Magnets: %d active | |B|(1.5m): %.2f uT" % [
-				field.get_emitters_active(), field.get_emitters_culled(),
-				field.get_pairwise_active(), b_probe.length() * 1e6
-			],
-			"Hazards/AI : Turret: %s (shots=%d) | Mine: %s | Reactor Seed: %s" % [
-				turret_str, hazards.turret_shots_fired if hazards != null else 0, mine_str, seed_str
-			],
-			"Solver/VFX : eval %.1f us | apply %.1f us | 3D silhouettes=%d | bursts=%d" % [
-				field.get_last_eval_usec(), field.get_last_apply_usec(),
-				vfx.distinct_3d_shapes_built if vfx != null else 0, vfx.bursts_spawned if vfx != null else 0
-			],
-			"",
-			"--- CAMPAIGN OBJECTIVES (Sectors 01 -> 03) ---",
-			"[%s] S1-A. Polarity Railgun: Catch turret slugs with Ferro Armor, Flip Polarity (Q) + Pulse (E)" % ("X" if obj_railgun_breach else " "),
-			"[%s] S1-B. Anisotropic Girder & Centrifugal Whip: Align steel beam & spin-throw (J/L + Space)" % ("X" if (obj_aniso_aligned and obj_centrifugal_smash) else " "),
-			"[%s] S2-A. Eddy Brake & AC Lock: Cool Seed near Copper Coils & spin Vault Rotor in AC Mode (3/Tab)" % ("X" if (obj_eddy_damped and obj_ac_unlocked) else " "),
-			"[%s] S2-B. Cold-Core Stealth: Cut Core (Space) so Pairwise Lure disarms Proximity Mine" % ("X" if obj_stealth_pairwise else " "),
-			"[%s] S3-A. 3D Vault Extraction: Climb Upper Ramp (y=+0.85m) or Lower Pad with Reactor Seed" % ("X" if obj_seed_extracted else " "),
-			"",
-			"Controls: [WASD] Move [Z/X] Orbit [C/F] Zoom [Arrows] Tilt [J/L] Spin [Q] Polarity [E] Pulse [Space] Stealth [H] Hide UI [M] UAT Mode [R] Reset"
+			"[%s] S1-A. Polarity Railgun: Catch slugs with Ferro Armor, Flip (Q) + Pulse (E)" % ("X" if obj_railgun_breach else " "),
+			"[%s] S1-B. Aniso Girder & Whip: Align steel beam & spin-throw (J/L + Space)" % ("X" if (obj_aniso_aligned and obj_centrifugal_smash) else " "),
+			"[%s] S2-A. Eddy Brake & AC Lock: Cool Seed at Copper Coils & spin Rotor in AC (3/Tab)" % ("X" if (obj_eddy_damped and obj_ac_unlocked) else " "),
+			"[%s] S2-B. Cold-Core Stealth: Cut Core (Space) so Pairwise Lure disarms Mine" % ("X" if obj_stealth_pairwise else " "),
+			"[%s] S3-A. 3D Vault Extraction: Climb Upper Ramp (y=+0.85m) or Pad with Seed" % ("X" if obj_seed_extracted else " "),
+			"Controls : [WASD] Roll [Z/X C/F] Cam [Arrows] Tilt [J/L] Spin [Q] Flip [E] Pulse [Space] Stealth [F6] AI [H] Hide [R] Reset"
 		])
 		hud_label.text = "\n".join(lines)
 

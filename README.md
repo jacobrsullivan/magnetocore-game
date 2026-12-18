@@ -52,6 +52,12 @@ This repository contains **zero C++ code**. It consumes the prebuilt
 - **`scripts/magneto_hazards.gd` & `scripts/magneto_campaign.gd`**: Turret AI, kinetic slug
   pool, Volatile Canister radial blast shockwaves, Proximity Mine stealth disarm loop,
   Reactor Seed eddy-cooling, and Post-Run Salvage Scoreboard (`S / A / B / C` Rank).
+- **`addons/magneto_playtester/` + `scenes/ai_playtest_suite.tscn` (AI Playtester Phase 1):**
+  - Game-agnostic companion addon for any game built on `MagnetoForce` (`playtest_observer.gd`,
+    `persona_agent.gd`, `telemetry_critic.gd`, and `playtest_runner.gd`).
+  - Drives games exclusively via 60 Hz `PR-2` physical forces/torques across 7 motor skills
+    and 3 synthetic player personas (`skirmisher`, `hoarder`, `novice`) + verb-ablation runs,
+    emitting actionable design & tuning reports to `reports/playtest_report.md` and `.json`.
 
 To update the engine addon from a local `magno-engine` build:
 
@@ -81,11 +87,12 @@ Play the **Connected 4-Room 3D Facility Heist** interactively (or press `F5` in-
 godot --path . scenes/multi_room_facility.tscn
 ```
 
-Run both automated headless verification suites:
+Run both automated headless verification suites and the **Multi-Persona AI Playtester & Telemetry Critic**:
 
 ```bash
 godot --headless --path . scenes/vertical_slice_vault.tscn
 godot --headless --path . scenes/multi_room_facility.tscn
+godot --headless --path . scenes/ai_playtest_suite.tscn
 ```
 
 ---
@@ -107,6 +114,7 @@ godot --headless --path . scenes/multi_room_facility.tscn
 | `T` | Toggle CoM Trim Assist (`com_trim_assist`: upgraded `0.65–0.96` vs `0.00`) |
 | `U` | Open / Close **Salvage Workshop & Core Upgrade Hangar** (`[1–4]` purchase upgrades) |
 | `F5` | Switch live between **Vault / 10-Step UAT Bay** and **4-Room Connected Facility Heist** |
+| `F6` | Cycle **Live AI Persona Autopilot** (`OFF -> SKIRMISHER -> HOARDER -> NOVICE -> OFF`) |
 | `V` | Toggle 3D `MagnetoField` vector & ring debug overlay |
 | `P` | Toggle Campaign / Facility Salvage Scoreboard & Rank Report |
 | `Enter` / `N` | Advance to the next Single-Object UAT Orientation Step (`1 -> 10`) |
@@ -217,3 +225,9 @@ Interactive runs in `vertical_slice_vault.tscn` start in **Single-Object UAT Mod
 | **Step 8 / 10** | `FerroProximityMine` + `PairwiseLureMagnet` | **Cold-Core Stealth (`Spacebar`):** cutting Core flux so pairwise magnet-to-magnet attraction disarms the proximity mine. |
 | **Step 9 / 10** | `UpperVaultRamp` + `OverheadHoistEmitter` + `ReactorSeed` | **3D Multi-Elevation Traversal:** climbing the `-20°` 3D ramp assisted by the overhead `TorusMesh` hoist emitter (`y = +2.35 m`) onto the `UpperExtractionDeck`. |
 | **Step 10 / 10** | `BismuthCushion` Crystal Only | **5th Material Class (`MATERIAL_DIAMAGNETIC`):** verifying outward cryo-repulsion down $-\nabla\|\mathbf{B}\|^2$ under **both** `+1` and `-1` polarities. |
+
+### 9. AI Playtester & Automated Telemetry Design Critic (`addons/magneto_playtester/`)
+
+9.1. **Universal Perception (`playtest_observer.gd`):** Auto-discovers `MagnetoField` and `Core`, extracts Core/clump telemetry, $K = 16$ egocentric magnetic body descriptors with `sample_field_at()` microtesla probes, and a 16-ray 3D Jolt obstacle/drop-shaft sensor fan.  
+9.2. **60 Hz Motor Skills & Personas (`persona_agent.gd`):** Executes `RollTo`, `ScavengeMaterial`, `AimPolarityRailgun`, `SpinCentrifugalWhip`, `EddyBrakeDescent`, `ACResonanceSpin`, and `ColdCoreStealthPass` through real Jolt forces (zero teleportation) across `skirmisher`, `hoarder`, and `novice` personas plus verb-ablation overrides (`no_stealth`, `no_polarity_flip`, `no_ac`).  
+9.3. **Automated Telemetry Critic (`telemetry_critic.gd`):** Evaluates `R-2` CoM steering drift, `E-2` unintended latch-chatter (`< 0.85 s`), 3D spatial stall/doorway-jam hotspots with collider attribution, `R-4` verb-ablation puzzle bypasses, and `PR-5`/`PR-8` solver budget guardrails, writing `reports/playtest_report.md` and `reports/playtest_report.json`.

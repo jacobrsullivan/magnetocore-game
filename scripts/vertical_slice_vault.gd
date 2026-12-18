@@ -30,6 +30,11 @@ var workshop: Node
 var prefabs: RefCounted
 
 var is_headless: bool = false
+var ai_autonomous_mode: bool = false
+var ai_autopilot_personas := ["", "skirmisher", "hoarder", "novice"]
+var ai_autopilot_idx: int = 0
+var live_ai_observer: RefCounted
+var live_ai_agent: RefCounted
 var step_count: int = 0
 
 # Player control & 3D Camera Orbit state (Step B)
@@ -84,6 +89,7 @@ var mine_initial_pos: Vector3 = Vector3.ZERO
 
 func _ready() -> void:
 	is_headless = DisplayServer.get_name() == "headless"
+	add_to_group("magneto_playtest_adapter")
 	_setup_environment()
 	audio = MagnetoAudio.new()
 	audio.name = "MagnetoAudio"
@@ -120,7 +126,7 @@ func _ready() -> void:
 		self, hazards, campaign, audio, vfx, hud_canvas
 	)
 	uat.register_extra_prefabs(bismuth_cushions, dipole_lances, volatile_canisters)
-	if not is_headless:
+	if not is_headless and not ai_autonomous_mode:
 		uat.start_uat_mode(1)
 	print("[SLICE] MagnetoCore: Breach & Salvage vertical slice ready (headless=%s, prefabs=%d)" % [
 		str(is_headless), prefabs.total_spawned
@@ -536,6 +542,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					campaign.jump_to_sector(3, core, field)
 			KEY_F5:
 				get_tree().change_scene_to_file("res://scenes/multi_room_facility.tscn")
+			KEY_F6:
+				_cycle_live_ai_autopilot()
 			KEY_ENTER, KEY_KP_ENTER, KEY_N:
 				if uat != null and uat.uat_active:
 					uat.next_step()
@@ -576,8 +584,15 @@ func _physics_process(delta: float) -> void:
 	field.global_basis = b
 	peak_core_elevation = maxf(peak_core_elevation, core.global_position.y)
 
-	if not is_headless:
-		_handle_interactive_controls(delta)
+	if ai_autonomous_mode:
+		pass
+	elif not is_headless:
+		if ai_autopilot_idx > 0 and live_ai_observer != null and live_ai_agent != null:
+			var obs: Dictionary = live_ai_observer.call("observe")
+			var ctrl: Dictionary = live_ai_agent.call("step", obs, delta)
+			playtest_apply_controls(ctrl, delta)
+		else:
+			_handle_interactive_controls(delta)
 	else:
 		_run_headless_director(delta)
 
@@ -717,10 +732,147 @@ func _evaluate_mission_objectives() -> void:
 			obj_stealth_pairwise = true
 			_log_event("OBJ 4  Proximity mine disarmed via Cold-Core Pairwise Lure!")
 
-	# 6. Reactor Seed Extraction: delivered to unlocked Extraction Pad
+	# 6. Copper Eddy-Current Braking / Seed Cooling (organic completion for human & AI play)
+	if not obj_eddy_damped:
+		var cop_moving: bool = (copper_ring != null and copper_ring.linear_velocity.length() > 0.22 and vfx != null and float(vfx.max_eddy_glow_recorded) > 0.05)
+		var seed_cooled: bool = (hazards != null and float(hazards.seed_cooled_total) > 10.0)
+		if cop_moving or seed_cooled:
+			obj_eddy_damped = true
+			_log_event("OBJ 3a Copper Eddy-Current damping & thermal cooling verified!")
+
+	# 7. Reactor Seed Extraction: delivered to unlocked Extraction Pad
 	if hazards != null and hazards.extraction_complete and not obj_seed_extracted:
 		obj_seed_extracted = true
 		_log_event("OBJ 5  Reactor Seed extracted on unlocked Vault Pad!")
+
+
+func _cycle_live_ai_autopilot() -> void:
+	ai_autopilot_idx = (ai_autopilot_idx + 1) % ai_autopilot_personas.size()
+	var p_name: String = ai_autopilot_personas[ai_autopilot_idx]
+	if p_name == "":
+		_log_event("AI     Live Autopilot OFF (Manual Control)")
+		return
+	if uat != null and uat.uat_active:
+		uat.exit_to_full_mission()
+	if live_ai_observer == null:
+		var obs_script: GDScript = load("res://addons/magneto_playtester/playtest_observer.gd") as GDScript
+		var ag_script: GDScript = load("res://addons/magneto_playtester/persona_agent.gd") as GDScript
+		live_ai_observer = obs_script.new()
+		live_ai_observer.call("bind_scene", self)
+		live_ai_agent = ag_script.new()
+	live_ai_agent.call("configure", p_name, 2026 + ai_autopilot_idx)
+	_log_event("AI     Live Autopilot -> %s" % p_name.to_upper())
+
+
+func playtest_configure_autonomous(enabled: bool) -> void:
+	ai_autonomous_mode = enabled
+	if enabled and uat != null and uat.uat_active:
+		uat.exit_to_full_mission()
+
+
+func playtest_get_objectives() -> Array[Dictionary]:
+	return [
+		{
+			"id": "railgun_turret",
+			"verb": "railgun",
+			"target_pos": turret_body.global_position if turret_body != null else Vector3(2.35, 0.45, 0.0),
+			"completed": obj_railgun_breach,
+			"priority": 1
+		},
+		{
+			"id": "aniso_girder",
+			"verb": "aniso",
+			"target_pos": anisotropic_girder.global_position if anisotropic_girder != null else Vector3(0.0, 0.35, -2.1),
+			"completed": obj_aniso_aligned,
+			"priority": 2
+		},
+		{
+			"id": "centrifugal_whip",
+			"verb": "whip",
+			"target_pos": concrete_wall.global_position if concrete_wall != null else Vector3(-2.6, 0.45, 0.0),
+			"completed": obj_centrifugal_smash,
+			"priority": 2
+		},
+		{
+			"id": "stealth_mine",
+			"verb": "stealth_mine",
+			"target_pos": stealth_mine.global_position if stealth_mine != null else mine_initial_pos,
+			"secondary_pos": stealth_lure.global_position if stealth_lure != null else Vector3(-1.95, 0.35, -1.85),
+			"completed": obj_stealth_pairwise,
+			"priority": 3
+		},
+		{
+			"id": "eddy_cooling",
+			"verb": "eddy",
+			"target_pos": copper_ring.global_position if copper_ring != null else Vector3(0.0, 0.35, 1.85),
+			"completed": obj_eddy_damped,
+			"priority": 3
+		},
+		{
+			"id": "ac_vault_lock",
+			"verb": "ac_lock",
+			"target_pos": ac_rotor.global_position if ac_rotor != null else Vector3(0.0, 0.45, 2.35),
+			"completed": obj_ac_unlocked,
+			"priority": 4
+		},
+		{
+			"id": "extract_seed",
+			"verb": "extract",
+			"target_pos": hazards.extraction_pos if hazards != null else Vector3(0.0, 0.05, 2.65),
+			"secondary_pos": reactor_seed.global_position if reactor_seed != null else Vector3(-1.3, 0.40, -1.2),
+			"completed": obj_seed_extracted,
+			"priority": 5
+		}
+	]
+
+
+func playtest_get_penalties() -> Dictionary:
+	return {
+		"mine_detonations": hazards.mine_detonations if hazards != null else 0,
+		"turret_shots_fired": hazards.turret_shots_fired if hazards != null else 0,
+		"seed_peak_instability": hazards.seed_peak_instability if hazards != null else 0.0,
+		"credits_earned": campaign.salvage_credits if campaign != null else 0
+	}
+
+
+func playtest_apply_controls(ctrl: Dictionary, delta: float) -> void:
+	var drive_xz: Vector2 = ctrl.get("drive_xz", Vector2.ZERO)
+	if drive_xz.length_squared() > 0.0001:
+		var move3 := Vector3(drive_xz.x, 0.0, drive_xz.y)
+		if move3.length() > 1.0:
+			move3 = move3.normalized()
+		var mass_scale := clampf(float(field.get_assembly_mass()) / 20.0, 1.0, 2.5)
+		core.apply_central_force(move3 * drive_speed * core.mass * mass_scale)
+
+	var spin_val := clampf(float(ctrl.get("spin_yaw", 0.0)), -1.0, 1.0)
+	if absf(spin_val) > 0.01:
+		core.apply_torque(Vector3(0.0, spin_val * spin_torque * core.mass, 0.0))
+
+	var tilt_target: Vector2 = ctrl.get("tilt_target", Vector2.ZERO)
+	var max_step := 2.2 * delta
+	tilt_pitch = move_toward(tilt_pitch, clampf(tilt_target.x, -1.2, 1.2), max_step)
+	tilt_roll = move_toward(tilt_roll, clampf(tilt_target.y, -1.2, 1.2), max_step)
+
+	field.field_enabled = bool(ctrl.get("field_enabled", true))
+	var want_pol := -1 if int(ctrl.get("polarity", 1)) < 0 else 1
+	if field.polarity != want_pol:
+		field.polarity = want_pol
+		if audio != null:
+			audio.play_polarity_flip(field.polarity)
+
+	var want_mode := int(ctrl.get("mode", 0))
+	if want_mode == 2:
+		field.set_mode(2)
+		field.set_ac_freq(float(ctrl.get("ac_freq", 6.0)))
+	elif field.get_mode() == 2 and want_mode == 0:
+		field.set_mode(0)
+
+	if bool(ctrl.get("trigger_pulse", false)):
+		field.trigger_pulse()
+		if audio != null:
+			audio.play_pulse()
+		if vfx != null:
+			vfx.spawn_spark_burst(core.global_position, Color(1.0, 0.85, 0.25), 20, 1.4)
 
 
 func _run_headless_director(_delta: float) -> void:
@@ -961,6 +1113,11 @@ func _update_hud() -> void:
 	var uat_step_val: int = uat.current_step if uat != null else 1
 	var uat_tot_val: int = uat.TOTAL_STEPS if uat != null else 10
 	var sector_banner: String = ("UAT STEP %d / %d" % [uat_step_val, uat_tot_val]) if uat_on else (campaign.get_sector_banner() if campaign != null else "SECTOR 01")
+	if ai_autopilot_idx > 0 and live_ai_agent != null:
+		sector_banner += " | AI: %s [%s]" % [
+			ai_autopilot_personas[ai_autopilot_idx].to_upper(),
+			String(live_ai_agent.get("active_skill"))
+		]
 	var credits_val: int = campaign.salvage_credits if campaign != null else 0
 	var banked_val: int = workshop.get_banked_credits() if workshop != null else 0
 	var cleared_val: int = campaign.sectors_cleared if campaign != null else 0

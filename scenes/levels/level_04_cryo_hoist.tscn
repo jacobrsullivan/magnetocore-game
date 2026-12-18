@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/level_04_cryo_hoist.gd" id="1_lvl4"]
+
+[node name="Level04CryoHoist" type="Node3D"]
+script = ExtResource("1_lvl4")

@@ -7,7 +7,7 @@ extends RefCounted
 ## Combines `MagnetoField` telemetry, egocentric K-nearest magnetic body descriptors,
 ## 16-ray 3D Jolt obstacle/drop-shaft sensing, and optional duck-typed adapter goals.
 
-const MAX_NEAREST_BODIES := 16
+const MAX_NEAREST_BODIES := 24
 const RAY_DIRECTIONS := 16
 const WALL_RAY_LEN := 2.4
 const DROP_PROBE_DIST := 1.45
@@ -151,8 +151,8 @@ func _observe_nearest_bodies(c_pos: Vector3) -> Array[Dictionary]:
 			continue
 		if rb.get_meta("room_parked", false):
 			continue
-		var cs := rb.get_child(0) as CollisionShape3D
-		var is_latched := (cs != null and cs.disabled)
+		var cs := rb.get_node_or_null("CollisionShape3D") as CollisionShape3D
+		var is_latched := rb.freeze or (cs == null) or cs.disabled
 		var b_pos := rb.global_position
 		var d := c_pos.distance_to(b_pos)
 		if d > 10.0 and not is_latched:

@@ -1,0 +1,162 @@
+{
+	"caption": "Level 04: Cryo Drop-Shaft & Hoist — Live Bot UAT (skirmisher)",
+	"contrast_std": 0.188,
+	"core_mass_kg": 20.0,
+	"core_screen_xy": [
+		682,
+		432
+	],
+	"emissive_highlight_ratio": 0.078,
+	"latched_count": 0,
+	"material_class_counts": {
+		"0": 0,
+		"1": 1,
+		"2": 0,
+		"3": 8,
+		"4": 4
+	},
+	"mean_luminance": 0.208,
+	"mode": 0,
+	"persona": "skirmisher",
+	"png_path": "res://reports/uat/keyframes/uat_L04.png",
+	"polarity": 1,
+	"resolution": [
+		1440,
+		900
+	],
+	"scene": "L04",
+	"tag": "uat_L04",
+	"tick": 160,
+	"visible_objects": [
+		{
+			"is_latched": false,
+			"material_class": 3,
+			"name": "L4_ShaftCoil_3",
+			"prefab_id": "copper_eddy_coil",
+			"screen_xy": [
+				666,
+				509
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 4,
+			"name": "L4_LandingBismuth_1",
+			"prefab_id": "bismuth_cushion",
+			"screen_xy": [
+				716,
+				533
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 4,
+			"name": "L4_LandingBismuth_0",
+			"prefab_id": "bismuth_cushion",
+			"screen_xy": [
+				647,
+				530
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 3,
+			"name": "L4_ShaftCoil_4",
+			"prefab_id": "copper_eddy_coil",
+			"screen_xy": [
+				751,
+				512
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 3,
+			"name": "L4_ShaftCoil_0",
+			"prefab_id": "copper_eddy_coil",
+			"screen_xy": [
+				660,
+				567
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 4,
+			"name": "L4_LandingBismuth_2",
+			"prefab_id": "bismuth_cushion",
+			"screen_xy": [
+				785,
+				535
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 3,
+			"name": "L4_ShaftCoil_1",
+			"prefab_id": "copper_eddy_coil",
+			"screen_xy": [
+				749,
+				570
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 3,
+			"name": "L4_ShaftCoil_5",
+			"prefab_id": "copper_eddy_coil",
+			"screen_xy": [
+				836,
+				514
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 4,
+			"name": "L4_LandingBismuth_3",
+			"prefab_id": "bismuth_cushion",
+			"screen_xy": [
+				855,
+				537
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 3,
+			"name": "L4_ShaftCoil_2",
+			"prefab_id": "copper_eddy_coil",
+			"screen_xy": [
+				839,
+				573
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L4_ReactorSeed",
+			"prefab_id": "reactor_seed",
+			"screen_xy": [
+				757,
+				296
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 3,
+			"name": "L4_HeatSinkCoil_0",
+			"prefab_id": "copper_eddy_coil",
+			"screen_xy": [
+				706,
+				200
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 3,
+			"name": "L4_HeatSinkCoil_1",
+			"prefab_id": "copper_eddy_coil",
+			"screen_xy": [
+				760,
+				201
+			]
+		}
+	]
+}

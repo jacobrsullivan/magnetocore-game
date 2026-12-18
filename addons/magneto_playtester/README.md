@@ -23,14 +23,16 @@ game built on [`MagnetoForce`](../../addons/magnetoforce).
      - `playtest_get_penalties() -> Dictionary`
      - `playtest_apply_controls(ctrl: Dictionary, delta: float) -> void`
      - *(Optional, Phase 2)* `playtest_apply_tuning(tuning: Dictionary) -> void`
-3. **7 Motor Skills & 3 Synthetic Personas (`persona_agent.gd`):**
+     - *(Optional, Level UAT)* `playtest_get_uat_manifest() -> Dictionary`
+3. **12 Motor Skills, 3 Synthetic Personas & 8 Capability Ablations (`persona_agent.gd`):**
    - **Layer 1 Skills (60 Hz Jolt force control, zero teleportation):** `RollTo`,
-     `ScavengeMaterial`, `AimPolarityRailgun`, `SpinCentrifugalWhip`, `EddyBrakeDescent`,
-     `ACResonanceSpin`, and `ColdCoreStealthPass`.
+     `ScavengeMaterial`, `LoadBallastPlate`, `ShedArmorDuct`, `AimPolarityRailgun`,
+     `SpinCentrifugalWhip`, `AnisoTorqueAlign`, `CagedAnisoTiltAlign`, `EddyBrakeDescent`,
+     `EddyCoolPayload`, `ACResonanceSpin`, `ColdCoreStealthPass`, and `MagHoistClimb`.
    - **Layer 2 Personas:** `"novice"` (no stealth/tilt, reactive polarity flips),
      `"hoarder"` (`45-75+ kg` max-clump stress tester), and `"skirmisher"` (balanced
-     speedrunner), plus verb-ablation overrides (`"no_stealth"`, `"no_polarity_flip"`,
-     `"no_ac"`).
+     speedrunner), plus 8 capability-ablation overrides (`"no_scavenge"`, `"no_polarity_flip"`,
+     `"no_pulse"`, `"no_tilt"`, `"no_whip_spin"`, `"no_stealth"`, `"no_ac"`, `"no_eddy_brake"`).
 4. **Closed-Loop Parameter & Geometry Injector (`parameter_injector.gd`, Phase 2):**
    - Loads JSON candidate sheets (`--candidate=<path>`) and dynamically applies
      `field_overrides` (`com_trim_assist`, `strength`, `lut_path`, `params_path`),
@@ -49,7 +51,14 @@ game built on [`MagnetoForce`](../../addons/magnetoforce).
      guardrails) plus a `0..100` **Composite Playability & Feel Scorecard**, emitting
      `reports/playtest_report.md` and `reports/playtest_report.json`.
 
-## CLI & Closed-Loop Optimizer Usage
+7. **Two-Sided Automated Level Bot UAT Certifier (`uat_certifier.gd`):**
+   - Auto-discovers progressive level scenes (`res://scenes/levels/*.tscn` or `--scenes=...`),
+     verifies `100%` positive solvability across personas, runs one negative capability-ablation
+     episode per `required_capabilities` entry to prove zero unintended physics bypasses,
+     captures rendered Metal 4.0 UAT keyframes (`reports/uat/keyframes/uat_L01..L05.{png,json}`),
+     and writes `reports/uat_certification_report.{md,json}`.
+
+## CLI, Optimizer & Two-Sided Bot UAT Usage
 
 ```bash
 # Fast headless 6-episode playtest & diagnostic scorecard (~9s at 6x 60Hz exact physics)
@@ -60,4 +69,7 @@ godot --path . res://scenes/ai_playtest_suite.tscn -- --keyframes-only
 
 # Full multi-candidate closed-loop parameter & level-geometry sweep + keyframe capture
 python3 tools/playtest_optimizer.py
+
+# Full Two-Sided 5-Level Capability UAT Matrix + rendered Metal 4.0 level keyframes
+python3 tools/run_bot_uat.py
 ```

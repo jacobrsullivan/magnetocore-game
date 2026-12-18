@@ -1,0 +1,112 @@
+{
+	"caption": "Level 03: Silent Conduit — Live Bot UAT (skirmisher)",
+	"contrast_std": 0.207,
+	"core_mass_kg": 20.0,
+	"core_screen_xy": [
+		720,
+		449
+	],
+	"emissive_highlight_ratio": 0.189,
+	"latched_count": 0,
+	"material_class_counts": {
+		"0": 0,
+		"1": 6,
+		"2": 2,
+		"3": 0,
+		"4": 0
+	},
+	"mean_luminance": 0.244,
+	"mode": 0,
+	"persona": "skirmisher",
+	"png_path": "res://reports/uat/keyframes/uat_L03.png",
+	"polarity": 1,
+	"resolution": [
+		1440,
+		900
+	],
+	"scene": "L03",
+	"tag": "uat_L03",
+	"tick": 160,
+	"visible_objects": [
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L3_SpawnClampArmor_3",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				709,
+				624
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L3_ProximityMine_0",
+			"prefab_id": "proximity_mine",
+			"screen_xy": [
+				423,
+				423
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 2,
+			"name": "L3_PairwiseLure_0",
+			"prefab_id": "pairwise_lure",
+			"screen_xy": [
+				400,
+				440
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L3_ProximityMine_1",
+			"prefab_id": "proximity_mine",
+			"screen_xy": [
+				835,
+				260
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 2,
+			"name": "L3_PairwiseLure_1",
+			"prefab_id": "pairwise_lure",
+			"screen_xy": [
+				855,
+				264
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L3_SpawnClampArmor_1",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				770,
+				920
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L3_SpawnClampArmor_0",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				669,
+				920
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L3_SpawnClampArmor_2",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				720,
+				975
+			]
+		}
+	]
+}

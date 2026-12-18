@@ -234,6 +234,8 @@ func apply_to_systems(field: MagnetoField, hazards: Node3D) -> Dictionary:
 		field.com_trim_assist = trim_val
 		if lut_on and field.lut_path == "":
 			field.lut_path = "res://addons/magnetoforce/hero_cylinder.lut"
+		elif not lut_on and field.lut_path != "":
+			field.lut_path = ""
 	if hazards != null:
 		hazards.set("cooling_rate_mult", get_cooling_mult())
 		hazards.set("heat_buildup_mult", get_heat_buildup_mult())

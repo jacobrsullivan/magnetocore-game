@@ -1,0 +1,162 @@
+{
+	"caption": "Level 01: Chasm Foundry — Live Bot UAT (skirmisher)",
+	"contrast_std": 0.181,
+	"core_mass_kg": 28.0,
+	"core_screen_xy": [
+		735,
+		429
+	],
+	"emissive_highlight_ratio": 0.085,
+	"latched_count": 4,
+	"material_class_counts": {
+		"0": 1,
+		"1": 6,
+		"2": 6,
+		"3": 0,
+		"4": 0
+	},
+	"mean_luminance": 0.21,
+	"mode": 0,
+	"persona": "skirmisher",
+	"png_path": "res://reports/uat/keyframes/uat_L01.png",
+	"polarity": 1,
+	"resolution": [
+		1440,
+		900
+	],
+	"scene": "L01",
+	"tag": "uat_L01",
+	"tick": 160,
+	"visible_objects": [
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L1_FerroArmor_1",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				685,
+				398
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 1,
+			"name": "L1_FerroArmor_3",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				807,
+				439
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L1_FerroArmor_2",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				648,
+				488
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 1,
+			"name": "L1_FerroArmor_4",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				838,
+				393
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L1_FerroArmor_0",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				662,
+				390
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L1_FerroArmor_5",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				832,
+				378
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 2,
+			"name": "L1_RailDart_5",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				751,
+				334
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 2,
+			"name": "L1_RailDart_3",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				634,
+				338
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 2,
+			"name": "L1_RailDart_4",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				641,
+				320
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 2,
+			"name": "L1_RailDart_2",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				617,
+				331
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 2,
+			"name": "L1_RailDart_1",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				580,
+				341
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 2,
+			"name": "L1_RailDart_0",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				548,
+				339
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 0,
+			"name": "L1_ChasmBreakerTarget",
+			"prefab_id": "concrete_bulkhead",
+			"screen_xy": [
+				650,
+				107
+			]
+		}
+	]
+}

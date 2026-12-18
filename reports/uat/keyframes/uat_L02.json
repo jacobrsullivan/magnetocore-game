@@ -1,0 +1,122 @@
+{
+	"caption": "Level 02: Torque & Demolition — Live Bot UAT (skirmisher)",
+	"contrast_std": 0.189,
+	"core_mass_kg": 20.0,
+	"core_screen_xy": [
+		726,
+		431
+	],
+	"emissive_highlight_ratio": 0.085,
+	"latched_count": 0,
+	"material_class_counts": {
+		"0": 0,
+		"1": 9,
+		"2": 0,
+		"3": 0,
+		"4": 0
+	},
+	"mean_luminance": 0.191,
+	"mode": 0,
+	"persona": "skirmisher",
+	"png_path": "res://reports/uat/keyframes/uat_L02.png",
+	"polarity": 1,
+	"resolution": [
+		1440,
+		900
+	],
+	"scene": "L02",
+	"tag": "uat_L02",
+	"tick": 45,
+	"visible_objects": [
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L2_CagedAnisoGirder",
+			"prefab_id": "aniso_girder",
+			"screen_xy": [
+				719,
+				331
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L2_FerroArmor_0",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				848,
+				237
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L2_FerroArmor_1",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				777,
+				214
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L2_FerroArmor_2",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				661,
+				209
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L2_FerroArmor_5",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				925,
+				225
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L2_FerroArmor_4",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				513,
+				226
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L2_FerroArmor_3",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				780,
+				188
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L2_FerroArmor_7",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				912,
+				172
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L2_FerroArmor_6",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				525,
+				173
+			]
+		}
+	]
+}

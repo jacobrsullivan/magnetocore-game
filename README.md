@@ -52,15 +52,26 @@ This repository contains **zero C++ code**. It consumes the prebuilt
 - **`scripts/magneto_hazards.gd` & `scripts/magneto_campaign.gd`**: Turret AI, kinetic slug
   pool, Volatile Canister radial blast shockwaves, Proximity Mine stealth disarm loop,
   Reactor Seed eddy-cooling, and Post-Run Salvage Scoreboard (`S / A / B / C` Rank).
-- **`addons/magneto_playtester/` + `scenes/ai_playtest_suite.tscn` + `tools/playtest_optimizer.py` (AI Playtester Phase 1 & Phase 2):**
+- **`scenes/levels/level_01..05.tscn` + `scripts/levels/level_01..05.gd` + `scripts/level_base.gd` + `scripts/level_select.gd`:**
+  - **5 Progressive Capability-Gated Campaign Levels (`Tier 1` -> `Tier 5`)** where each level
+    physically requires an escalating combination of `MC-CAP-001` capabilities (`L01` Chasm
+    Foundry, `L02` Torque & Demolition, `L03` Silent Conduit, `L04` Cryo Drop-Shaft & Hoist,
+    and `L05` Master Crucible 3-Room Gauntlet).
+  - **In-Game Campaign & Bot UAT Level Selector (`[G]` / `[F7]`):** Works across `L01`–`L05`,
+    `vertical_slice_vault.tscn`, and `multi_room_facility.tscn`, paired with `[F6]` Live Bot
+    UAT Autopilot and `[Enter / N]` next-level progression.
+- **`addons/magneto_playtester/` + `scenes/ai_playtest_suite.tscn` + `scenes/ai_uat_certification.tscn` + `tools/playtest_optimizer.py` + `tools/run_bot_uat.py`:**
   - Game-agnostic companion addon for any game built on `MagnetoForce` (`playtest_observer.gd`,
-    `persona_agent.gd`, `parameter_injector.gd`, `visual_critic.gd`, `telemetry_critic.gd`, and
-    `playtest_runner.gd`).
-  - Drives games exclusively via 60 Hz `PR-2` physical forces/torques across 7 motor skills
-    and 3 synthetic player personas (`skirmisher`, `hoarder`, `novice`) + verb-ablation runs,
-    sweeps candidate parameter & level-geometry profiles on a `0..100` Composite Playability
-    Scorecard (`tools/playtest_optimizer.py`), audits 10 Hz 3D camera-to-Core occlusion, and
-    captures rendered Metal 4.0 PNG keyframes + VLM JSON sidecars (`reports/keyframes/`).
+    `persona_agent.gd`, `parameter_injector.gd`, `visual_critic.gd`, `telemetry_critic.gd`,
+    `playtest_runner.gd`, and `uat_certifier.gd`).
+  - Drives games exclusively via 60 Hz `PR-2` physical forces/torques across synthetic player
+    personas (`skirmisher`, `hoarder`, `novice`) + 8 capability-ablation overrides
+    (`no_scavenge`, `no_polarity_flip`, `no_pulse`, `no_tilt`, `no_whip_spin`, `no_stealth`,
+    `no_ac`, `no_eddy_brake`), sweeps candidate parameter & level-geometry profiles on a
+    `0..100` Composite Playability Scorecard (`tools/playtest_optimizer.py`), and executes
+    **Two-Sided Automated Bot UAT Certification** (`tools/run_bot_uat.py`: positive solvability
+    + negative capability-ablation anti-bypass proofs + rendered Metal 4.0 PNG keyframes under
+    `reports/uat/keyframes/`).
 
 To update the engine addon from a local `magno-engine` build:
 
@@ -84,19 +95,27 @@ Play the **Vault Sandbox & 10-Step Single-Object UAT Suite** interactively:
 godot --path . scenes/vertical_slice_vault.tscn
 ```
 
-Play the **Connected 4-Room 3D Facility Heist** interactively (or press `F5` in-game to switch):
+Play the **Connected 4-Room 3D Facility Heist** interactively (or press `F5` / `G` in-game to switch):
 
 ```bash
 godot --path . scenes/multi_room_facility.tscn
 ```
 
-Run both automated headless verification suites, the **Multi-Persona AI Playtester**, and the **Closed-Loop Parameter & Visual Optimizer**:
+Play the **5 Progressive Capability-Gated Campaign Levels (`L01`–`L05`)** interactively (press `G` / `F7` anytime in-game to jump between levels, or `F6` to watch the Live Bot UAT solve any level):
+
+```bash
+godot --path . scenes/levels/level_01_chasm_foundry.tscn
+```
+
+Run all automated headless verification suites, the **Multi-Persona AI Playtester**, the **Closed-Loop Optimizer**, and the **Two-Sided 5-Level Bot UAT Certifier**:
 
 ```bash
 godot --headless --path . scenes/vertical_slice_vault.tscn
 godot --headless --path . scenes/multi_room_facility.tscn
+godot --headless --path . scenes/levels/level_01_chasm_foundry.tscn
 godot --headless --path . scenes/ai_playtest_suite.tscn
 python3 tools/playtest_optimizer.py
+python3 tools/run_bot_uat.py
 ```
 
 Launch interactive live AI autopilot directly from the CLI:
@@ -123,11 +142,12 @@ godot --path . scenes/vertical_slice_vault.tscn -- --ai-live
 | `[` / `]` | Adjust field strength (`0%` up to Workshop Solenoid cap `100%–155%`) |
 | `T` | Toggle CoM Trim Assist (`com_trim_assist`: upgraded `0.74–0.97` vs `0.00`) |
 | `U` | Open / Close **Salvage Workshop & Core Upgrade Hangar** (`[1–4]` purchase upgrades) |
+| `G` / `F7` | Open / Close **Campaign & Bot UAT Level Selector** (`[1–5]` Levels `L01`–`L05`, `[6]` Vault, `[7]` 4-Room Facility) |
 | `F5` | Switch live between **Vault / 10-Step UAT Bay** and **4-Room Connected Facility Heist** |
 | `F6` | Cycle **Live AI Persona Autopilot** (`OFF -> SKIRMISHER -> HOARDER -> NOVICE -> OFF`) |
 | `V` | Toggle 3D `MagnetoField` vector & ring debug overlay |
 | `P` | Toggle Campaign / Facility Salvage Scoreboard & Rank Report |
-| `Enter` / `N` | Advance to the next Single-Object UAT Orientation Step (`1 -> 10`) |
+| `Enter` / `N` | Advance to the next Single-Object UAT Step (`1 -> 10`) or next Progressive Campaign Level (`L01 -> L05`) |
 | `Backspace` / `B` | Return to the previous UAT Orientation Step |
 | `H` | Collapse / Expand (Hide / Show) the UAT Guide & Telemetry HUD |
 | `M` | Toggle between **Single-Object UAT Orientation Mode** and **Full Vault Campaign Mission** |
@@ -243,3 +263,17 @@ Interactive runs in `vertical_slice_vault.tscn` start in **Single-Object UAT Mod
 9.3. **Automated Telemetry Critic & `0..100` Scorecard (`telemetry_critic.gd`):** Evaluates `R-2` CoM steering drift, `E-2` unintended latch-chatter (`< 0.85 s`), 3D spatial stall/doorway-jam hotspots with collider attribution, `R-4` verb-ablation puzzle bypasses, and `PR-5`/`PR-8` solver budget guardrails, computing a `0..100` Composite Playability Score and writing `reports/playtest_report.md` and `reports/playtest_report.json`.  
 9.4. **Closed-Loop Parameter & Geometry Sweeper (`parameter_injector.gd` + `tools/playtest_optimizer.py`):** Injects candidate `MagnetoField`, `.tscn` prefab (`break_force_scale`), and level-geometry overrides (`mine_stealth_dwell_s`, `mine_trigger_radius_m`, `ramp_funnel_width_m`, `doorway_aperture_shift_m`, `camera_low_backwall`), benchmarks all candidates at exact `60 Hz` sub-step physics (`6×` speed), and emits `reports/phase2_optimization_report.md` and `.json`.  
 9.5. **3D Camera-Occlusion & Rendered Keyframe Visual Critic (`visual_critic.gd`):** Samples 10 Hz Jolt 3D camera-to-Core wall occlusion, `DipoleAxisRing` clump occlusion, and viewport safe-frame bounds (`10%..90%`), and captures rendered Metal 4.0 PNG keyframes + VLM JSON ground-truth sidecars (`reports/keyframes/kf_01..04.{png,json}`).
+
+### 10. Five Progressive Capability-Gated Campaign Levels & Two-Sided Bot UAT (`scenes/levels/` & `tools/run_bot_uat.py`)
+
+10.1. Each campaign level under `scenes/levels/` enforces **physical capability gates** verified by `uat_certifier.gd` across **27 automated physics episodes**:
+- **Positive Solvability UAT (`10 / 10` PASS):** Both `skirmisher` and `hoarder` personas solve `100%` of objectives on `L01`–`L05` with `0.00 s` stalls, `0` `NaN`/OOB poses, and `< 4%` camera wall occlusion (`Feel Score = 89.95 / 100.0`).
+- **Negative Capability-Ablation UAT (`17 / 17` PASS):** Disabling each required capability one-by-one proves that the corresponding physical gate stays strictly blocked (`completed == false`, zero unintended physics bypasses).
+
+| Level Scene (`.tscn`) | Tier | Physical Capability Gates Enforced | Negative Capability Ablations Verified (`BLOCKED`) |
+|---|---|---|---|
+| `levels/level_01_chasm_foundry.tscn` | `Tier 1` | `>= 29.5 kg` Compound Ballast Plate + `0.86 m` Chasm Window Polarity Railgun (`Q` + `E` `3×` Pulse onto `0.84 m` North Breaker Tower) | `no_scavenge`, `no_polarity_flip`, `no_pulse` |
+| `levels/level_02_torque_demolition.tscn` | `Tier 2` | Equatorial Induction-Caged `AnisoSteelGirder` (`Arrow Keys` 3D Dipole Tilt) + `0.78 m` Slotted Window Centrifugal Whip (`J/L` Spin + `Space` Cut) | `no_tilt`, `no_whip_spin`, `no_stealth` |
+| `levels/level_03_silent_conduit.tscn` | `Tier 3` | Flux-Interlocked `1.28 m` Bare-Core Vent Duct (`Space` Armor Shed) + Dual `ProximityMine` Cold-Core Pairwise Lure Disarm + Twin `6.0 Hz` AC Rotors (`3`/`Tab`) | `no_stealth`, `no_ac` |
+| `levels/level_04_cryo_hoist.tscn` | `Tier 4` | `-4.0 m` Fragile-Piezo (`< 5.6 m/s`) Copper Eddy Drop-Shaft + `BismuthCushion` Landing + `ReactorSeed` Copper Eddy Cooling (`<= 32%`) + `28°` Cryo-Glass Overhead Mag-Hoist (`Arrow Keys`) | `no_eddy_brake`, `no_tilt` |
+| `levels/level_05_master_crucible.tscn` | `Tier 5` | 3-Room `AND`-Locked Master Gauntlet chaining West Chasm Railgun + East Volatile Whip + `-3.6 m` Eddy Shaft + Stealth Mines + Repulsor `6.0 Hz` AC Lock + `28°` Dual Mag-Hoist (`emitter_max = 8`) | `no_polarity_flip`, `no_pulse`, `no_whip_spin`, `no_eddy_brake`, `no_stealth`, `no_ac`, `no_tilt` |

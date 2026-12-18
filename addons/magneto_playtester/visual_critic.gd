@@ -18,6 +18,7 @@ const GIMBAL_OFFSETS := [
 ]
 
 var capture_enabled: bool = false
+var auto_triggers_enabled: bool = true
 var is_headless: bool = true
 var output_dir_res: String = "res://reports/keyframes"
 
@@ -64,8 +65,32 @@ func audit_tick(
 		_sample_camera_readability(cam, core, vp)
 
 	# 2. Check high-entropy gameplay triggers for rendered PNG + VLM JSON keyframe capture
-	if capture_enabled and tick_idx >= 12:
+	if capture_enabled and auto_triggers_enabled and tick_idx >= 12:
 		_check_keyframe_triggers(vp, cam, core, obs, ctrl, scene_label, persona_id, tick_idx)
+
+
+func capture_custom_tag(
+	tag: String,
+	caption: String,
+	scene_root: Node3D,
+	core: RigidBody3D,
+	obs: Dictionary,
+	scene_label: String,
+	persona_id: String,
+	tick_idx: int
+) -> bool:
+	if not capture_enabled or _triggered_tags.has(tag) or scene_root == null or core == null:
+		return false
+	var vp := scene_root.get_viewport()
+	if vp == null:
+		return false
+	var cam := vp.get_camera_3d()
+	if cam == null:
+		cam = _find_camera(scene_root)
+	if cam == null:
+		return false
+	_capture_keyframe(tag, caption, vp, cam, core, obs, scene_label, persona_id, tick_idx)
+	return _triggered_tags.has(tag)
 
 
 func _find_camera(node: Node) -> Camera3D:

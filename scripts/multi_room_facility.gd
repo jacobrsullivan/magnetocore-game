@@ -16,6 +16,7 @@ const MagnetoVFX := preload("res://scripts/magneto_vfx.gd")
 const MagnetoHazards := preload("res://scripts/magneto_hazards.gd")
 const PrefabRegistry := preload("res://scripts/prefab_registry.gd")
 const MagnetoWorkshop := preload("res://scripts/magneto_workshop.gd")
+const MagnetoLevelSelect := preload("res://scripts/level_select.gd")
 
 const ROOM_NAMES := [
 	"ROOM 01/04: BARE-CORE AIRLOCK & PERIMETER ARMORY",
@@ -41,6 +42,7 @@ var audio: Node
 var vfx: Node3D
 var hazards: Node3D
 var workshop: Node
+var level_select: Node
 var prefabs: RefCounted
 
 var is_headless: bool = false
@@ -162,6 +164,9 @@ func _ready() -> void:
 	workshop = MagnetoWorkshop.new()
 	workshop.name = "MagnetoWorkshop"
 	add_child(workshop)
+	level_select = MagnetoLevelSelect.new()
+	level_select.name = "MagnetoLevelSelect"
+	add_child(level_select)
 
 	prefabs = PrefabRegistry.new()
 	prefabs.preload_all()
@@ -171,6 +176,7 @@ func _ready() -> void:
 	vfx.setup(is_headless, core)
 	_setup_hud()
 	workshop.setup(is_headless, hud_canvas)
+	level_select.setup(hud_canvas, "FACILITY")
 	_sync_workshop_upgrades()
 	_update_room_sleeping(true)
 	if not is_headless and not ai_autonomous_mode and "--ai-live" in OS.get_cmdline_user_args():
@@ -733,6 +739,12 @@ func _update_room_sleeping(force_update: bool = false) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := event as InputEventKey
+		if level_select != null and level_select.is_open:
+			if k.keycode == KEY_G or k.keycode == KEY_F7:
+				level_select.close()
+				return
+			if level_select.handle_key_input(k.keycode, get_tree()):
+				return
 		if workshop != null and workshop.is_open:
 			match k.keycode:
 				KEY_1:
@@ -780,6 +792,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_U:
 				if workshop != null:
 					workshop.toggle_open()
+			KEY_G, KEY_F7:
+				if level_select != null:
+					level_select.toggle_open()
 			KEY_P:
 				scoreboard_visible = not scoreboard_visible
 				scoreboard_panel.visible = scoreboard_visible

@@ -16,6 +16,10 @@ const PERSONA_PRESETS := {
 		"use_dipole_tilt": true,
 		"use_ac_mode": true,
 		"use_polarity_flip": true,
+		"use_pulse": true,
+		"use_whip_spin": true,
+		"use_eddy_brake": true,
+		"use_scavenge": true,
 		"drive_gain": 1.00,
 		"random_flip_prob": 0.0,
 		"aim_noise": 0.04
@@ -28,6 +32,10 @@ const PERSONA_PRESETS := {
 		"use_dipole_tilt": true,
 		"use_ac_mode": true,
 		"use_polarity_flip": true,
+		"use_pulse": true,
+		"use_whip_spin": true,
+		"use_eddy_brake": true,
+		"use_scavenge": true,
 		"drive_gain": 1.00,
 		"random_flip_prob": 0.0,
 		"aim_noise": 0.08
@@ -40,6 +48,10 @@ const PERSONA_PRESETS := {
 		"use_dipole_tilt": false,
 		"use_ac_mode": true,
 		"use_polarity_flip": true,
+		"use_pulse": true,
+		"use_whip_spin": true,
+		"use_eddy_brake": true,
+		"use_scavenge": true,
 		"drive_gain": 0.90,
 		"random_flip_prob": 0.014,
 		"aim_noise": 0.28
@@ -66,6 +78,7 @@ var _railgun_hold_ticks: int = 0
 var _whip_release_ticks: int = 0
 var _pulse_cooldown: int = 0
 var _verb_attempt_ticks: int = 0
+var _seed_dock_ticks: int = 0
 var _last_obj_id: String = ""
 
 
@@ -83,6 +96,15 @@ func configure(p_persona_id: String, seed_val: int = 1337, p_ablate_verb: String
 		config["use_ac_mode"] = false
 	elif ablate_verb == "no_tilt":
 		config["use_dipole_tilt"] = false
+	elif ablate_verb == "no_pulse":
+		config["use_pulse"] = false
+	elif ablate_verb == "no_whip_spin":
+		config["use_whip_spin"] = false
+	elif ablate_verb == "no_eddy_brake":
+		config["use_eddy_brake"] = false
+	elif ablate_verb == "no_scavenge":
+		config["use_scavenge"] = false
+		config["target_clump_count"] = 0
 
 	_tick = 0
 	_stall_ticks = 0
@@ -91,6 +113,7 @@ func configure(p_persona_id: String, seed_val: int = 1337, p_ablate_verb: String
 	_whip_release_ticks = 0
 	_pulse_cooldown = 0
 	_verb_attempt_ticks = 0
+	_seed_dock_ticks = 0
 	_last_obj_id = ""
 	intentional_release_timer = 0.0
 	intentional_flip_timer = 0.0
@@ -138,6 +161,7 @@ func step(obs: Dictionary, delta: float) -> Dictionary:
 	if obj_id != _last_obj_id:
 		_last_obj_id = obj_id
 		_verb_attempt_ticks = 0
+		_seed_dock_ticks = 0
 	else:
 		_verb_attempt_ticks += 1
 	active_objective_id = obj_id
@@ -147,11 +171,13 @@ func step(obs: Dictionary, delta: float) -> Dictionary:
 		_railgun_hold_ticks -= 1
 		active_skill = "AimPolarityRailgun(Fire)"
 		var t_pos: Vector3 = obj.get("target_pos", c_pos + Vector3.FORWARD)
+		var hold_pos: Vector3 = obj.get("secondary_pos", t_pos)
+		var hold_stop := 0.25 if obj.has("secondary_pos") else 2.2
 		ctrl["polarity"] = -1
 		ctrl["field_enabled"] = true
 		ctrl["mode"] = 0
 		ctrl["tilt_target"] = _compute_tilt_toward(c_pos, t_pos)
-		ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], t_pos, terrain, 2.2)
+		ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], hold_pos, terrain, hold_stop)
 		commanded_drive_xz = ctrl["drive_xz"]
 		return ctrl
 
@@ -166,11 +192,14 @@ func step(obs: Dictionary, delta: float) -> Dictionary:
 		return ctrl
 
 	# 3. Opportunistic Hoarder / Pre-Objective Scavenging
-	var want_clump := int(config["target_clump_count"])
+	var want_clump := int(config["target_clump_count"]) if bool(config.get("use_scavenge", true)) else 0
 	var verb := String(obj.get("verb", "navigate"))
-	var allow_scavenge := verb not in ["stealth_mine", "ac_lock", "extract", "eddy_shaft"]
+	var strict_rail := (verb == "railgun" and bool(obj.get("strict_chasm", false)))
+	var allow_scavenge := bool(config.get("use_scavenge", true)) and not strict_rail and (
+		verb not in ["stealth_mine", "ac_lock", "extract", "eddy_shaft", "eddy_cool", "shed_duct", "hoist_climb", "caged_aniso"]
+	)
 	if allow_scavenge and latched_count < want_clump and _verb_attempt_ticks < 160:
-		var free_mod := _find_latchable_module(nearest, -1, float(config["scavenge_radius"]))
+		var free_mod := _find_latchable_module(nearest, -1, float(config["scavenge_radius"]), false, c_pos.y)
 		if not free_mod.is_empty():
 			active_skill = "ScavengeMaterial(%s)" % String(free_mod.get("prefab_id", "module"))
 			ctrl["field_enabled"] = true
@@ -188,17 +217,27 @@ func step(obs: Dictionary, delta: float) -> Dictionary:
 
 	match verb:
 		"railgun":
-			_skill_polarity_railgun(ctrl, c_obs, nearest, terrain, target_pos)
+			_skill_polarity_railgun(ctrl, c_obs, nearest, terrain, target_pos, obj)
 		"whip":
-			_skill_centrifugal_whip(ctrl, c_obs, nearest, terrain, target_pos)
+			_skill_centrifugal_whip(ctrl, c_obs, nearest, terrain, target_pos, obj)
 		"aniso":
 			_skill_anisotropic_align(ctrl, c_obs, terrain, target_pos)
+		"caged_aniso":
+			_skill_caged_aniso_align(ctrl, c_obs, terrain, target_pos, secondary_pos)
 		"eddy", "eddy_shaft":
-			_skill_eddy_brake(ctrl, c_obs, terrain, target_pos)
+			_skill_eddy_brake(ctrl, c_obs, terrain, target_pos, verb == "eddy_shaft")
+		"eddy_cool":
+			_skill_eddy_cool_payload(ctrl, c_obs, nearest, terrain, target_pos, secondary_pos)
 		"ac_lock":
 			_skill_ac_resonance(ctrl, c_obs, terrain, target_pos)
 		"stealth_mine":
 			_skill_cold_core_stealth(ctrl, c_obs, terrain, target_pos, secondary_pos)
+		"ballast_plate":
+			_skill_ballast_plate(ctrl, c_obs, nearest, terrain, target_pos, obj)
+		"shed_duct":
+			_skill_shed_duct(ctrl, c_obs, terrain, target_pos, secondary_pos)
+		"hoist_climb":
+			_skill_hoist_climb(ctrl, c_obs, nearest, terrain, target_pos, secondary_pos)
 		"extract":
 			_skill_extract_payload(ctrl, c_obs, nearest, terrain, target_pos, secondary_pos)
 		_:
@@ -216,15 +255,19 @@ func _skill_polarity_railgun(
 	c_obs: Dictionary,
 	nearest: Array,
 	terrain: Dictionary,
-	target_pos: Vector3
+	target_pos: Vector3,
+	obj: Dictionary = {}
 ) -> void:
 	var c_pos: Vector3 = c_obs["pos"]
 	var dist := c_pos.distance_to(target_pos)
 	var latched_mags := _count_latched_by_material(nearest, 2)
+	var strict_chasm := bool(obj.get("strict_chasm", false))
+	var standoff := float(obj.get("standoff_dist", 1.95))
+	var fire_range := float(obj.get("fire_range", 3.25))
 
-	# Need at least 1 latched PermanentMagnet dart (or fallback to whip/ram after 210 ticks)
-	if latched_mags == 0 and _verb_attempt_ticks < 210:
-		var free_dart := _find_latchable_module(nearest, 2, 7.5)
+	# Need at least 1 latched PermanentMagnet dart (unless no_scavenge is ablated)
+	if latched_mags == 0 and bool(config.get("use_scavenge", true)) and (strict_chasm or _verb_attempt_ticks < 210):
+		var free_dart := _find_latchable_module(nearest, 2, 8.5, false, c_pos.y)
 		if not free_dart.is_empty():
 			active_skill = "ScavengeMaterial(rail_dart)"
 			ctrl["polarity"] = 1
@@ -232,18 +275,23 @@ func _skill_polarity_railgun(
 			ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], free_dart["pos"], terrain, 0.15)
 			return
 
-	if not bool(config["use_polarity_flip"]) or (latched_mags == 0 and _verb_attempt_ticks >= 210):
+	if not bool(config["use_polarity_flip"]) or (not strict_chasm and latched_mags == 0 and _verb_attempt_ticks >= 210):
 		# Ablated polarity flip or out of darts: fallback to Centrifugal Whip / Kinetic Ram
-		_skill_centrifugal_whip(ctrl, c_obs, nearest, terrain, target_pos)
+		_skill_centrifugal_whip(ctrl, c_obs, nearest, terrain, target_pos, obj)
 		return
 
 	active_skill = "AimPolarityRailgun"
 	ctrl["tilt_target"] = _compute_tilt_toward(c_pos, target_pos)
-	ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], target_pos, terrain, 1.95)
+	var aim_spot: Vector3 = obj.get("secondary_pos", target_pos)
+	if obj.has("secondary_pos"):
+		ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], aim_spot, terrain, 0.25)
+	else:
+		ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], target_pos, terrain, standoff)
 
-	if dist < 3.05 and _pulse_cooldown == 0:
+	var ready_to_fire := (c_pos.distance_to(aim_spot) < 1.35) if obj.has("secondary_pos") else (dist < fire_range)
+	if ready_to_fire and latched_mags > 0 and _pulse_cooldown == 0:
 		ctrl["polarity"] = -1
-		ctrl["trigger_pulse"] = true
+		ctrl["trigger_pulse"] = bool(config.get("use_pulse", true))
 		_pulse_cooldown = 36
 		_railgun_hold_ticks = 22
 		intentional_flip_timer = 0.75
@@ -254,16 +302,27 @@ func _skill_centrifugal_whip(
 	c_obs: Dictionary,
 	nearest: Array,
 	terrain: Dictionary,
-	target_pos: Vector3
+	target_pos: Vector3,
+	obj: Dictionary = {}
 ) -> void:
 	var c_pos: Vector3 = c_obs["pos"]
 	var latched_count := int(c_obs["latched_count"])
 	var yaw_spin := absf(float(c_obs["yaw_spin"]))
 	var dist := c_pos.distance_to(target_pos)
+	var allow_volatile := bool(obj.get("prefer_volatile", false))
+	var min_weights := int(obj.get("min_whip_modules", 2))
+	var has_latched_volatile := false
+	if allow_volatile:
+		for item_lv in nearest:
+			var elv: Dictionary = item_lv
+			if bool(elv.get("is_latched", false)) and bool(elv.get("is_volatile", false)):
+				has_latched_volatile = true
+				break
 
-	if latched_count < 2 and _verb_attempt_ticks < 180:
-		var weight := _find_latchable_module(nearest, 1, 8.0)
-		if not weight.is_empty():
+	var need_weight := (latched_count < min_weights) or (allow_volatile and not has_latched_volatile)
+	if (latched_count == 0 or (need_weight and _verb_attempt_ticks < 240)) and bool(config.get("use_scavenge", true)):
+		var weight := _find_latchable_module(nearest, 1, 8.5, allow_volatile, c_pos.y)
+		if not weight.is_empty() and (latched_count < min_weights or bool(weight.get("is_volatile", false))):
 			active_skill = "ScavengeMaterial(whip_weight)"
 			ctrl["field_enabled"] = true
 			ctrl["polarity"] = 1
@@ -273,19 +332,29 @@ func _skill_centrifugal_whip(
 	active_skill = "SpinCentrifugalWhip"
 	ctrl["field_enabled"] = true
 	ctrl["polarity"] = 1
-	ctrl["spin_yaw"] = 1.0
+	var spin_dir := -1.0 if c_pos.x > 1.8 else 1.0
+	ctrl["spin_yaw"] = spin_dir if bool(config.get("use_whip_spin", true)) else 0.0
 
+	var standoff := float(obj.get("standoff_dist", 1.75))
+	var release_range := float(obj.get("release_range", 2.65))
+	var req_spin := float(obj.get("required_spin", 4.0))
+	var stage_pos: Vector3 = obj.get("secondary_pos", target_pos)
+	if obj.has("secondary_pos") and c_pos.distance_to(stage_pos) > 1.35 and dist > release_range:
+		ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], stage_pos, terrain, 0.35)
+		return
 	var tangent := Vector2(-(target_pos.z - c_pos.z), target_pos.x - c_pos.x).normalized()
-	if yaw_spin < 4.5 and dist < 2.85:
+	if bool(config.get("use_whip_spin", true)) and yaw_spin < req_spin and dist < (release_range + 0.4):
 		# Orbit at safe standoff while building angular velocity omega (avoids head-on wall slam)
-		ctrl["drive_xz"] = tangent * 0.80
+		ctrl["drive_xz"] = tangent * 0.65 + _dir_xz(c_pos, stage_pos) * 0.35
 	else:
-		ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], target_pos, terrain, 1.75)
+		ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], target_pos, terrain, standoff)
 
-	if (dist < 2.65 and yaw_spin >= 4.0) or dist < 1.90:
-		ctrl["field_enabled"] = false
-		_whip_release_ticks = 18
-		intentional_release_timer = 0.65
+	if bool(config.get("use_stealth", true)):
+		var spin_ok := (yaw_spin >= req_spin) if bool(config.get("use_whip_spin", true)) else (dist < standoff + 0.35)
+		if (dist < release_range and spin_ok) or (not bool(config.get("use_whip_spin", true)) and dist < (standoff + 0.25)):
+			ctrl["field_enabled"] = false
+			_whip_release_ticks = 18
+			intentional_release_timer = 0.65
 
 
 func _skill_anisotropic_align(
@@ -302,19 +371,48 @@ func _skill_anisotropic_align(
 	ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], target_pos, terrain, 1.45)
 	if bool(config["use_dipole_tilt"]):
 		ctrl["tilt_target"] = Vector2(sin(float(_tick) * 0.12) * 0.95, cos(float(_tick) * 0.12) * 0.95)
-	if dist < 2.4 and _pulse_cooldown == 0:
+	if dist < 2.4 and _pulse_cooldown == 0 and bool(config.get("use_pulse", true)):
 		ctrl["trigger_pulse"] = true
 		_pulse_cooldown = 45
+
+
+func _skill_caged_aniso_align(
+	ctrl: Dictionary,
+	c_obs: Dictionary,
+	terrain: Dictionary,
+	girder_pos: Vector3,
+	standoff_pos: Vector3
+) -> void:
+	var c_pos: Vector3 = c_obs["pos"]
+	active_skill = "CagedAnisoTiltAlign"
+	ctrl["field_enabled"] = true
+	ctrl["polarity"] = 1
+	ctrl["mode"] = 0
+	ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], standoff_pos, terrain, 0.22)
+	if bool(config.get("use_dipole_tilt", true)):
+		# Project strong horizontal dipole flux across the equatorial cage gap toward North (-Z)
+		ctrl["tilt_target"] = Vector2(-1.10, 0.0)
+	if c_pos.distance_to(girder_pos) < 2.5 and _pulse_cooldown == 0 and bool(config.get("use_pulse", true)):
+		ctrl["trigger_pulse"] = true
+		_pulse_cooldown = 40
 
 
 func _skill_eddy_brake(
 	ctrl: Dictionary,
 	c_obs: Dictionary,
 	terrain: Dictionary,
-	target_pos: Vector3
+	target_pos: Vector3,
+	is_vertical_shaft: bool = false
 ) -> void:
 	var c_pos: Vector3 = c_obs["pos"]
 	active_skill = "EddyBrakeDescent"
+	var eddy_on := bool(config.get("use_eddy_brake", true))
+	if is_vertical_shaft and not eddy_on:
+		# Ablated eddy brake: plunges down vertical shaft with Core field dark (unbraked free-fall)!
+		ctrl["field_enabled"] = false
+		intentional_release_timer = 0.35
+		ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], target_pos, terrain, 0.2)
+		return
 	ctrl["field_enabled"] = true
 	ctrl["mode"] = 0
 	if bool(config["use_dipole_tilt"]):
@@ -322,6 +420,132 @@ func _skill_eddy_brake(
 	# Sweep across the copper coil / drop-shaft zone to induce Lorentz eddy drag
 	var sweep := Vector3(sin(float(_tick) * 0.08) * 0.95, 0.0, cos(float(_tick) * 0.06) * 0.45)
 	ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], target_pos + sweep, terrain, 0.15)
+
+
+func _skill_eddy_cool_payload(
+	ctrl: Dictionary,
+	c_obs: Dictionary,
+	nearest: Array,
+	terrain: Dictionary,
+	coil_bank_pos: Vector3,
+	seed_pos: Vector3
+) -> void:
+	var c_pos: Vector3 = c_obs["pos"]
+	var seed_latched := false
+	for entry in nearest:
+		var e: Dictionary = entry
+		if String(e.get("prefab_id", "")) == "reactor_seed" and bool(e.get("is_latched", false)):
+			seed_latched = true
+			break
+	if not seed_latched and c_pos.distance_to(seed_pos) > 0.85:
+		active_skill = "ScavengeMaterial(reactor_seed)"
+		ctrl["field_enabled"] = true
+		ctrl["polarity"] = 1
+		ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], seed_pos, terrain, 0.18)
+		return
+	if not bool(config.get("use_eddy_brake", true)):
+		# Ablated eddy cooling: skips CopperEddyCoil station and holds away from coils!
+		active_skill = "SkipEddyCooling(Ablated)"
+		ctrl["field_enabled"] = true
+		ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], seed_pos, terrain, 0.35)
+		return
+	active_skill = "EddyThermalCoolRun"
+	ctrl["field_enabled"] = true
+	ctrl["polarity"] = 1
+	if bool(config.get("use_dipole_tilt", true)):
+		ctrl["tilt_target"] = Vector2(0.75, 0.0)
+	var sweep := Vector3(sin(float(_tick) * 0.12) * 1.15, 0.0, cos(float(_tick) * 0.09) * 0.40)
+	ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], coil_bank_pos + sweep, terrain, 0.12)
+
+
+func _skill_ballast_plate(
+	ctrl: Dictionary,
+	c_obs: Dictionary,
+	nearest: Array,
+	terrain: Dictionary,
+	plate_pos: Vector3,
+	obj: Dictionary
+) -> void:
+	var c_pos: Vector3 = c_obs["pos"]
+	var cur_mass := float(c_obs["mass"])
+	var req_mass := float(obj.get("required_mass_kg", 29.0))
+	if cur_mass < req_mass and bool(config.get("use_scavenge", true)):
+		var free_ferro := _find_latchable_module(nearest, 1, 9.5)
+		if not free_ferro.is_empty():
+			active_skill = "ScavengeMaterial(ballast_ferro)"
+			ctrl["field_enabled"] = true
+			ctrl["polarity"] = 1
+			ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], free_ferro["pos"], terrain, 0.15)
+			return
+	active_skill = "LoadBallastPlate"
+	ctrl["field_enabled"] = true
+	ctrl["polarity"] = 1
+	ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], plate_pos, terrain, 0.20)
+
+
+func _skill_shed_duct(
+	ctrl: Dictionary,
+	c_obs: Dictionary,
+	terrain: Dictionary,
+	duct_exit_pos: Vector3,
+	duct_entry_pos: Vector3
+) -> void:
+	var c_pos: Vector3 = c_obs["pos"]
+	var latched_count := int(c_obs["latched_count"])
+	active_skill = "ShedArmorDuct"
+	if latched_count > 0 and bool(config.get("use_stealth", true)):
+		ctrl["field_enabled"] = false
+		intentional_release_timer = 0.45
+		ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], duct_entry_pos, terrain, 0.25)
+		return
+	if bool(config.get("use_stealth", true)) and c_pos.distance_to(duct_entry_pos) < 2.2:
+		ctrl["field_enabled"] = false
+		intentional_release_timer = 0.35
+	else:
+		ctrl["field_enabled"] = true
+	ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], duct_exit_pos, terrain, 0.25, true)
+
+
+func _skill_hoist_climb(
+	ctrl: Dictionary,
+	c_obs: Dictionary,
+	nearest: Array,
+	terrain: Dictionary,
+	pad_pos: Vector3,
+	seed_pos: Vector3
+) -> void:
+	var c_pos: Vector3 = c_obs["pos"]
+	if seed_pos != pad_pos:
+		var seed_latched := false
+		for entry in nearest:
+			var e: Dictionary = entry
+			if String(e.get("prefab_id", "")) == "reactor_seed" and bool(e.get("is_latched", false)):
+				seed_latched = true
+				break
+		if not seed_latched:
+			if c_pos.distance_to(seed_pos) < 1.45:
+				_seed_dock_ticks += 1
+			if _seed_dock_ticks >= 35 and int(c_obs["latched_count"]) > 0 and bool(config.get("use_stealth", true)):
+				_seed_dock_ticks = -75
+				active_skill = "ClearDockingSlot(reactor_seed)"
+				ctrl["field_enabled"] = false
+				_whip_release_ticks = 10
+				intentional_release_timer = 0.45
+				return
+			active_skill = "ScavengeMaterial(reactor_seed)"
+			ctrl["field_enabled"] = true
+			ctrl["polarity"] = 1
+			if bool(config.get("use_dipole_tilt", true)):
+				ctrl["tilt_target"] = Vector2(-1.05, 0.0)
+			ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], seed_pos, terrain, 0.05, true)
+			return
+	active_skill = "MagHoistClimb"
+	ctrl["field_enabled"] = true
+	ctrl["polarity"] = 1
+	ctrl["mode"] = 0
+	if bool(config.get("use_dipole_tilt", true)):
+		ctrl["tilt_target"] = Vector2(-1.05, 0.0)
+	ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], pad_pos, terrain, 0.22, true)
 
 
 func _skill_ac_resonance(
@@ -423,17 +647,33 @@ func _select_active_objective(objectives: Array, c_pos: Vector3) -> Dictionary:
 	return best
 
 
-func _find_latchable_module(nearest: Array, req_material: int, max_dist: float) -> Dictionary:
+func _find_latchable_module(
+	nearest: Array,
+	req_material: int,
+	max_dist: float,
+	allow_volatile: bool = false,
+	ref_y: float = -999.0
+) -> Dictionary:
+	if allow_volatile:
+		for item_v in nearest:
+			var ev: Dictionary = item_v
+			if bool(ev.get("is_latched", false)) or not bool(ev.get("can_latch", false)):
+				continue
+			if ref_y > -900.0 and float((ev["pos"] as Vector3).y) < ref_y - 0.95:
+				continue
+			if float(ev.get("dist", 99.0)) <= max_dist and bool(ev.get("is_volatile", false)):
+				return ev
 	for item in nearest:
 		var e: Dictionary = item
 		if bool(e.get("is_latched", false)) or not bool(e.get("can_latch", false)):
+			continue
+		if ref_y > -900.0 and float((e["pos"] as Vector3).y) < ref_y - 0.95:
 			continue
 		if float(e.get("dist", 99.0)) > max_dist:
 			continue
 		if req_material >= 0 and int(e.get("material_class", -1)) != req_material:
 			continue
-		# Only Novice/Hoarder blindly grab fragile volatile canisters when scavenging armor
-		if bool(e.get("is_volatile", false)) and persona_id == "skirmisher" and req_material == 1:
+		if not allow_volatile and bool(e.get("is_volatile", false)) and persona_id == "skirmisher" and req_material == 1:
 			continue
 		return e
 	return {}

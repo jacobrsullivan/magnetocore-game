@@ -14,6 +14,7 @@ const MagnetoCampaign := preload("res://scripts/magneto_campaign.gd")
 const MagnetoUAT := preload("res://scripts/uat_orientation.gd")
 const PrefabRegistry := preload("res://scripts/prefab_registry.gd")
 const MagnetoWorkshop := preload("res://scripts/magneto_workshop.gd")
+const MagnetoLevelSelect := preload("res://scripts/level_select.gd")
 
 var core: RigidBody3D
 var field: MagnetoField
@@ -27,6 +28,7 @@ var hazards: Node3D
 var campaign: Node3D
 var uat: Node3D
 var workshop: Node
+var level_select: Node
 var prefabs: RefCounted
 
 var is_headless: bool = false
@@ -112,6 +114,9 @@ func _ready() -> void:
 	workshop = MagnetoWorkshop.new()
 	workshop.name = "MagnetoWorkshop"
 	add_child(workshop)
+	level_select = MagnetoLevelSelect.new()
+	level_select.name = "MagnetoLevelSelect"
+	add_child(level_select)
 	prefabs = PrefabRegistry.new()
 	prefabs.preload_all()
 	_build_sector()
@@ -121,6 +126,7 @@ func _ready() -> void:
 	_setup_hud()
 	campaign.setup(hud_canvas)
 	workshop.setup(is_headless, hud_canvas)
+	level_select.setup(hud_canvas, "UAT")
 	_sync_workshop_upgrades()
 	uat.setup(
 		core, field, armor_plates, rail_darts, turret_body,
@@ -499,6 +505,12 @@ func _setup_hud() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := event as InputEventKey
+		if level_select != null and level_select.is_open:
+			if k.keycode == KEY_G or k.keycode == KEY_F7:
+				level_select.close()
+				return
+			if level_select.handle_key_input(k.keycode, get_tree()):
+				return
 		if workshop != null and workshop.is_open:
 			match k.keycode:
 				KEY_1:
@@ -553,6 +565,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_U:
 				if workshop != null:
 					workshop.toggle_open()
+			KEY_G, KEY_F7:
+				if level_select != null:
+					level_select.toggle_open()
 			KEY_F1:
 				if campaign != null:
 					campaign.jump_to_sector(1, core, field)

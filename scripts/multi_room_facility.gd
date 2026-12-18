@@ -87,6 +87,9 @@ var blast_doors: Array[StaticBody3D] = []
 var door_open: Array[bool] = [false, false, false]
 var door_base_y: Array[float] = [0.85, -2.15, -0.65]
 var waypoint_beacon: MeshInstance3D
+var lateral_traction_k: float = 5.4
+var relatch_cooldown_s: float = 0.80
+var _relatch_timers: Dictionary = {}
 
 # Room 1 references
 var r1_armor: Array[RigidBody3D] = []
@@ -357,11 +360,13 @@ func _build_four_room_facility() -> void:
 	var airlock_gap := (duct_e.position.x - 0.40) - (duct_w.position.x + 0.40)
 	airlock_verified_narrow = (airlock_gap > 1.05 and airlock_gap < 1.45)
 
-	# Room 1 Divider Bulkhead Frames & Sliding Blast Door 1 (z = -6.0 m, 4.50 m heavy-clump aperture)
-	_spawn_static_box("R1_NorthFrameW", Vector3(-3.925, 0.9, -6.0), Vector3(3.35, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
-	_spawn_static_box("R1_NorthFrameE", Vector3(3.925, 0.9, -6.0), Vector3(3.35, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
+	# Room 1 Divider Bulkhead Frames, Glancing Funnel Cheeks & Sliding Blast Door 1 (z = -6.0 m, 5.50 m aperture)
+	_spawn_static_box("R1_NorthFrameW", Vector3(-4.175, 0.9, -6.0), Vector3(2.85, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
+	_spawn_static_box("R1_NorthFrameE", Vector3(4.175, 0.9, -6.0), Vector3(2.85, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
+	_spawn_static_box("R1_FunnelW", Vector3(-4.25, 0.7, -5.05), Vector3(0.35, 1.4, 3.1), Vector3(0.0, -45.0, 0.0), Color(0.18, 0.24, 0.32), Color(0.10, 0.45, 0.65))
+	_spawn_static_box("R1_FunnelE", Vector3(4.25, 0.7, -5.05), Vector3(0.35, 1.4, 3.1), Vector3(0.0, 45.0, 0.0), Color(0.18, 0.24, 0.32), Color(0.10, 0.45, 0.65))
 	blast_doors.append(_spawn_static_box(
-		"BlastDoor_R1_R2", Vector3(0.0, door_base_y[0], -6.0), Vector3(4.5, 1.7, 0.32),
+		"BlastDoor_R1_R2", Vector3(0.0, door_base_y[0], -6.0), Vector3(5.5, 1.7, 0.32),
 		Vector3.ZERO, Color(0.90, 0.36, 0.12), Color(0.95, 0.30, 0.08)
 	))
 
@@ -384,7 +389,9 @@ func _build_four_room_facility() -> void:
 	# =========================================================================
 	# Lower floor sits at y = -3.0 m (top surface at y = -3.0, center at y = -3.4)
 	_spawn_static_box("R2_LowerFloor", Vector3(0.0, -3.4, -13.0), Vector3(11.5, 0.8, 14.2), Vector3.ZERO, Color(0.10, 0.13, 0.18))
-	_spawn_static_box("R2_ShaftBackWall", Vector3(0.0, -1.5, -6.0), Vector3(11.5, 3.0, 0.4), Vector3.ZERO, Color(0.14, 0.18, 0.24))
+	_spawn_static_box("R2_ShaftBackWall", Vector3(0.0, -1.65, -6.0), Vector3(11.5, 2.7, 0.4), Vector3.ZERO, Color(0.14, 0.18, 0.24))
+	# 26-deg chamfered launch lip prevents bottom-clump shear against 90-deg cliff corner (REC-E2-CHATTER)
+	_spawn_static_box("R2_ShaftEntryBevel", Vector3(0.0, -0.364, -6.50), Vector3(5.5, 0.20, 1.25), Vector3(-26.0, 0.0, 0.0), Color(0.18, 0.24, 0.32), Color(0.12, 0.52, 0.72))
 	_spawn_static_box("R2_WestWall", Vector3(-5.6, -1.0, -13.0), Vector3(0.4, 4.2, 14.2), Vector3.ZERO, Color(0.14, 0.17, 0.23))
 	_spawn_static_box("R2_EastWall", Vector3(5.6, -1.0, -13.0), Vector3(0.4, 4.2, 14.2), Vector3.ZERO, Color(0.14, 0.17, 0.23))
 	# Return climb ramp on far East side so player can always climb back from y=-3.0 to y=0.0
@@ -420,11 +427,13 @@ func _build_four_room_facility() -> void:
 	r2_conveyor_repulsor.add_child(conv_mb)
 	add_child(r2_conveyor_repulsor)
 
-	# Room 2 Divider & Sliding Blast Door 2 (z = -20.0 m, floor y = -3.0 m, 4.50 m aperture)
-	_spawn_static_box("R2_NorthFrameW", Vector3(-3.925, -2.1, -20.0), Vector3(3.35, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
-	_spawn_static_box("R2_NorthFrameE", Vector3(3.925, -2.1, -20.0), Vector3(3.35, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
+	# Room 2 Divider, Glancing Funnel Cheeks & Sliding Blast Door 2 (z = -20.0 m, floor y = -3.0 m, 5.50 m aperture)
+	_spawn_static_box("R2_NorthFrameW", Vector3(-4.175, -2.1, -20.0), Vector3(2.85, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
+	_spawn_static_box("R2_NorthFrameE", Vector3(4.175, -2.1, -20.0), Vector3(2.85, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
+	_spawn_static_box("R2_FunnelW", Vector3(-4.25, -2.3, -19.05), Vector3(0.35, 1.4, 3.1), Vector3(0.0, -45.0, 0.0), Color(0.18, 0.24, 0.32), Color(0.10, 0.45, 0.65))
+	_spawn_static_box("R2_FunnelE", Vector3(4.25, -2.3, -19.05), Vector3(0.35, 1.4, 3.1), Vector3(0.0, 45.0, 0.0), Color(0.18, 0.24, 0.32), Color(0.10, 0.45, 0.65))
 	blast_doors.append(_spawn_static_box(
-		"BlastDoor_R2_R3", Vector3(0.0, door_base_y[1], -20.0), Vector3(4.5, 1.7, 0.32),
+		"BlastDoor_R2_R3", Vector3(0.0, door_base_y[1], -20.0), Vector3(5.5, 1.7, 0.32),
 		Vector3.ZERO, Color(0.85, 0.22, 0.58), Color(0.92, 0.16, 0.62)
 	))
 
@@ -465,16 +474,19 @@ func _build_four_room_facility() -> void:
 	# ROOM 03 (idx=2): Twin-Turret Foundry & Chasm Bridge (y = -3.0 -> -1.5 m, z = -20.0 .. -34.0)
 	# =========================================================================
 	_spawn_static_box("R3_LowerFloor", Vector3(0.0, -3.4, -27.0), Vector3(12.2, 0.8, 14.2), Vector3.ZERO, Color(0.13, 0.14, 0.18))
-	_spawn_static_box("R3_AscentRamp", Vector3(0.0, -2.25, -30.5), Vector3(4.2, 0.22, 4.6), Vector3(19.5, 0.0, 0.0), Color(0.19, 0.25, 0.34), Color(0.12, 0.58, 0.78))
+	# Full-width (11.6 m) wall-to-wall inclined ascent deck eliminates exposed side cliffs behind R3 girders
+	_spawn_static_box("R3_AscentRamp", Vector3(0.0, -2.388, -29.85), Vector3(11.6, 0.22, 4.70), Vector3(19.5, 0.0, 0.0), Color(0.19, 0.25, 0.34), Color(0.12, 0.58, 0.78))
 	_spawn_static_box("R3_UpperPlatform", Vector3(0.0, -1.9, -33.1), Vector3(12.2, 0.8, 2.2), Vector3.ZERO, Color(0.15, 0.19, 0.25))
 	_spawn_static_box("R3_WestWall", Vector3(-6.0, -1.2, -27.0), Vector3(0.4, 4.0, 14.2), Vector3.ZERO, Color(0.15, 0.18, 0.24))
 	_spawn_static_box("R3_EastWall", Vector3(6.0, -1.2, -27.0), Vector3(0.4, 4.0, 14.2), Vector3.ZERO, Color(0.15, 0.18, 0.24))
 
-	# Room 3 Divider & Sliding Blast Door 3 (z = -34.0 m, floor y = -1.5 m, 4.50 m aperture)
-	_spawn_static_box("R3_NorthFrameW", Vector3(-4.125, -0.6, -34.0), Vector3(3.75, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
-	_spawn_static_box("R3_NorthFrameE", Vector3(4.125, -0.6, -34.0), Vector3(3.75, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
+	# Room 3 Divider, Glancing Funnel Cheeks & Sliding Blast Door 3 (z = -34.0 m, floor y = -1.5 m, 5.50 m aperture)
+	_spawn_static_box("R3_NorthFrameW", Vector3(-4.375, -0.6, -34.0), Vector3(3.25, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
+	_spawn_static_box("R3_NorthFrameE", Vector3(4.375, -0.6, -34.0), Vector3(3.25, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
+	_spawn_static_box("R3_FunnelW", Vector3(-4.40, -0.8, -33.05), Vector3(0.35, 1.4, 3.3), Vector3(0.0, -48.0, 0.0), Color(0.18, 0.24, 0.32), Color(0.10, 0.45, 0.65))
+	_spawn_static_box("R3_FunnelE", Vector3(4.40, -0.8, -33.05), Vector3(0.35, 1.4, 3.3), Vector3(0.0, 48.0, 0.0), Color(0.18, 0.24, 0.32), Color(0.10, 0.45, 0.65))
 	blast_doors.append(_spawn_static_box(
-		"BlastDoor_R3_R4", Vector3(0.0, door_base_y[2], -34.0), Vector3(4.5, 1.7, 0.32),
+		"BlastDoor_R3_R4", Vector3(0.0, door_base_y[2], -34.0), Vector3(5.5, 1.7, 0.32),
 		Vector3.ZERO, Color(0.20, 0.82, 0.65), Color(0.15, 0.88, 0.55)
 	))
 
@@ -516,8 +528,8 @@ func _build_four_room_facility() -> void:
 	# ROOM 04 (idx=3): High-Flux Reactor Vault & Elevated Extraction Deck (y = -1.5 -> -0.3 m, z = -34.0 .. -48.0)
 	# =========================================================================
 	_spawn_static_box("R4_VaultFloor", Vector3(0.0, -1.9, -41.0), Vector3(11.8, 0.8, 14.2), Vector3.ZERO, Color(0.11, 0.14, 0.20))
-	_spawn_static_box("R4_ExtractionRamp", Vector3(0.0, -0.92, -42.4), Vector3(3.35, 0.18, 3.3), Vector3(21.0, 0.0, 0.0), Color(0.18, 0.26, 0.34), Color(0.14, 0.72, 0.56))
-	_spawn_static_box("R4_UpperExtractionDeck", Vector3(0.0, -0.90, -45.4), Vector3(4.2, 1.25, 3.2), Vector3.ZERO, Color(0.15, 0.22, 0.30), Color(0.16, 0.84, 0.54))
+	_spawn_static_box("R4_ExtractionRamp", Vector3(0.0, -1.011, -42.02), Vector3(7.2, 0.18, 3.90), Vector3(19.5, 0.0, 0.0), Color(0.18, 0.26, 0.34), Color(0.14, 0.72, 0.56))
+	_spawn_static_box("R4_UpperExtractionDeck", Vector3(0.0, -0.90, -45.4), Vector3(7.2, 1.25, 3.2), Vector3.ZERO, Color(0.15, 0.22, 0.30), Color(0.16, 0.84, 0.54))
 	_spawn_static_box("R4_NorthBackWall", Vector3(0.0, 0.2, -48.0), Vector3(11.8, 3.6, 0.4), Vector3.ZERO, Color(0.14, 0.17, 0.24))
 	_spawn_static_box("R4_WestWall", Vector3(-5.8, -0.2, -41.0), Vector3(0.4, 3.6, 14.2), Vector3.ZERO, Color(0.14, 0.17, 0.24))
 	_spawn_static_box("R4_EastWall", Vector3(5.8, -0.2, -41.0), Vector3(0.4, 3.6, 14.2), Vector3.ZERO, Color(0.14, 0.17, 0.24))
@@ -548,7 +560,7 @@ func _build_four_room_facility() -> void:
 		_spawn_room_prefab(3, "rail_dart", "R4_RailDart_%d" % i, Vector3(1.8 + float(i) * 0.8, -1.15, -36.2))
 	for i in range(2):
 		_spawn_room_prefab(3, "bismuth_cushion", "R4_Bismuth_%d" % i, Vector3(-2.8 + float(i) * 5.6, -1.20, -39.5))
-	_spawn_room_prefab(3, "volatile_canister", "R4_Volatile_0", Vector3(2.4, -1.12, -37.8))
+	_spawn_room_prefab(3, "volatile_canister", "R4_Volatile_0", Vector3(-3.6, -1.12, -39.4))
 
 	# Shared Kinetic Turret Slug Pool (6 slugs from .tscn prefab)
 	hazards.create_slug_pool(self, vfx, 6)
@@ -641,6 +653,11 @@ func _on_body_broken(body: RigidBody3D, break_impulse: float) -> void:
 		audio.play_break(break_impulse)
 	if body != null:
 		latched_ids.erase(body.get_instance_id())
+		if relatch_cooldown_s > 0.0:
+			var mb := body.get_node_or_null("MagnetoBody")
+			if mb != null and bool(mb.get("can_latch")):
+				mb.set("can_latch", false)
+				_relatch_timers[body.get_instance_id()] = {"body": body, "t": relatch_cooldown_s}
 		# Re-assign released body to whichever room it landed in!
 		body.set_meta("room_idx", _room_for_z(body.global_position.z))
 		body.set_meta("room_parked", false)
@@ -810,6 +827,22 @@ func _jump_to_room(room_idx: int) -> void:
 
 func _physics_process(delta: float) -> void:
 	step_count += 1
+	if not _relatch_timers.is_empty():
+		var expired: Array = []
+		for bid in _relatch_timers.keys():
+			var entry: Dictionary = _relatch_timers[bid]
+			var rem := float(entry["t"]) - delta
+			if rem <= 0.0:
+				var rb_ref: Variant = entry["body"]
+				if rb_ref != null and is_instance_valid(rb_ref):
+					var mb_ref := (rb_ref as Node).get_node_or_null("MagnetoBody")
+					if mb_ref != null:
+						mb_ref.set("can_latch", true)
+				expired.append(bid)
+			else:
+				entry["t"] = rem
+		for bid in expired:
+			_relatch_timers.erase(bid)
 	if not r4_seed_extracted:
 		elapsed_time += delta
 
@@ -861,6 +894,23 @@ func _handle_camera_orbit_keys(delta: float) -> void:
 		cam_dist = clampf(cam_dist + 4.5 * delta, 10.0, 23.0)
 
 
+func _apply_drive_with_traction(move_vec: Vector3, max_mass_scale: float) -> void:
+	if move_vec.length_squared() <= 0.0001:
+		return
+	var throttle := minf(1.0, move_vec.length())
+	var fwd_dir := move_vec.normalized()
+	var mass_scale := clampf(float(field.get_assembly_mass()) / 20.0, 1.0, max_mass_scale)
+	core.apply_central_force(fwd_dir * throttle * drive_speed * core.mass * mass_scale)
+	if lateral_traction_k > 0.0:
+		var horiz_vel := Vector3(core.linear_velocity.x, 0.0, core.linear_velocity.z)
+		var fwd_speed := horiz_vel.dot(fwd_dir)
+		var lateral_vel := horiz_vel - fwd_dir * fwd_speed
+		var reverse_vel := fwd_dir * minf(0.0, fwd_speed)
+		var grip_mult := 1.0 + field.com_trim_assist * 0.55
+		var damp_force := -(lateral_vel * lateral_traction_k * grip_mult + reverse_vel * 3.8) * throttle
+		core.apply_central_force(damp_force * core.mass * mass_scale)
+
+
 func _handle_interactive_controls(delta: float) -> void:
 	_handle_camera_orbit_keys(delta)
 
@@ -870,9 +920,8 @@ func _handle_interactive_controls(delta: float) -> void:
 	if Input.is_key_pressed(KEY_A): move.x -= 1.0
 	if Input.is_key_pressed(KEY_D): move.x += 1.0
 	if move.length_squared() > 0.0:
-		move = move.rotated(Vector3.UP, cam_yaw)
-		var mass_scale := clampf(float(field.get_assembly_mass()) / 20.0, 1.0, 2.6)
-		core.apply_central_force(move.normalized() * drive_speed * core.mass * mass_scale)
+		move = move.rotated(Vector3.UP, cam_yaw).normalized()
+		_apply_drive_with_traction(move, 3.6)
 
 	if Input.is_key_pressed(KEY_J):
 		core.apply_torque(Vector3(0.0, spin_torque * core.mass, 0.0))
@@ -1165,8 +1214,20 @@ func _resize_box_x(node: StaticBody3D, width_x: float) -> void:
 
 
 func playtest_apply_tuning(tuning: Dictionary) -> void:
+	if tuning.has("lateral_traction_k"):
+		lateral_traction_k = maxf(0.0, float(tuning["lateral_traction_k"]))
+	if tuning.has("relatch_cooldown_s"):
+		relatch_cooldown_s = maxf(0.0, float(tuning["relatch_cooldown_s"]))
 	if tuning.has("doorway_aperture_shift_m"):
 		var shift := clampf(float(tuning["doorway_aperture_shift_m"]), 0.0, 1.2)
+		var use_funnels := shift >= 0.25
+		for fn_name: String in ["R1_FunnelW", "R1_FunnelE", "R2_FunnelW", "R2_FunnelE", "R3_FunnelW", "R3_FunnelE"]:
+			var fn := get_node_or_null(fn_name) as StaticBody3D
+			if fn != null:
+				fn.visible = use_funnels
+				for ch in fn.get_children():
+					if ch is CollisionShape3D:
+						(ch as CollisionShape3D).disabled = not use_funnels
 		var half_ap := 1.70 + shift
 		var specs := [
 			["R1_NorthFrameW", "R1_NorthFrameE", "BlastDoor_R1_R2", 5.60],
@@ -1189,10 +1250,10 @@ func playtest_apply_tuning(tuning: Dictionary) -> void:
 			if bd != null:
 				_resize_box_x(bd, half_ap * 2.0)
 	if tuning.has("ramp_funnel_width_m"):
-		var rw := clampf(float(tuning["ramp_funnel_width_m"]), 2.8, 5.4)
+		var rw := clampf(float(tuning["ramp_funnel_width_m"]), 2.8, 11.6)
 		var r3 := get_node_or_null("R3_AscentRamp") as StaticBody3D
 		var r4 := get_node_or_null("R4_ExtractionRamp") as StaticBody3D
-		_resize_box_x(r3, maxf(4.2, rw))
+		_resize_box_x(r3, 4.2 if rw < 3.0 else 11.6)
 		_resize_box_x(r4, rw)
 	if tuning.has("camera_low_backwall"):
 		var low_bw := bool(tuning["camera_low_backwall"])
@@ -1298,6 +1359,7 @@ func playtest_get_objectives() -> Array[Dictionary]:
 func playtest_get_penalties() -> Dictionary:
 	return {
 		"mine_detonations": mine_detonations,
+		"stealth_prompt_shown": mine_detonations >= 2,
 		"turret_shots_fired": total_turret_shots,
 		"seed_peak_instability": seed_instability,
 		"credits_earned": salvage_credits
@@ -1310,8 +1372,7 @@ func playtest_apply_controls(ctrl: Dictionary, delta: float) -> void:
 		var move3 := Vector3(drive_xz.x, 0.0, drive_xz.y)
 		if move3.length() > 1.0:
 			move3 = move3.normalized()
-		var mass_scale := clampf(float(field.get_assembly_mass()) / 20.0, 1.0, 2.6)
-		core.apply_central_force(move3 * drive_speed * core.mass * mass_scale)
+		_apply_drive_with_traction(move3, 3.6)
 
 	var spin_val := clampf(float(ctrl.get("spin_yaw", 0.0)), -1.0, 1.0)
 	if absf(spin_val) > 0.01:
@@ -1390,8 +1451,9 @@ func _update_hud() -> void:
 		]
 		return
 
+	var stealth_hint := " | [HOLD SPACE: COLD-CORE STEALTH!]" if (mine_detonations >= 2 and not door_open[1]) else ""
 	var lines := PackedStringArray([
-		"=== MAGNETOCORE: 4-ROOM FACILITY | %s ===" % room_title,
+		"=== MAGNETOCORE: 4-ROOM FACILITY | %s%s ===" % [room_title, stealth_hint],
 		"Facility   : Room %d/4 | Elev: %.2f m | Prefabs: %d (%d Awake, %d Asleep) | Run: %d CR (Bank: %d CR)" % [
 			current_room + 1, core.global_position.y, prefabs.total_spawned,
 			active_body_count, sleeping_body_count, salvage_credits, banked_val

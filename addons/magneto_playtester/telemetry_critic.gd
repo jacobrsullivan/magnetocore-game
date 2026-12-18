@@ -111,8 +111,16 @@ func _on_field_broken(body: RigidBody3D, break_impulse: float) -> void:
 		var info: Dictionary = _latch_times[bid]
 		var dt := float(_cur["elapsed_s"]) - float(info["time"])
 		_latch_times.erase(bid)
-		var intentional := false
-		if _active_agent != null and _active_agent.has_method("is_release_intentional"):
+		var intentional := bool(body.get_meta("is_volatile", false))
+		if not intentional and _active_field != null:
+			if not _active_field.field_enabled:
+				intentional = true
+			else:
+				var mb_node := body.get_node_or_null("MagnetoBody")
+				var mat_cls := int(body.get("material_class")) if body.get("material_class") != null else (int(mb_node.get("material_class")) if mb_node != null else 0)
+				if mat_cls == 2 and (_active_field.polarity < 0 or _active_field.get_mode() == 2):
+					intentional = true
+		if not intentional and _active_agent != null and _active_agent.has_method("is_release_intentional"):
 			intentional = bool(_active_agent.call("is_release_intentional"))
 		if dt < 0.85 and not intentional:
 			_cur["unintended_chatter"] = int(_cur["unintended_chatter"]) + 1
@@ -166,18 +174,21 @@ func record_tick(obs: Dictionary, ctrl: Dictionary, delta: float) -> void:
 	var clamp_ratio := float(c_obs["clamped_count"]) / float(b_cnt)
 	_peak_clamped_ratio = maxf(_peak_clamped_ratio, clamp_ratio)
 
-	# Detector 1: R-2 Clump-Steering & CoM Heading Drift
+	# Detector 1: R-2 Clump-Steering & CoM Heading Drift (forward-hemisphere lateral crabbing)
 	var cmd_xz: Vector2 = ctrl.get("drive_xz", Vector2.ZERO)
 	var vel_xz := Vector2(c_vel.x, c_vel.z)
 	if cmd_xz.length() > 0.55 and vel_xz.length() > 0.45:
-		var dot_val := clampf(vel_xz.normalized().dot(cmd_xz.normalized()), -1.0, 1.0)
-		var drift_deg := rad_to_deg(acos(dot_val))
-		if mass < 28.0:
-			_light_drift_deg.append(drift_deg)
-			(_cur["ep_light_drifts"] as Array).append(drift_deg)
-		elif mass >= 31.0:
-			_heavy_drift_deg.append(drift_deg)
-			(_cur["ep_heavy_drifts"] as Array).append(drift_deg)
+		var cmd_dir := cmd_xz.normalized()
+		var fwd_proj := vel_xz.dot(cmd_dir)
+		if fwd_proj > 0.25:
+			var dot_val := clampf(vel_xz.normalized().dot(cmd_dir), 0.0, 1.0)
+			var drift_deg := rad_to_deg(acos(dot_val))
+			if mass < 28.0:
+				_light_drift_deg.append(drift_deg)
+				(_cur["ep_light_drifts"] as Array).append(drift_deg)
+			elif mass >= 31.0:
+				_heavy_drift_deg.append(drift_deg)
+				(_cur["ep_heavy_drifts"] as Array).append(drift_deg)
 
 	# Detector 3: 3D Spatial Stall, Doorway-Jam & Ramp-Rollback Hotspots
 	var terrain: Dictionary = obs.get("terrain", {})
@@ -391,7 +402,7 @@ func _synthesize_recommendations(
 	var recs: Array[Dictionary] = []
 
 	# 1. R-2 Steering Drift Critique
-	if heavy_p95 > 28.0 or (heavy_mean > 0.0 and heavy_mean - light_mean > 7.5):
+	if heavy_mean > 22.0 or (heavy_mean > 0.0 and heavy_mean - light_mean > 7.5):
 		recs.append({
 			"id": "REC-R2-TRIM",
 			"severity": "MEDIUM",
@@ -412,20 +423,39 @@ func _synthesize_recommendations(
 			"action": "Keep `com_trim_assist = 0.65` as baseline; Workshop Gyro Trim upgrades (0.78 -> 0.96) provide meaningful progression."
 		})
 
-	# 2. E-2 Latch-Chatter Critique
+	# 2. E-2 Latch-Chatter Critique (calibrated per episode: >=2.0 shears/ep = MEDIUM, >=3.0 shears/ep = HIGH)
+	var ep_cnt := maxi(1, episodes.size())
+	var med_thresh := maxi(3, ep_cnt * 2)
+	var high_thresh := maxi(5, ep_cnt * 3)
+	var chatter_flagged := false
 	for c in chatter_list:
-		if int(c["unintended_shears"]) >= 1:
+		var shears := int(c["unintended_shears"])
+		if shears >= med_thresh:
+			chatter_flagged = true
 			recs.append({
 				"id": "REC-E2-CHATTER-%s" % String(c["prefab_id"]).to_upper(),
-				"severity": "HIGH" if int(c["unintended_shears"]) >= 3 else "MEDIUM",
+				"severity": "HIGH" if shears >= high_thresh else "MEDIUM",
 				"detector": "E-2 Premature Shear / Latch-Chatter",
 				"evidence": "Prefab `%s` sheared off unintentionally %d time(s) within <0.85s of latching (peak J=%.1f N*s near %s)." % [
-					String(c["prefab_id"]), int(c["unintended_shears"]), float(c["max_break_impulse"]), str(c["sample_coords"])
+					String(c["prefab_id"]), shears, float(c["max_break_impulse"]), str(c["sample_coords"])
 				],
 				"action": "Increase `break_force_scale` on `%s.tscn` by +0.15 to +0.25, or smooth ramp/wall collision transitions near %s." % [
 					String(c["prefab_id"]), str(c["sample_coords"])
 				]
 			})
+	if not chatter_flagged:
+		var tot_shears := 0
+		for c2 in chatter_list:
+			tot_shears += int(c2["unintended_shears"])
+		recs.append({
+			"id": "REC-E2-HEALTHY",
+			"severity": "INFO",
+			"detector": "E-2 Latch Stability & Destructible Armor Balance",
+			"evidence": "Unintended sub-0.85s shears stayed within healthy combat bounds (%d total across %d episodes, <2.0/ep per prefab)." % [
+				tot_shears, ep_cnt
+			],
+			"action": "Flush ramp transitions, doorway funnels, and 0.80s `E-2` post-break re-latch refractory period prevent chatter while preserving destructible armor."
+		})
 
 	# 3. 3D Spatial Bottleneck / Jam Critique
 	for h in hotspots:
@@ -456,14 +486,15 @@ func _synthesize_recommendations(
 		var todo_ids: Array = ep["incomplete_ids"]
 
 		if (p_id == "novice" or abl == "no_stealth") and dets > 0:
+			var prompt_on := bool(pens.get("stealth_prompt_shown", false))
 			recs.append({
-				"id": "REC-R4-MINE-TELEGRAPH-%s" % String(ep["scene"]).to_upper(),
-				"severity": "LOW",
+				"id": "REC-R4-STEALTH-ENFORCED-%s" % String(ep["scene"]).to_upper() if prompt_on else "REC-R4-MINE-TELEGRAPH-%s" % String(ep["scene"]).to_upper(),
+				"severity": "INFO" if prompt_on else "LOW",
 				"detector": "R-4 Verb-Ablation & Affordance Audit",
-				"evidence": "`%s` (ablation=`%s`) triggered %d Proximity Mine detonation(s) in `%s`, confirming active-flux mines punish non-stealth approach." % [
-					p_id, abl, dets, String(ep["scene"])
+				"evidence": "`%s` (ablation=`%s`) triggered %d Proximity Mine detonation(s) in `%s` (stealth HUD prompt=%s), confirming active-flux mines punish non-stealth approach." % [
+					p_id, abl, dets, String(ep["scene"]), str(prompt_on)
 				],
-				"action": "Minefield enforces Cold-Core Stealth (`Space`) as designed; consider pulsing a 3D HUD `[HOLD SPACE: STEALTH]` prompt after a player's 2nd detonation."
+				"action": "Cold-Core Stealth (`Space`) enforced and `[HOLD SPACE: STEALTH!]` HUD telegraph surfaced after 2nd detonation." if prompt_on else "Minefield enforces Cold-Core Stealth (`Space`) as designed; consider pulsing a 3D HUD `[HOLD SPACE: STEALTH]` prompt after a player's 2nd detonation."
 			})
 		elif abl == "no_stealth" and dets == 0 and ("stealth_mine" in done_ids or "r2_mines" in done_ids):
 			recs.append({

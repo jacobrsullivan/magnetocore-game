@@ -1,191 +1,191 @@
 {
 	"caption": "6.0 Hz AC Resonance Lock & Elevated Vault",
-	"contrast_std": 0.179,
-	"core_mass_kg": 59.3,
+	"contrast_std": 0.135,
+	"core_mass_kg": 20.0,
 	"core_screen_xy": [
-		724,
-		354
+		719,
+		451
 	],
-	"emissive_highlight_ratio": 0.094,
-	"latched_count": 18,
+	"emissive_highlight_ratio": 0.051,
+	"latched_count": 0,
 	"material_class_counts": {
-		"0": 0,
-		"1": 7,
-		"2": 6,
-		"3": 3,
-		"4": 0
+		"0": 1,
+		"1": 8,
+		"2": 5,
+		"3": 1,
+		"4": 1
 	},
-	"mean_luminance": 0.149,
+	"mean_luminance": 0.221,
 	"mode": 2,
-	"persona": "hoarder",
+	"persona": "skirmisher",
 	"png_path": "res://reports/keyframes/kf_04_ac_resonance_vault.png",
 	"polarity": 1,
 	"resolution": [
 		1440,
 		900
 	],
-	"scene": "MultiRoomFacility",
+	"scene": "VaultSlice",
 	"tag": "kf_04_ac_resonance_vault",
-	"tick": 382,
+	"tick": 135,
 	"visible_objects": [
 		{
-			"is_latched": true,
+			"is_latched": false,
 			"material_class": 1,
-			"name": "TurretSlug_0",
-			"prefab_id": "turret_slug",
+			"name": "AnisoSteelGirder",
+			"prefab_id": "aniso_girder",
 			"screen_xy": [
-				701,
-				356
+				688,
+				439
 			]
 		},
 		{
-			"is_latched": true,
+			"is_latched": false,
 			"material_class": 1,
-			"name": "R1_FerroArmor_1",
+			"name": "FerroProximityMine",
+			"prefab_id": "proximity_mine",
+			"screen_xy": [
+				748,
+				489
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 2,
+			"name": "PairwiseLureMagnet",
+			"prefab_id": "pairwise_lure",
+			"screen_xy": [
+				727,
+				506
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "FerroArmor_0",
 			"prefab_id": "ferro_armor",
 			"screen_xy": [
-				718,
-				368
+				786,
+				484
 			]
 		},
 		{
 			"is_latched": false,
-			"material_class": 3,
-			"name": "R4_CopperCoil_1",
-			"prefab_id": "copper_eddy_coil",
+			"material_class": 1,
+			"name": "SecurityTurret",
+			"prefab_id": "security_turret",
 			"screen_xy": [
-				698,
-				459
-			]
-		},
-		{
-			"is_latched": false,
-			"material_class": 3,
-			"name": "R4_CopperCoil_2",
-			"prefab_id": "copper_eddy_coil",
-			"screen_xy": [
-				755,
-				459
+				773,
+				523
 			]
 		},
 		{
 			"is_latched": false,
 			"material_class": 2,
-			"name": "R4_ACVaultRotor",
+			"name": "ACVaultRotor",
 			"prefab_id": "ac_vault_rotor",
 			"screen_xy": [
-				707,
-				410
+				810,
+				503
 			]
 		},
 		{
-			"is_latched": true,
-			"material_class": 2,
-			"name": "R1_RailDart_1",
-			"prefab_id": "rail_dart",
+			"is_latched": false,
+			"material_class": 1,
+			"name": "FerroArmor_3",
+			"prefab_id": "ferro_armor",
 			"screen_xy": [
-				733,
-				390
+				641,
+				399
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 0,
+			"name": "ConcreteBulkhead",
+			"prefab_id": "concrete_bulkhead",
+			"screen_xy": [
+				604,
+				539
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "FerroArmor_1",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				865,
+				403
 			]
 		},
 		{
 			"is_latched": false,
 			"material_class": 2,
-			"name": "R4_RailDart_0",
+			"name": "RailDart_0",
 			"prefab_id": "rail_dart",
 			"screen_xy": [
-				768,
-				494
+				859,
+				393
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 2,
+			"name": "RailDart_2",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				887,
+				400
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 2,
+			"name": "RailDart_1",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				915,
+				404
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 4,
+			"name": "BismuthCushion_1",
+			"prefab_id": "bismuth_cushion",
+			"screen_xy": [
+				640,
+				661
 			]
 		},
 		{
 			"is_latched": false,
 			"material_class": 3,
-			"name": "R4_CopperCoil_0",
+			"name": "CopperEddyBrake",
 			"prefab_id": "copper_eddy_coil",
 			"screen_xy": [
-				641,
-				460
+				798,
+				676
 			]
 		},
 		{
-			"is_latched": true,
+			"is_latched": false,
 			"material_class": 1,
-			"name": "R1_DipoleLance_0",
-			"prefab_id": "dipole_lance",
+			"name": "ReactorSeed",
+			"prefab_id": "reactor_seed",
 			"screen_xy": [
-				631,
-				479
+				460,
+				510
 			]
 		},
 		{
-			"is_latched": true,
+			"is_latched": false,
 			"material_class": 1,
-			"name": "R3_FerroArmor_4",
+			"name": "FerroArmor_2",
 			"prefab_id": "ferro_armor",
 			"screen_xy": [
 				729,
-				440
-			]
-		},
-		{
-			"is_latched": true,
-			"material_class": 1,
-			"name": "R1_FerroArmor_3",
-			"prefab_id": "ferro_armor",
-			"screen_xy": [
-				628,
-				479
-			]
-		},
-		{
-			"is_latched": true,
-			"material_class": 1,
-			"name": "R4_FerroArmor_2",
-			"prefab_id": "ferro_armor",
-			"screen_xy": [
-				605,
-				443
-			]
-		},
-		{
-			"is_latched": false,
-			"material_class": 2,
-			"name": "R1_RailDart_2",
-			"prefab_id": "rail_dart",
-			"screen_xy": [
-				854,
-				472
-			]
-		},
-		{
-			"is_latched": true,
-			"material_class": 2,
-			"name": "R3_RailDart_3",
-			"prefab_id": "rail_dart",
-			"screen_xy": [
-				882,
-				435
-			]
-		},
-		{
-			"is_latched": true,
-			"material_class": 2,
-			"name": "R4_RailDart_1",
-			"prefab_id": "rail_dart",
-			"screen_xy": [
-				755,
-				320
-			]
-		},
-		{
-			"is_latched": true,
-			"material_class": 1,
-			"name": "R4_Volatile_0",
-			"prefab_id": "volatile_canister",
-			"screen_xy": [
-				758,
-				345
+				692
 			]
 		}
 	]

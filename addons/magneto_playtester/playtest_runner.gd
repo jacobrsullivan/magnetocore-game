@@ -51,7 +51,7 @@ const FULL_SCHEDULE := [
 		"scene_path": "res://scenes/multi_room_facility.tscn",
 		"persona": "skirmisher",
 		"ablate": "",
-		"max_ticks": 1080,
+		"max_ticks": 1260,
 		"seed": 505
 	},
 	{
@@ -59,7 +59,7 @@ const FULL_SCHEDULE := [
 		"scene_path": "res://scenes/multi_room_facility.tscn",
 		"persona": "hoarder",
 		"ablate": "",
-		"max_ticks": 960,
+		"max_ticks": 1260,
 		"seed": 606
 	}
 ]

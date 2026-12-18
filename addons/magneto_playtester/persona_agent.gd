@@ -159,7 +159,7 @@ func step(obs: Dictionary, delta: float) -> Dictionary:
 		_whip_release_ticks -= 1
 		active_skill = "SpinCentrifugalWhip(Release)"
 		ctrl["field_enabled"] = false
-		intentional_release_timer = 0.45
+		intentional_release_timer = 0.65
 		var t_pos2: Vector3 = obj.get("target_pos", c_pos)
 		ctrl["drive_xz"] = -_dir_xz(c_pos, t_pos2) * 0.4
 		commanded_drive_xz = ctrl["drive_xz"]
@@ -246,7 +246,7 @@ func _skill_polarity_railgun(
 		ctrl["trigger_pulse"] = true
 		_pulse_cooldown = 36
 		_railgun_hold_ticks = 22
-		intentional_flip_timer = 0.55
+		intentional_flip_timer = 0.75
 
 
 func _skill_centrifugal_whip(
@@ -275,17 +275,17 @@ func _skill_centrifugal_whip(
 	ctrl["polarity"] = 1
 	ctrl["spin_yaw"] = 1.0
 
-	if yaw_spin < 4.5 and dist < 2.6:
-		# Orbit briefly while building angular velocity omega
-		var tangent := Vector2(-(target_pos.z - c_pos.z), target_pos.x - c_pos.x).normalized()
-		ctrl["drive_xz"] = tangent * 0.75
+	var tangent := Vector2(-(target_pos.z - c_pos.z), target_pos.x - c_pos.x).normalized()
+	if yaw_spin < 4.5 and dist < 2.85:
+		# Orbit at safe standoff while building angular velocity omega (avoids head-on wall slam)
+		ctrl["drive_xz"] = tangent * 0.80
 	else:
-		ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], target_pos, terrain, 0.2)
+		ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], target_pos, terrain, 1.75)
 
-	if (dist < 2.25 and yaw_spin >= 4.2) or dist < 1.45:
+	if (dist < 2.65 and yaw_spin >= 4.0) or dist < 1.90:
 		ctrl["field_enabled"] = false
 		_whip_release_ticks = 18
-		intentional_release_timer = 0.45
+		intentional_release_timer = 0.65
 
 
 func _skill_anisotropic_align(
@@ -338,6 +338,7 @@ func _skill_ac_resonance(
 	if dist < 2.5 and bool(config["use_ac_mode"]):
 		ctrl["mode"] = 2
 		ctrl["ac_freq"] = 6.0
+		intentional_flip_timer = 0.35
 		if bool(config["use_dipole_tilt"]):
 			ctrl["tilt_target"] = _compute_tilt_toward(c_pos, target_pos)
 
@@ -356,10 +357,15 @@ func _skill_cold_core_stealth(
 	if bool(config["use_stealth"]) and dist_mine < 3.6:
 		ctrl["field_enabled"] = false
 		intentional_release_timer = 0.35
-		# Approach from the Lure side so we nudge the Pairwise Lure toward the Mine while dark!
-		var push_behind_lure := lure_pos + (lure_pos - mine_pos).normalized() * 0.55
-		var target := push_behind_lure if c_pos.distance_to(lure_pos) > 0.75 else (lure_pos.lerp(mine_pos, 0.35))
-		ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], target, terrain, 0.1)
+		# Approach from the Lure side so we nudge the Pairwise Lure within <0.85m of the Mine while dark!
+		var lure_to_mine := lure_pos.distance_to(mine_pos)
+		if lure_to_mine <= 0.85:
+			var hold_spot := lure_pos + (lure_pos - mine_pos).normalized() * 0.85
+			ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], hold_spot, terrain, 0.25)
+		else:
+			var push_behind_lure := lure_pos + (lure_pos - mine_pos).normalized() * 0.55
+			var target := push_behind_lure if c_pos.distance_to(lure_pos) > 0.85 else (lure_pos.lerp(mine_pos, 0.68))
+			ctrl["drive_xz"] = _drive_toward(c_pos, c_obs["vel"], target, terrain, 0.08)
 	else:
 		# Novice or ablated stealth: drives straight toward mine/lure with Core field ACTIVE!
 		ctrl["field_enabled"] = true

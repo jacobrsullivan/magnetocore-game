@@ -85,6 +85,9 @@ var rotor_accum_angle: float = 0.0
 var rotor_prev_angle: float = 0.0
 var copper_entry_speed: float = 0.0
 var mine_initial_pos: Vector3 = Vector3.ZERO
+var lateral_traction_k: float = 5.4
+var relatch_cooldown_s: float = 0.80
+var _relatch_timers: Dictionary = {}
 
 
 func _ready() -> void:
@@ -202,6 +205,11 @@ func _on_body_broken(body: RigidBody3D, break_impulse: float) -> void:
 	if audio != null:
 		audio.play_break(break_impulse)
 	if body != null:
+		if relatch_cooldown_s > 0.0:
+			var mb := body.get_node_or_null("MagnetoBody")
+			if mb != null and bool(mb.get("can_latch")):
+				mb.set("can_latch", false)
+				_relatch_timers[body.get_instance_id()] = {"body": body, "t": relatch_cooldown_s}
 		if vfx != null:
 			vfx.spawn_spark_burst(body.global_position, Color(1.0, 0.35, 0.20), 22, 1.35)
 		if body.get_meta("is_volatile", false) and break_impulse >= 2.5 and hazards != null:
@@ -359,11 +367,11 @@ func _build_3d_arena_topology() -> void:
 			Vector3.ZERO, Color(0.22, 0.26, 0.34), Color(0.10, 0.45, 0.65)
 		)
 
-	# 2. South 3D Sloped Ascent Ramp (-20 deg, Phase 2 widened 3.35 m funnel) & Elevated Upper Extraction Deck (y_top = +0.80 m)
+	# 2. South 3D Sloped Ascent Ramp (-18 deg, 0.0mm flush floor-to-deck transition, 3.35 m funnel) & Elevated Upper Extraction Deck (y_top = +0.80 m)
 	_spawn_static_prop(
 		"UpperVaultRamp",
-		Vector3(0.0, 0.40, 3.65), Vector3(3.35, 0.16, 1.45),
-		Vector3(-20.0, 0.0, 0.0), Color(0.18, 0.24, 0.32), Color(0.12, 0.65, 0.55)
+		Vector3(0.0, 0.304, 2.92), Vector3(3.35, 0.16, 2.72),
+		Vector3(-18.0, 0.0, 0.0), Color(0.18, 0.24, 0.32), Color(0.12, 0.65, 0.55)
 	)
 	_spawn_static_prop(
 		"UpperExtractionDeck",
@@ -593,6 +601,22 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	step_count += 1
+	if not _relatch_timers.is_empty():
+		var expired: Array = []
+		for bid in _relatch_timers.keys():
+			var entry: Dictionary = _relatch_timers[bid]
+			var rem := float(entry["t"]) - delta
+			if rem <= 0.0:
+				var rb_ref: Variant = entry["body"]
+				if rb_ref != null and is_instance_valid(rb_ref):
+					var mb_ref := (rb_ref as Node).get_node_or_null("MagnetoBody")
+					if mb_ref != null:
+						mb_ref.set("can_latch", true)
+				expired.append(bid)
+			else:
+				entry["t"] = rem
+		for bid in expired:
+			_relatch_timers.erase(bid)
 	field.global_position = core.global_position
 	var b := Basis.from_euler(Vector3(tilt_pitch, 0.0, tilt_roll))
 	field.global_basis = b
@@ -684,6 +708,23 @@ func _handle_camera_orbit_keys(delta: float) -> void:
 		cam_dist = clampf(cam_dist + 4.5 * delta, 9.5, 21.0)
 
 
+func _apply_drive_with_traction(move_vec: Vector3, max_mass_scale: float) -> void:
+	if move_vec.length_squared() <= 0.0001:
+		return
+	var throttle := minf(1.0, move_vec.length())
+	var fwd_dir := move_vec.normalized()
+	var mass_scale := clampf(float(field.get_assembly_mass()) / 20.0, 1.0, max_mass_scale)
+	core.apply_central_force(fwd_dir * throttle * drive_speed * core.mass * mass_scale)
+	if lateral_traction_k > 0.0:
+		var horiz_vel := Vector3(core.linear_velocity.x, 0.0, core.linear_velocity.z)
+		var fwd_speed := horiz_vel.dot(fwd_dir)
+		var lateral_vel := horiz_vel - fwd_dir * fwd_speed
+		var reverse_vel := fwd_dir * minf(0.0, fwd_speed)
+		var grip_mult := 1.0 + field.com_trim_assist * 0.55
+		var damp_force := -(lateral_vel * lateral_traction_k * grip_mult + reverse_vel * 3.8) * throttle
+		core.apply_central_force(damp_force * core.mass * mass_scale)
+
+
 func _handle_interactive_controls(delta: float) -> void:
 	# 3D Camera Orbit & Pitch/Zoom controls (Step B)
 	_handle_camera_orbit_keys(delta)
@@ -694,10 +735,8 @@ func _handle_interactive_controls(delta: float) -> void:
 	if Input.is_key_pressed(KEY_A): move.x -= 1.0
 	if Input.is_key_pressed(KEY_D): move.x += 1.0
 	if move.length_squared() > 0.0:
-		move = move.rotated(Vector3.UP, cam_yaw)
-		# Scale drive force with assembly mass so a 50 kg clump stays controllable (R-2)
-		var mass_scale := clampf(float(field.get_assembly_mass()) / 20.0, 1.0, 2.5)
-		core.apply_central_force(move.normalized() * drive_speed * core.mass * mass_scale)
+		move = move.rotated(Vector3.UP, cam_yaw).normalized()
+		_apply_drive_with_traction(move, 2.5)
 
 	if Input.is_key_pressed(KEY_J):
 		core.apply_torque(Vector3(0.0, spin_torque * core.mass, 0.0))
@@ -795,6 +834,10 @@ func playtest_configure_autonomous(enabled: bool) -> void:
 
 
 func playtest_apply_tuning(tuning: Dictionary) -> void:
+	if tuning.has("lateral_traction_k"):
+		lateral_traction_k = maxf(0.0, float(tuning["lateral_traction_k"]))
+	if tuning.has("relatch_cooldown_s"):
+		relatch_cooldown_s = maxf(0.0, float(tuning["relatch_cooldown_s"]))
 	if hazards != null:
 		if tuning.has("mine_trigger_radius_m"):
 			hazards.set("mine_trigger_radius", float(tuning["mine_trigger_radius_m"]))
@@ -875,8 +918,10 @@ func playtest_get_objectives() -> Array[Dictionary]:
 
 
 func playtest_get_penalties() -> Dictionary:
+	var dets: int = hazards.mine_detonations if hazards != null else 0
 	return {
-		"mine_detonations": hazards.mine_detonations if hazards != null else 0,
+		"mine_detonations": dets,
+		"stealth_prompt_shown": dets >= 2,
 		"turret_shots_fired": hazards.turret_shots_fired if hazards != null else 0,
 		"seed_peak_instability": hazards.seed_peak_instability if hazards != null else 0.0,
 		"credits_earned": campaign.salvage_credits if campaign != null else 0
@@ -889,8 +934,7 @@ func playtest_apply_controls(ctrl: Dictionary, delta: float) -> void:
 		var move3 := Vector3(drive_xz.x, 0.0, drive_xz.y)
 		if move3.length() > 1.0:
 			move3 = move3.normalized()
-		var mass_scale := clampf(float(field.get_assembly_mass()) / 20.0, 1.0, 2.5)
-		core.apply_central_force(move3 * drive_speed * core.mass * mass_scale)
+		_apply_drive_with_traction(move3, 2.5)
 
 	var spin_val := clampf(float(ctrl.get("spin_yaw", 0.0)), -1.0, 1.0)
 	if absf(spin_val) > 0.01:
@@ -1154,7 +1198,12 @@ func _update_hud() -> void:
 	var b_probe := field.sample_field_at(core.global_position + Vector3(1.5, 0.0, 0.0))
 	var com := field.get_assembly_com_local()
 	var turret_str := "DISABLED" if (hazards != null and hazards.turret_disabled) else ("LOCK %3.0f%%" % (hazards.turret_charge * 100.0) if hazards != null else "IDLE")
-	var mine_str := "DISARMED" if (hazards != null and hazards.mine_disarmed) else ("FLUX WARNING!" if (hazards != null and hazards.mine_warning) else "ARMED")
+	var mine_dets: int = hazards.mine_detonations if hazards != null else 0
+	var mine_str := "DISARMED" if (hazards != null and hazards.mine_disarmed) else (
+		"HOLD [SPACE] STEALTH!" if mine_dets >= 2 else (
+			"FLUX WARNING!" if (hazards != null and hazards.mine_warning) else "ARMED"
+		)
+	)
 	var seed_str := "EXTRACTED" if obj_seed_extracted else ("%.0f%% HEAT" % (hazards.seed_instability if hazards != null else 0.0))
 	var uat_on: bool = uat != null and uat.uat_active
 	var ui_hidden: bool = uat != null and uat.ui_collapsed

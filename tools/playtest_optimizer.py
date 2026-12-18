@@ -30,11 +30,14 @@ CANDIDATES: list[dict[str, Any]] = [
         },
         "prefab_overrides": {
             "ferro_armor": {"break_force_scale": 2.5},
+            "rail_dart": {"break_force_scale": 1.0},
             "dipole_lance": {"break_force_scale": 1.8},
             "reactor_seed": {"break_force_scale": 3.0},
             "turret_slug": {"break_force_scale": 1.2},
         },
         "adapter_tuning": {
+            "lateral_traction_k": 0.0,
+            "relatch_cooldown_s": 0.0,
             "mine_stealth_dwell_s": 0.0,
             "mine_trigger_radius_m": 1.05,
             "ramp_funnel_width_m": 2.40,
@@ -51,6 +54,8 @@ CANDIDATES: list[dict[str, Any]] = [
             "ferro_armor": {"break_force_scale": 3.0},
         },
         "adapter_tuning": {
+            "lateral_traction_k": 0.0,
+            "relatch_cooldown_s": 0.0,
             "mine_stealth_dwell_s": 0.0,
             "mine_trigger_radius_m": 1.05,
             "ramp_funnel_width_m": 2.40,
@@ -59,22 +64,21 @@ CANDIDATES: list[dict[str, Any]] = [
         },
     },
     {
-        "candidate_id": "cand_02_oversticky_armor_3_2",
-        "description": "Aggressive armor break_force_scale (3.2) + 0.74 trim on widened funnels (causes 75kg Hoarder mega-clump inertia)",
-        "field_overrides": {
-            "com_trim_assist": 0.74,
-        },
+        "candidate_id": "cand_02_geometry_without_traction",
+        "description": "Widened funnels + 0.40s stealth dwell without lateral traction or E-2 re-latch refractory cooldown",
+        "field_overrides": {},
         "prefab_overrides": {
-            "ferro_armor": {"break_force_scale": 3.2},
-            "dipole_lance": {"break_force_scale": 2.4},
-            "reactor_seed": {"break_force_scale": 3.8},
-            "turret_slug": {"break_force_scale": 1.6},
+            "ferro_armor": {"break_force_scale": 2.75},
+            "rail_dart": {"break_force_scale": 1.0},
         },
-        "adapter_tuning": {},
+        "adapter_tuning": {
+            "lateral_traction_k": 0.0,
+            "relatch_cooldown_s": 0.0,
+        },
     },
     {
         "candidate_id": "cand_03_shipped_optimal",
-        "description": "Shipped Phase 2 defaults: CoM trim 0.74 + balanced shear (2.75) + 0.40s stealth dwell + 1.42m mine radius + 3.35m/4.50m funnels + low backwall",
+        "description": "Shipped Optimal: lateral traction (5.4) + 0.80s E-2 relatch cooldown + flush 3D ramps/bevel + 5.5m funnels + 0.40s stealth dwell",
         "field_overrides": {},
         "prefab_overrides": {},
         "adapter_tuning": {},
@@ -121,7 +125,7 @@ def run_candidate(
         cmd.append("--keyframes-only")
 
     t0 = time.monotonic()
-    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=60)
     elapsed = time.monotonic() - t0
     if not out_json.exists():
         sys.stderr.write(f"[OPTIMIZER] Candidate {cid} failed (rc={proc.returncode}):\n{proc.stdout}\n{proc.stderr}\n")

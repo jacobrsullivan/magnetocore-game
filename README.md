@@ -152,7 +152,7 @@ godot --path . scenes/vertical_slice_vault.tscn -- --ai-live
 
 ### 2. Player Controls and Field Modes
 
-2.1. **Movement (`W, A, S, D`):** Applies a camera-relative linear drive force to the `Core`, automatically scaled with attached chassis mass (`20 kg` to `55+ kg`) and Workshop Solenoid tier.  
+2.1. **Movement & Lateral Magnetic Traction (`W, A, S, D`):** Applies a camera-relative linear drive force to the `Core` (scaled with attached chassis mass up to `72 kg` and Workshop Solenoid tier) plus active lateral & reverse velocity traction damping (`lateral_traction_k = 5.4`, scaled with `com_trim_assist`) to eliminate sideways CoM crabbing on turns.  
 2.2. **3D Camera Orbit and Zoom (`Z / X`, `C / F`):** Orbits the 3D camera around the `Core` and adjusts pitch (`24°–68°`) and zoom distance.  
 2.3. **Dipole Axis Tilt (`Arrow Keys`):** Tilts the 3D magnetic axis ($\hat{\mathbf{m}}$) in pitch and roll (`-1.2 rad` to `+1.2 rad`), visualized by the 3D `TorusMesh` gimbal ring and Crimson North / Cobalt South beacons.  
 2.4. **Chassis Spin (`J, L`):** Applies yaw torque (upgradeable via Workshop Trim Servos) to spin the `Core` and all attached objects.  
@@ -176,11 +176,11 @@ All five `MagnetoForce` material classes are interactive in gameplay and UAT:
 
 ### 4. Five Signature Gameplay Combos
 
-4.1. **Combo 1 — Polarity Railgun Volley:** Latch `FerroArmor` (`break_force_scale = 2.75`) and `RailDart` permanent magnets (`break_force_scale = 1.0`), then press `Q` + `E` (`3× Pulse`). `FerroArmor` stays locked while `RailDart` projectiles fire outward.  
+4.1. **Combo 1 — Polarity Railgun Volley:** Latch `FerroArmor` (`break_force_scale = 2.95`) and `RailDart` permanent magnets (`break_force_scale = 1.24`), then press `Q` + `E` (`3× Pulse`). `FerroArmor` stays locked while `RailDart` projectiles fire outward (`0.80 s` post-break `E-2` `can_latch` refractory cooldown prevents mid-flight re-latching and wall-scrape chatter).  
 4.2. **Combo 2 — Centrifugal Whip & Volatile Breach:** Latch heavy armor or a fragile `VolatileCanister` (`break_force_scale = 0.30`), spin up (`J/L`), and cut the field (`Spacebar`) to hurl the payload tangentially through `ConcreteBulkhead` walls or detonate radial shockwaves against turrets.  
 4.3. **Combo 3 — Copper Eddy-Current Airbraking & Thermal Cooling:** Descend the `-3.0 m` Vertical Copper Eddy Drop-Shaft with active perpendicular flux for controlled airbraked descent, and pass overheated `ReactorSeed` payloads near `CopperEddyBrake` coils to shed heat.  
 4.4. **Combo 4 — AC Resonance Lockpicking:** Engage `6.0 Hz` AC Mode (`3`/`Tab`) near `ACVaultRotor` to drive continuous synchronous rotation (`> 2.5 rad`) and unlock Vault Extraction Pads.  
-4.5. **Combo 5 — Cold-Core Stealth & Pairwise Mine Disarm:** Hold `Spacebar` for `>= 0.40 s` within `3.6 m` of `FerroProximityMine` hazards (`1.42 m` active-flux trigger radius) so flux sensors remain dark while nearby `PairwiseLureMagnet` capsules pull and disarm the mines autonomously.
+4.5. **Combo 5 — Cold-Core Stealth & Pairwise Mine Disarm:** Hold `Spacebar` for `>= 0.40 s` within `3.6 m` of `FerroProximityMine` hazards (`1.42 m` active-flux trigger radius; surfaces `[HOLD SPACE: STEALTH!]` HUD alert after 2 detonations) so flux sensors remain dark while nearby `PairwiseLureMagnet` capsules pull and disarm the mines autonomously.
 
 ### 5. Reusable `.tscn` Prefab Catalog & 3D Silhouettes (Step A & Track 3)
 
@@ -188,8 +188,8 @@ All 14 dynamic archetypes live under `scenes/prefabs/` (`scripts/magneto_prefab.
 
 | Prefab Scene (`.tscn`) | Material Class | Jolt `Shape3D` | 3D Visual Silhouette (`ShapeKind`) & Tactical Role |
 |---|---|---|---|
-| `modules/ferro_armor.tscn` | `Ferro` | `CylinderShape3D` | Octagonal beveled shield disc + `TorusMesh` rim (`2.5 kg`, `break_force_scale = 2.75`, armor + emitter) |
-| `modules/rail_dart.tscn` | `PermanentMagnet` | `CapsuleShape3D` | Two-tone conical Crimson North / Cobalt South dart (`1.5 kg`, `break_force_scale = 1.0`, Polarity Railgun ammo) |
+| `modules/ferro_armor.tscn` | `Ferro` | `CylinderShape3D` | Octagonal beveled shield disc + `TorusMesh` rim (`2.5 kg`, `break_force_scale = 2.95`, armor + emitter) |
+| `modules/rail_dart.tscn` | `PermanentMagnet` | `CapsuleShape3D` | Two-tone conical Crimson North / Cobalt South dart (`1.5 kg`, `break_force_scale = 1.24`, Polarity Railgun ammo) |
 | `modules/dipole_lance.tscn` | `Ferro` (`aniso=0.8`) | `BoxShape3D` | Elongated concentrator shaft + copper coils + glowing cyan focus cone (`break_force_scale = 2.0`, `emitter_strength = 42.0`) |
 | `modules/volatile_canister.tscn` | `Ferro` | `CylinderShape3D` | Pressurized orange cryo-flux plasma cell (`break_force_scale = 0.30`; detonates `2.6 m` radial blast on shear/impact) |
 | `modules/bismuth_cushion.tscn` | `Diamagnetic` | `BoxShape3D` | 3-tier iridescent stepped bismuth hopper crystal (repels in both `+1` and `-1` polarities) |

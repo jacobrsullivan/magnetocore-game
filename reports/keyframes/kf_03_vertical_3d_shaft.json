@@ -1,21 +1,21 @@
 {
 	"caption": "3D Vertical Copper Eddy Drop-Shaft & Lower Conduit",
-	"contrast_std": 0.158,
-	"core_mass_kg": 21.5,
+	"contrast_std": 0.178,
+	"core_mass_kg": 36.7,
 	"core_screen_xy": [
-		680,
-		387
+		693,
+		414
 	],
-	"emissive_highlight_ratio": 0.062,
-	"latched_count": 1,
+	"emissive_highlight_ratio": 0.082,
+	"latched_count": 8,
 	"material_class_counts": {
 		"0": 0,
-		"1": 11,
+		"1": 8,
 		"2": 5,
-		"3": 0,
+		"3": 3,
 		"4": 0
 	},
-	"mean_luminance": 0.138,
+	"mean_luminance": 0.169,
 	"mode": 0,
 	"persona": "hoarder",
 	"png_path": "res://reports/keyframes/kf_03_vertical_3d_shaft.png",
@@ -26,86 +26,36 @@
 	],
 	"scene": "MultiRoomFacility",
 	"tag": "kf_03_vertical_3d_shaft",
-	"tick": 173,
+	"tick": 219,
 	"visible_objects": [
 		{
-			"is_latched": false,
-			"material_class": 1,
-			"name": "TurretSlug_0",
-			"prefab_id": "turret_slug",
-			"screen_xy": [
-				702,
-				413
-			]
-		},
-		{
-			"is_latched": false,
-			"material_class": 1,
-			"name": "R1_FerroArmor_4",
-			"prefab_id": "ferro_armor",
-			"screen_xy": [
-				614,
-				444
-			]
-		},
-		{
-			"is_latched": false,
-			"material_class": 1,
-			"name": "R2_ProximityMine_0",
-			"prefab_id": "proximity_mine",
-			"screen_xy": [
-				660,
-				389
-			]
-		},
-		{
-			"is_latched": false,
+			"is_latched": true,
 			"material_class": 2,
-			"name": "R2_PairwiseLure_0",
-			"prefab_id": "pairwise_lure",
+			"name": "R1_RailDart_0",
+			"prefab_id": "rail_dart",
 			"screen_xy": [
-				642,
-				389
+				714,
+				391
 			]
 		},
 		{
 			"is_latched": true,
 			"material_class": 2,
-			"name": "R1_RailDart_1",
-			"prefab_id": "rail_dart",
-			"screen_xy": [
-				698,
-				527
-			]
-		},
-		{
-			"is_latched": false,
-			"material_class": 1,
-			"name": "R1_Volatile_0",
-			"prefab_id": "volatile_canister",
-			"screen_xy": [
-				615,
-				521
-			]
-		},
-		{
-			"is_latched": false,
-			"material_class": 1,
-			"name": "R1_FerroArmor_1",
-			"prefab_id": "ferro_armor",
-			"screen_xy": [
-				527,
-				443
-			]
-		},
-		{
-			"is_latched": false,
-			"material_class": 2,
 			"name": "R1_RailDart_2",
 			"prefab_id": "rail_dart",
 			"screen_xy": [
-				512,
-				442
+				731,
+				437
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 1,
+			"name": "R1_FerroArmor_4",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				736,
+				297
 			]
 		},
 		{
@@ -114,78 +64,128 @@
 			"name": "R1_RailDart_3",
 			"prefab_id": "rail_dart",
 			"screen_xy": [
-				529,
-				483
+				751,
+				399
 			]
 		},
 		{
-			"is_latched": false,
+			"is_latched": true,
+			"material_class": 1,
+			"name": "R1_FerroArmor_1",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				789,
+				297
+			]
+		},
+		{
+			"is_latched": true,
 			"material_class": 1,
 			"name": "R1_DipoleLance_0",
 			"prefab_id": "dipole_lance",
 			"screen_xy": [
-				593,
-				470
+				681,
+				226
 			]
 		},
 		{
 			"is_latched": false,
+			"material_class": 1,
+			"name": "R1_FerroArmor_2",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				553,
+				550
+			]
+		},
+		{
+			"is_latched": true,
 			"material_class": 1,
 			"name": "R1_FerroArmor_3",
 			"prefab_id": "ferro_armor",
 			"screen_xy": [
-				568,
-				468
+				702,
+				221
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 2,
+			"name": "R1_RailDart_1",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				827,
+				309
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 1,
+			"name": "R1_FerroArmor_0",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				821,
+				291
 			]
 		},
 		{
 			"is_latched": false,
 			"material_class": 1,
-			"name": "R2_ProximityMine_1",
+			"name": "R2_ProximityMine_0",
 			"prefab_id": "proximity_mine",
 			"screen_xy": [
-				791,
-				367
+				654,
+				361
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 3,
+			"name": "R2_CopperCoil_4",
+			"prefab_id": "copper_eddy_coil",
+			"screen_xy": [
+				703,
+				629
 			]
 		},
 		{
 			"is_latched": false,
 			"material_class": 2,
-			"name": "R2_PairwiseLure_1",
+			"name": "R2_PairwiseLure_0",
 			"prefab_id": "pairwise_lure",
 			"screen_xy": [
-				820,
-				368
+				623,
+				361
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 3,
+			"name": "R2_CopperCoil_3",
+			"prefab_id": "copper_eddy_coil",
+			"screen_xy": [
+				616,
+				628
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 3,
+			"name": "R2_CopperCoil_5",
+			"prefab_id": "copper_eddy_coil",
+			"screen_xy": [
+				791,
+				630
 			]
 		},
 		{
 			"is_latched": false,
 			"material_class": 1,
-			"name": "R2_FerroArmor_2",
-			"prefab_id": "ferro_armor",
+			"name": "R1_SecurityTurret",
+			"prefab_id": "security_turret",
 			"screen_xy": [
-				697,
-				316
-			]
-		},
-		{
-			"is_latched": false,
-			"material_class": 1,
-			"name": "R2_FerroArmor_1",
-			"prefab_id": "ferro_armor",
-			"screen_xy": [
-				663,
-				315
-			]
-		},
-		{
-			"is_latched": false,
-			"material_class": 1,
-			"name": "R2_FerroArmor_0",
-			"prefab_id": "ferro_armor",
-			"screen_xy": [
-				628,
-				314
+				740,
+				592
 			]
 		}
 	]

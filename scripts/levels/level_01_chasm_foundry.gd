@@ -20,6 +20,8 @@ var firing_gate_idx: int = -1
 var drawbridge: StaticBody3D
 var breaker_block: RigidBody3D
 var rail_darts_l1: Array[RigidBody3D] = []
+var dart_spawns_l1: Array[Vector3] = []
+var dart_empty_timer_l1: float = 0.0
 var ballast_ring: MeshInstance3D
 var extract_ring: MeshInstance3D
 var ballast_gate_laser: MeshInstance3D
@@ -97,6 +99,7 @@ func _level_build() -> void:
 		Vector3(0.72, 0.36, -1.28), Vector3(1.44, 0.36, -1.24)
 	]
 	for i in range(dart_coords.size()):
+		dart_spawns_l1.append(dart_coords[i])
 		var d_rb := _spawn_level_prefab("rail_dart", "L1_RailDart_%d" % i, dart_coords[i])
 		rail_darts_l1.append(d_rb)
 
@@ -163,6 +166,26 @@ func _level_step(delta: float) -> void:
 			if vfx != null:
 				vfx.spawn_spark_burst(BREAKER_POS, Color(1.0, 0.78, 0.20), 28, 1.8)
 			_log_event("GATE 2 Chasm Breaker struck by 3x-Pulsed Railgun -> Drawbridge RAISED!")
+		else:
+			var avail_l1 := 0
+			for d_chk: RigidBody3D in rail_darts_l1:
+				if d_chk != null and is_instance_valid(d_chk):
+					var dp := d_chk.global_position
+					if d_chk.freeze or (absf(dp.x) < 3.5 and dp.z > -2.05 and dp.z < 0.15 and dp.y > 0.05):
+						avail_l1 += 1
+			if avail_l1 == 0:
+				dart_empty_timer_l1 += delta
+				if dart_empty_timer_l1 >= 1.6:
+					dart_empty_timer_l1 = 0.0
+					for i in range(rail_darts_l1.size()):
+						var dr := rail_darts_l1[i]
+						if dr != null and is_instance_valid(dr) and not dr.freeze:
+							dr.set_meta("solenoid_charged", false)
+							dr.linear_velocity = Vector3.ZERO
+							dr.angular_velocity = Vector3.ZERO
+							dr.global_position = dart_spawns_l1[i]
+			else:
+				dart_empty_timer_l1 = 0.0
 
 	# Animate Chasm Drawbridge rising to y = -0.40 m (y_top = 0.00 m flush!)
 	if chasm_breached and drawbridge != null:

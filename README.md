@@ -52,14 +52,17 @@ This repository contains **zero C++ code**. It consumes the prebuilt
 - **`scripts/magneto_hazards.gd` & `scripts/magneto_campaign.gd`**: Turret AI, kinetic slug
   pool, Volatile Canister radial blast shockwaves, Proximity Mine stealth disarm loop,
   Reactor Seed eddy-cooling, and Post-Run Salvage Scoreboard (`S / A / B / C` Rank).
-- **`scenes/levels/level_01..05.tscn` + `scripts/levels/level_01..05.gd` + `scripts/level_base.gd` + `scripts/level_select.gd`:**
+- **`scenes/levels/level_00_onboarding.tscn` + `scenes/levels/level_01..05.tscn` + `scripts/levels/level_00..05.gd` + `scripts/level_base.gd` + `scripts/level_select.gd`:**
+  - **Default Entry Experience — `Level 00: Magnetic Proving Grounds` (`run/main_scene`):**
+    A connected **6-Zone Progressive Human Onboarding Playground** (`Wake & Snap` -> `Polarity Railgun Arcade` -> `Wrecking Whip Bowling` -> `Ghost Mode Stealth` -> `Copper Feather-Drop & Violet AC Turbine` -> `Sky-Hoist Finale`) with **progressive control disclosure** (unlocking controls one capability at a time with celebratory chimes/toasts, `[F8]` veteran unlock-all), **live-highlighted interactive keycap chips**, and automatic ammo/weight dispensers so new players can never soft-lock.
+  - **Clean Human-First HUD (`[H]` 3-Mode Cycle):** Defaults to an uncluttered, resize-proof **Clean Player HUD** (compact Top-Left Magnetic Status Pill + fixed-width Top-Right Goal & Keycap Coach Card + Progress Bar leaving the center 3D arena unobstructed), cycling via `[H]` through `Clean Player HUD` -> `Pro Telemetry HUD` -> `Minimal Cinematic`.
   - **5 Progressive Capability-Gated Campaign Levels (`Tier 1` -> `Tier 5`)** where each level
     physically requires an escalating combination of `MC-CAP-001` capabilities (`L01` Chasm
     Foundry, `L02` Torque & Demolition, `L03` Silent Conduit, `L04` Cryo Drop-Shaft & Hoist,
     and `L05` Master Crucible 3-Room Gauntlet).
-  - **In-Game Campaign & Bot UAT Level Selector (`[G]` / `[F7]`):** Works across `L01`–`L05`,
-    `vertical_slice_vault.tscn`, and `multi_room_facility.tscn`, paired with `[F6]` Live Bot
-    UAT Autopilot and `[Enter / N]` next-level progression.
+  - **In-Game Campaign & Bot UAT Level Selector (`[G]` / `[F7]`):** Chains `L00 -> L01..L05` via
+    `[Enter / N]` and jumps across `[0–5]` (`L00`–`L05`), `[6]` `vertical_slice_vault.tscn`,
+    and `[7]` `multi_room_facility.tscn`, paired with `[F6]` Live Bot UAT Autopilot.
 - **`addons/magneto_playtester/` + `scenes/ai_playtest_suite.tscn` + `scenes/ai_uat_certification.tscn` + `tools/playtest_optimizer.py` + `tools/run_bot_uat.py`:**
   - Game-agnostic companion addon for any game built on `MagnetoForce` (`playtest_observer.gd`,
     `persona_agent.gd`, `parameter_injector.gd`, `visual_critic.gd`, `telemetry_critic.gd`,
@@ -89,6 +92,12 @@ First-time bootstrap (registers the GDExtension and `.tscn` prefabs with Godot):
 godot --headless --editor --quit --path .
 ```
 
+Launch the game (**`Level 00: Magnetic Proving Grounds` Interactive Onboarding** + **5 Progressive Campaign Levels `L01`–`L05`**; press `G` / `F7` anytime in-game to jump between levels, `H` to cycle `Clean / Pro / Minimal` HUD, or `F6` to watch Live Bot UAT):
+
+```bash
+godot --path .
+```
+
 Play the **Vault Sandbox & 10-Step Single-Object UAT Suite** interactively:
 
 ```bash
@@ -101,15 +110,10 @@ Play the **Connected 4-Room 3D Facility Heist** interactively (or press `F5` / `
 godot --path . scenes/multi_room_facility.tscn
 ```
 
-Play the **5 Progressive Capability-Gated Campaign Levels (`L01`–`L05`)** interactively (press `G` / `F7` anytime in-game to jump between levels, or `F6` to watch the Live Bot UAT solve any level):
+Run all automated headless verification suites, the **Multi-Persona AI Playtester**, the **Closed-Loop Optimizer**, and the **Two-Sided 6-Level (`L00`–`L05`) Bot UAT Certifier**:
 
 ```bash
-godot --path . scenes/levels/level_01_chasm_foundry.tscn
-```
-
-Run all automated headless verification suites, the **Multi-Persona AI Playtester**, the **Closed-Loop Optimizer**, and the **Two-Sided 5-Level Bot UAT Certifier**:
-
-```bash
+godot --headless --path . scenes/levels/level_00_onboarding.tscn
 godot --headless --path . scenes/vertical_slice_vault.tscn
 godot --headless --path . scenes/multi_room_facility.tscn
 godot --headless --path . scenes/levels/level_01_chasm_foundry.tscn
@@ -142,14 +146,15 @@ godot --path . scenes/vertical_slice_vault.tscn -- --ai-live
 | `[` / `]` | Adjust field strength (`0%` up to Workshop Solenoid cap `100%–155%`) |
 | `T` | Toggle CoM Trim Assist (`com_trim_assist`: upgraded `0.74–0.97` vs `0.00`) |
 | `U` | Open / Close **Salvage Workshop & Core Upgrade Hangar** (`[1–4]` purchase upgrades) |
-| `G` / `F7` | Open / Close **Campaign & Bot UAT Level Selector** (`[1–5]` Levels `L01`–`L05`, `[6]` Vault, `[7]` 4-Room Facility) |
+| `G` / `F7` | Open / Close **Campaign & Bot UAT Level Selector** (`[0]` Onboarding `L00`, `[1–5]` Levels `L01`–`L05`, `[6]` Vault, `[7]` 4-Room Facility) |
 | `F5` | Switch live between **Vault / 10-Step UAT Bay** and **4-Room Connected Facility Heist** |
 | `F6` | Cycle **Live AI Persona Autopilot** (`OFF -> SKIRMISHER -> HOARDER -> NOVICE -> OFF`) |
+| `F8` | Unlock all progressive controls immediately inside `Level 00` Onboarding |
 | `V` | Toggle 3D `MagnetoField` vector & ring debug overlay |
 | `P` | Toggle Campaign / Facility Salvage Scoreboard & Rank Report |
-| `Enter` / `N` | Advance to the next Single-Object UAT Step (`1 -> 10`) or next Progressive Campaign Level (`L01 -> L05`) |
+| `Enter` / `N` | Advance to the next Single-Object UAT Step (`1 -> 10`) or next Campaign Level (`L00 -> L01 -> ... -> L05`) |
 | `Backspace` / `B` | Return to the previous UAT Orientation Step |
-| `H` | Collapse / Expand (Hide / Show) the UAT Guide & Telemetry HUD |
+| `H` | Cycle HUD Mode (`Clean Player HUD` -> `Pro Telemetry HUD` -> `Minimal Cinematic`) |
 | `M` | Toggle between **Single-Object UAT Orientation Mode** and **Full Vault Campaign Mission** |
 | `F1` – `F4` | Jump directly to Sector 01–03 (Vault) or Room 01–04 (4-Room Facility) |
 | `R` | Reset current UAT step (in UAT Mode) or reload active mission |
@@ -264,15 +269,17 @@ Interactive runs in `vertical_slice_vault.tscn` start in **Single-Object UAT Mod
 9.4. **Closed-Loop Parameter & Geometry Sweeper (`parameter_injector.gd` + `tools/playtest_optimizer.py`):** Injects candidate `MagnetoField`, `.tscn` prefab (`break_force_scale`), and level-geometry overrides (`mine_stealth_dwell_s`, `mine_trigger_radius_m`, `ramp_funnel_width_m`, `doorway_aperture_shift_m`, `camera_low_backwall`), benchmarks all candidates at exact `60 Hz` sub-step physics (`6×` speed), and emits `reports/phase2_optimization_report.md` and `.json`.  
 9.5. **3D Camera-Occlusion & Rendered Keyframe Visual Critic (`visual_critic.gd`):** Samples 10 Hz Jolt 3D camera-to-Core wall occlusion, `DipoleAxisRing` clump occlusion, and viewport safe-frame bounds (`10%..90%`), and captures rendered Metal 4.0 PNG keyframes + VLM JSON ground-truth sidecars (`reports/keyframes/kf_01..04.{png,json}`).
 
-### 10. Five Progressive Capability-Gated Campaign Levels & Two-Sided Bot UAT (`scenes/levels/` & `tools/run_bot_uat.py`)
+### 10. Progressive Onboarding (`L00`), Five Capability-Gated Campaign Levels (`L01`–`L05`) & Two-Sided Bot UAT (`scenes/levels/` & `tools/run_bot_uat.py`)
 
-10.1. Each campaign level under `scenes/levels/` enforces **physical capability gates** verified by `uat_certifier.gd` across **27 automated physics episodes**:
-- **Positive Solvability UAT (`10 / 10` PASS):** Both `skirmisher` and `hoarder` personas solve `100%` of objectives on `L01`–`L05` with `0.00 s` stalls, `0` `NaN`/OOB poses, and `< 4%` camera wall occlusion (`Feel Score = 89.95 / 100.0`).
-- **Negative Capability-Ablation UAT (`17 / 17` PASS):** Disabling each required capability one-by-one proves that the corresponding physical gate stays strictly blocked (`completed == false`, zero unintended physics bypasses).
-- **Diegetic 3D World-Space Interlock Cues:** Every progressive level renders live high-emission 3D laser interlocks, piezo drop-shaft velocity rails, `6 Hz` AC sync beams, and `28°` ramp hoist-coupling guides so capability rules remain readable even with `[H]` HUD hidden.
+10.1. Launching the project boots directly into **`Level 00: Magnetic Proving Grounds` (`level_00_onboarding.tscn`)** with the **Clean Player HUD** (`hud_mode = 0`), teaching all 8 capabilities one zone at a time through interactive keycap chips that light up emerald on keypress, progressive control unlocking, forgiving automatic ammo/plate dispensers, and a `+1,000 CR` Graduation Bonus flowing via `[Enter / N]` into `L01`–`L05`.  
+10.2. Every level under `scenes/levels/` (`L00`–`L05`) enforces **physical capability gates** verified by `uat_certifier.gd` across **37 automated physics episodes**:
+- **Positive Solvability UAT (`12 / 12` PASS):** Both `skirmisher` and `hoarder` personas solve `100%` of objectives on `L00`–`L05` with `0.00 s` stalls, `0` `NaN`/OOB poses, and `2.78%` keyframe camera wall occlusion (`0.00%` off-frame).
+- **Negative Capability-Ablation UAT (`25 / 25` PASS):** Disabling each required capability one-by-one proves that the corresponding physical gate stays strictly blocked (`completed == false`, zero unintended physics bypasses).
+- **Diegetic 3D World-Space Interlock Cues & Clean 3-Mode `[H]` HUD:** Every progressive level pairs the uncluttered Clean Player HUD (`[H]` cycles `Clean -> Pro Telemetry -> Minimal`) with live high-emission 3D laser interlocks, floor spin-tachometer rings, piezo drop-shaft velocity rails, `6 Hz` AC sync beams, and sky-ramp hoist guides.
 
 | Level Scene (`.tscn`) | Tier | Physical Capability Gates Enforced | Negative Capability Ablations Verified (`BLOCKED`) |
 |---|---|---|---|
+| `levels/level_00_onboarding.tscn` | `Tier 0` (Default) | 6-Zone Guided Proving Grounds: `>= 27 kg` Golden Scale + Arcade Bullseye Railgun (`Q` + `E`) + Spin-Tachometer Bowling Whip (`J/L` + `Space`) + Ghost Stealth Mine (`Space`) + `-3.6 m` Copper Feather-Drop & Twin `6 Hz` Violet Turbines (`3`) + `26°` Sky-Hoist Finale (`Arrows`) | `no_scavenge`, `no_polarity_flip`, `no_pulse`, `no_whip_spin`, `no_stealth`, `no_eddy_brake`, `no_ac`, `no_tilt` |
 | `levels/level_01_chasm_foundry.tscn` | `Tier 1` | `>= 29.5 kg` Compound Ballast Plate + `0.86 m` Chasm Window Polarity Railgun (`Q` + `E` `3×` Pulse onto `0.84 m` North Breaker Tower) | `no_scavenge`, `no_polarity_flip`, `no_pulse` |
 | `levels/level_02_torque_demolition.tscn` | `Tier 2` | Equatorial Induction-Caged `AnisoSteelGirder` (`Arrow Keys` 3D Dipole Tilt) + `0.78 m` Slotted Window Centrifugal Whip (`J/L` Spin + `Space` Cut) | `no_tilt`, `no_whip_spin`, `no_stealth` |
 | `levels/level_03_silent_conduit.tscn` | `Tier 3` | Flux-Interlocked `1.28 m` Bare-Core Vent Duct (`Space` Armor Shed) + Dual `ProximityMine` Cold-Core Pairwise Lure Disarm + Twin `6.0 Hz` AC Rotors (`3`/`Tab`) | `no_stealth`, `no_ac` |

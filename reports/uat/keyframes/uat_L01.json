@@ -1,12 +1,12 @@
 {
 	"caption": "Level 01: Chasm Foundry — Live Bot UAT (skirmisher)",
-	"contrast_std": 0.179,
+	"contrast_std": 0.164,
 	"core_mass_kg": 25.0,
 	"core_screen_xy": [
-		739,
-		437
+		731,
+		435
 	],
-	"emissive_highlight_ratio": 0.084,
+	"emissive_highlight_ratio": 0.07,
 	"latched_count": 2,
 	"material_class_counts": {
 		"0": 1,
@@ -15,7 +15,7 @@
 		"3": 0,
 		"4": 0
 	},
-	"mean_luminance": 0.209,
+	"mean_luminance": 0.199,
 	"mode": 0,
 	"persona": "skirmisher",
 	"png_path": "res://reports/uat/keyframes/uat_L01.png",
@@ -29,23 +29,13 @@
 	"tick": 160,
 	"visible_objects": [
 		{
-			"is_latched": true,
-			"material_class": 1,
-			"name": "L1_FerroArmor_3",
-			"prefab_id": "ferro_armor",
-			"screen_xy": [
-				822,
-				461
-			]
-		},
-		{
 			"is_latched": false,
 			"material_class": 1,
 			"name": "L1_FerroArmor_2",
 			"prefab_id": "ferro_armor",
 			"screen_xy": [
-				648,
-				485
+				692,
+				498
 			]
 		},
 		{
@@ -54,8 +44,18 @@
 			"name": "L1_FerroArmor_1",
 			"prefab_id": "ferro_armor",
 			"screen_xy": [
-				678,
-				393
+				685,
+				398
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 1,
+			"name": "L1_FerroArmor_3",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				812,
+				463
 			]
 		},
 		{
@@ -64,8 +64,8 @@
 			"name": "L1_FerroArmor_4",
 			"prefab_id": "ferro_armor",
 			"screen_xy": [
-				842,
-				405
+				837,
+				409
 			]
 		},
 		{
@@ -74,7 +74,7 @@
 			"name": "L1_FerroArmor_0",
 			"prefab_id": "ferro_armor",
 			"screen_xy": [
-				655,
+				663,
 				388
 			]
 		},
@@ -85,7 +85,7 @@
 			"prefab_id": "ferro_armor",
 			"screen_xy": [
 				826,
-				366
+				368
 			]
 		},
 		{
@@ -94,7 +94,7 @@
 			"name": "L1_RailDart_4",
 			"prefab_id": "rail_dart",
 			"screen_xy": [
-				754,
+				729,
 				302
 			]
 		},
@@ -104,8 +104,8 @@
 			"name": "L1_RailDart_2",
 			"prefab_id": "rail_dart",
 			"screen_xy": [
-				617,
-				333
+				639,
+				317
 			]
 		},
 		{
@@ -114,8 +114,8 @@
 			"name": "L1_RailDart_3",
 			"prefab_id": "rail_dart",
 			"screen_xy": [
-				657,
-				314
+				619,
+				316
 			]
 		},
 		{
@@ -124,7 +124,7 @@
 			"name": "L1_RailDart_1",
 			"prefab_id": "rail_dart",
 			"screen_xy": [
-				600,
+				583,
 				332
 			]
 		},
@@ -134,8 +134,8 @@
 			"name": "L1_RailDart_0",
 			"prefab_id": "rail_dart",
 			"screen_xy": [
-				548,
-				335
+				543,
+				333
 			]
 		},
 		{
@@ -144,8 +144,8 @@
 			"name": "L1_ChasmBreakerTarget",
 			"prefab_id": "concrete_bulkhead",
 			"screen_xy": [
-				647,
-				102
+				643,
+				101
 			]
 		}
 	]

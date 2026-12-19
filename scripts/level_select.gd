@@ -9,7 +9,17 @@ extends Node
 
 const LEVEL_CATALOG := [
 	{
+		"key": KEY_0,
+		"alt_key": KEY_KP_0,
+		"num": "0",
+		"id": "L00",
+		"title": "Level 00 (Start Here): Magnetic Proving Grounds — Onboarding",
+		"caps": "Guided 6-Zone Tutorial — Progressive Controls, Arcade Railgun, Whip Bowling & Sky-Hoist",
+		"path": "res://scenes/levels/level_00_onboarding.tscn"
+	},
+	{
 		"key": KEY_1,
+		"alt_key": KEY_KP_1,
 		"num": "1",
 		"id": "L01",
 		"title": "Level 01 (Tier 1): Chasm Foundry",
@@ -79,8 +89,8 @@ func setup(parent_canvas: CanvasLayer, active_id: String = "") -> void:
 
 	panel = PanelContainer.new()
 	panel.name = "LevelSelectPanel"
-	panel.position = Vector2(140, 68)
-	panel.custom_minimum_size = Vector2(940, 500)
+	panel.position = Vector2(140, 56)
+	panel.custom_minimum_size = Vector2(960, 548)
 	panel.visible = false
 
 	var style := StyleBoxFlat.new()
@@ -122,7 +132,7 @@ func handle_key_input(keycode: Key, tree: SceneTree) -> bool:
 		close()
 		return true
 	for entry: Dictionary in LEVEL_CATALOG:
-		if int(entry["key"]) == int(keycode):
+		if int(entry["key"]) == int(keycode) or int(entry.get("alt_key", -1)) == int(keycode):
 			close()
 			tree.change_scene_to_file(String(entry["path"]))
 			return true
@@ -132,7 +142,7 @@ func handle_key_input(keycode: Key, tree: SceneTree) -> bool:
 func next_level_path_for(level_id: String) -> String:
 	for i in range(LEVEL_CATALOG.size()):
 		var entry: Dictionary = LEVEL_CATALOG[i]
-		if String(entry["id"]) == level_id and i + 1 < 5:
+		if String(entry["id"]) == level_id and i + 1 < 6:
 			return String((LEVEL_CATALOG[i + 1] as Dictionary)["path"])
 	return ""
 
@@ -152,5 +162,5 @@ func _refresh_text() -> void:
 		lines.append("       Required Capabilities: %s" % String(entry["caps"]))
 	lines.append("")
 	lines.append("----------------------------------------------------------------------")
-	lines.append("Press [1-7] to Launch Level   |   [F6] In-Level Live Bot UAT   |   [G / Esc] Close")
+	lines.append("Press [0-7] to Launch Level   |   [F6] In-Level Live Bot UAT   |   [G / Esc] Close")
 	label.text = "\n".join(lines)

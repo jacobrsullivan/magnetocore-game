@@ -43,15 +43,15 @@
 		}
 	],
 	"engine_guardrails": {
-		"apply_usec_p95": 43.0,
+		"apply_usec_p95": 41.0,
 		"budget_limit_ms": 1.0,
-		"eval_usec_p50": 12.0,
-		"eval_usec_p95": 25.0,
+		"eval_usec_p50": 11.0,
+		"eval_usec_p95": 21.0,
 		"nan_or_oob_events": 0,
 		"peak_active_bodies": 28,
 		"peak_clamped_ratio": 0.727,
 		"pr5_pr8_pass": true,
-		"total_field_p95_ms": 0.068
+		"total_field_p95_ms": 0.062
 	},
 	"episodes": [
 		{
@@ -326,7 +326,7 @@
 		{
 			"action": "C++ field solver has >10x headroom under chaotic multi-persona AI play; safe to add cosmetic particle/shader polish.",
 			"detector": "PR-5 / PR-8 Engine Envelope Guardrail",
-			"evidence": "MagnetoField p95 cost = 68.0 us (eval 25.0 us + apply 43.0 us, 6.8% of 1000 us mobile cap), peak active bodies = 28, NaN/OOB = 0.",
+			"evidence": "MagnetoField p95 cost = 62.0 us (eval 21.0 us + apply 41.0 us, 6.2% of 1000 us mobile cap), peak active bodies = 28, NaN/OOB = 0.",
 			"id": "REC-PR8-BUDGET",
 			"severity": "INFO"
 		}

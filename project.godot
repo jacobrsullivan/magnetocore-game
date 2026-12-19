@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="MagnetoCore: Breach & Salvage"
-run/main_scene="res://scenes/vertical_slice_vault.tscn"
+run/main_scene="res://scenes/levels/level_00_onboarding.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 run/max_fps=60
 

@@ -1,12 +1,12 @@
 {
 	"caption": "Level 02: Torque & Demolition — Live Bot UAT (skirmisher)",
-	"contrast_std": 0.19,
+	"contrast_std": 0.174,
 	"core_mass_kg": 20.0,
 	"core_screen_xy": [
 		726,
 		431
 	],
-	"emissive_highlight_ratio": 0.082,
+	"emissive_highlight_ratio": 0.071,
 	"latched_count": 0,
 	"material_class_counts": {
 		"0": 0,
@@ -15,7 +15,7 @@
 		"3": 0,
 		"4": 0
 	},
-	"mean_luminance": 0.193,
+	"mean_luminance": 0.186,
 	"mode": 0,
 	"persona": "skirmisher",
 	"png_path": "res://reports/uat/keyframes/uat_L02.png",

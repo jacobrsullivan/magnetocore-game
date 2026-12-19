@@ -457,7 +457,7 @@ func _level_get_objectives() -> Array[Dictionary]:
 			"id": "l5_r2_eddy_drop",
 			"label": "3. [Room B] Descend -3.6m Copper Drop-Shaft with Active Eddy Airbraking (<5.6 m/s)",
 			"verb": "eddy_shaft",
-			"target_pos": Vector3(0.0, 0.55, -2.0) if (core.global_position.z > -3.1 and absf(core.global_position.x) > 1.75) else R2_SHAFT_POS,
+			"target_pos": Vector3(0.0, 0.55, -1.8) if (core.global_position.y > -0.2 and absf(core.global_position.x) > 1.65) else R2_SHAFT_POS,
 			"completed": r2_drop_done,
 			"priority": 3
 		},

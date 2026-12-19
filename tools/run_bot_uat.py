@@ -4,11 +4,11 @@
 """Two-Sided Automated Bot UAT Certification Orchestrator (`tools/run_bot_uat.py`).
 
 Executes:
-  1. Full headless Two-Sided Bot UAT Matrix across Progressive Levels `L01..L05`
+  1. Full headless Two-Sided Bot UAT Matrix across Progressive Levels `L00..L05`
      (Positive `skirmisher` + `hoarder` solvability & feel runs + Negative capability-ablation
      anti-bypass proofs at 6x exact 60 Hz Jolt physics).
   2. Rendered Metal 4.0 keyframe capture pass (`--keyframes-only`) saving 1 PNG + VLM JSON
-     evidence sidecar per level under `reports/uat/keyframes/uat_L01..L05.{png,json}`.
+     evidence sidecar per level under `reports/uat/keyframes/uat_L00..L05.{png,json}`.
   3. Merges visual keyframe evidence into `reports/uat_certification_report.{md,json}`.
 """
 
@@ -70,7 +70,7 @@ def main() -> int:
     payload = json.loads(main_json.read_text(encoding="utf-8"))
 
     if not args.skip_keyframes:
-        print("[BOT-UAT] Capturing rendered Metal 4.0 UAT evidence keyframes for L01..L05...", flush=True)
+        print("[BOT-UAT] Capturing rendered Metal 4.0 UAT evidence keyframes for L00..L05...", flush=True)
         cmd_kf = [
             godot_bin,
             "--path",

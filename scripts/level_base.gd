@@ -43,10 +43,42 @@ var hud_label: Label
 var event_label: Label
 var banner_panel: PanelContainer
 var banner_label: Label
+var status_panel: PanelContainer
+var status_panel_style: StyleBoxFlat
+var status_title_lbl: Label
+var status_badge_lbl: Label
+var status_meta_lbl: Label
+var status_nav_lbl: Label
+var coach_panel: PanelContainer
+var coach_panel_style: StyleBoxFlat
+var coach_step_lbl: Label
+var coach_title_lbl: Label
+var coach_hint_lbl: Label
+var coach_keys_box: HFlowContainer
+var coach_prog_bar: ProgressBar
+var coach_prog_fill_style: StyleBoxFlat
+var coach_prog_lbl: Label
+var toast_panel: PanelContainer
+var toast_panel_style: StyleBoxFlat
+var toast_label: Label
+var minimal_hint_lbl: Label
 var waypoint_beacon: MeshInstance3D
 
 var is_headless: bool = false
 var ui_collapsed: bool = false
+var hud_mode: int = 0 # 0 = Clean Player HUD (default), 1 = Pro Telemetry, 2 = Minimal Cinematic
+var toast_timer: float = 0.0
+var _last_ctrl_snapshot: Dictionary = {}
+var unlocked_controls: Dictionary = {
+	"drive": true,
+	"polarity": true,
+	"pulse": true,
+	"spin": true,
+	"stealth": true,
+	"ac": true,
+	"tilt": true,
+	"workshop": true
+}
 var step_count: int = 0
 var elapsed_time: float = 0.0
 var level_complete: bool = false
@@ -247,38 +279,235 @@ func _setup_hud() -> void:
 	hud_canvas.name = "LevelHUD"
 	add_child(hud_canvas)
 
+	# 1. Pro Telemetry Labels (visible only in hud_mode == 1 via [H])
 	hud_label = Label.new()
 	hud_label.position = Vector2(16, 12)
-	hud_label.add_theme_font_size_override("font_size", 16)
+	hud_label.visible = false
+	hud_label.add_theme_font_size_override("font_size", 15)
 	hud_label.add_theme_color_override("font_color", Color(0.92, 0.97, 1.0))
 	hud_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
 	hud_label.add_theme_constant_override("outline_size", 3)
 	hud_canvas.add_child(hud_label)
 
 	event_label = Label.new()
-	event_label.position = Vector2(16, 700)
-	event_label.add_theme_font_size_override("font_size", 15)
+	event_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	event_label.position = Vector2(16, -180)
+	event_label.visible = false
+	event_label.add_theme_font_size_override("font_size", 14)
 	event_label.add_theme_color_override("font_color", Color(0.55, 0.95, 0.80))
 	event_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
 	event_label.add_theme_constant_override("outline_size", 3)
 	hud_canvas.add_child(event_label)
 
+	# 2. Clean Player HUD — Compact Top-Left Magnetic Status Card (fixed compact width, never blocks center!)
+	status_panel = PanelContainer.new()
+	status_panel.name = "CleanStatusCard"
+	status_panel.position = Vector2(16, 14)
+	status_panel.custom_minimum_size = Vector2(348, 0)
+	status_panel_style = StyleBoxFlat.new()
+	status_panel_style.bg_color = Color(0.04, 0.08, 0.14, 0.88)
+	status_panel_style.border_color = Color(0.16, 0.88, 1.0, 0.92)
+	status_panel_style.set_border_width_all(2)
+	status_panel_style.set_corner_radius_all(10)
+	status_panel_style.content_margin_left = 14
+	status_panel_style.content_margin_right = 14
+	status_panel_style.content_margin_top = 10
+	status_panel_style.content_margin_bottom = 10
+	status_panel.add_theme_stylebox_override("panel", status_panel_style)
+
+	var status_vbox := VBoxContainer.new()
+	status_vbox.add_theme_constant_override("separation", 4)
+	status_title_lbl = Label.new()
+	status_title_lbl.add_theme_font_size_override("font_size", 15)
+	status_title_lbl.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0))
+	status_vbox.add_child(status_title_lbl)
+
+	status_badge_lbl = Label.new()
+	status_badge_lbl.add_theme_font_size_override("font_size", 15)
+	status_badge_lbl.add_theme_color_override("font_color", Color(0.18, 0.92, 1.0))
+	status_vbox.add_child(status_badge_lbl)
+
+	status_meta_lbl = Label.new()
+	status_meta_lbl.add_theme_font_size_override("font_size", 13)
+	status_meta_lbl.add_theme_color_override("font_color", Color(0.78, 0.86, 0.95))
+	status_vbox.add_child(status_meta_lbl)
+
+	status_nav_lbl = Label.new()
+	status_nav_lbl.add_theme_font_size_override("font_size", 12)
+	status_nav_lbl.add_theme_color_override("font_color", Color(0.52, 0.66, 0.80))
+	status_vbox.add_child(status_nav_lbl)
+
+	status_panel.add_child(status_vbox)
+	hud_canvas.add_child(status_panel)
+
+	# 3. Clean Player HUD — Compact Top-Right Goal & Live Keycap Coach Card (fixed 412 px width!)
+	coach_panel = PanelContainer.new()
+	coach_panel.name = "GoalCoachCard"
+	coach_panel.anchor_left = 1.0
+	coach_panel.anchor_right = 1.0
+	coach_panel.anchor_top = 0.0
+	coach_panel.anchor_bottom = 0.0
+	coach_panel.offset_left = -428.0
+	coach_panel.offset_right = -16.0
+	coach_panel.offset_top = 14.0
+	coach_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	coach_panel.custom_minimum_size = Vector2(412, 0)
+
+	coach_panel_style = StyleBoxFlat.new()
+	coach_panel_style.bg_color = Color(0.04, 0.08, 0.14, 0.90)
+	coach_panel_style.border_color = Color(0.22, 0.94, 0.66, 0.92)
+	coach_panel_style.set_border_width_all(2)
+	coach_panel_style.set_corner_radius_all(10)
+	coach_panel_style.content_margin_left = 15
+	coach_panel_style.content_margin_right = 15
+	coach_panel_style.content_margin_top = 11
+	coach_panel_style.content_margin_bottom = 12
+	coach_panel.add_theme_stylebox_override("panel", coach_panel_style)
+
+	var coach_vbox := VBoxContainer.new()
+	coach_vbox.add_theme_constant_override("separation", 6)
+
+	coach_step_lbl = Label.new()
+	coach_step_lbl.add_theme_font_size_override("font_size", 12)
+	coach_step_lbl.add_theme_color_override("font_color", Color(0.28, 0.96, 0.70))
+	coach_vbox.add_child(coach_step_lbl)
+
+	coach_title_lbl = Label.new()
+	coach_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coach_title_lbl.custom_minimum_size = Vector2(380, 0)
+	coach_title_lbl.add_theme_font_size_override("font_size", 17)
+	coach_title_lbl.add_theme_color_override("font_color", Color(0.97, 0.99, 1.0))
+	coach_vbox.add_child(coach_title_lbl)
+
+	coach_hint_lbl = Label.new()
+	coach_hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coach_hint_lbl.custom_minimum_size = Vector2(380, 0)
+	coach_hint_lbl.add_theme_font_size_override("font_size", 13)
+	coach_hint_lbl.add_theme_color_override("font_color", Color(0.73, 0.87, 0.98))
+	coach_vbox.add_child(coach_hint_lbl)
+
+	coach_keys_box = HFlowContainer.new()
+	coach_keys_box.custom_minimum_size = Vector2(380, 0)
+	coach_keys_box.add_theme_constant_override("h_separation", 6)
+	coach_keys_box.add_theme_constant_override("v_separation", 6)
+	coach_vbox.add_child(coach_keys_box)
+
+	var prog_vbox := VBoxContainer.new()
+	prog_vbox.add_theme_constant_override("separation", 3)
+	coach_prog_bar = ProgressBar.new()
+	coach_prog_bar.min_value = 0.0
+	coach_prog_bar.max_value = 1.0
+	coach_prog_bar.value = 0.0
+	coach_prog_bar.show_percentage = false
+	coach_prog_bar.custom_minimum_size = Vector2(380, 9)
+	var prog_bg := StyleBoxFlat.new()
+	prog_bg.bg_color = Color(0.10, 0.16, 0.24, 0.95)
+	prog_bg.set_corner_radius_all(4)
+	coach_prog_bar.add_theme_stylebox_override("background", prog_bg)
+	coach_prog_fill_style = StyleBoxFlat.new()
+	coach_prog_fill_style.bg_color = Color(0.22, 0.94, 0.64, 0.96)
+	coach_prog_fill_style.set_corner_radius_all(4)
+	coach_prog_bar.add_theme_stylebox_override("fill", coach_prog_fill_style)
+	prog_vbox.add_child(coach_prog_bar)
+
+	coach_prog_lbl = Label.new()
+	coach_prog_lbl.add_theme_font_size_override("font_size", 12)
+	coach_prog_lbl.add_theme_color_override("font_color", Color(0.62, 0.94, 0.78))
+	prog_vbox.add_child(coach_prog_lbl)
+	coach_vbox.add_child(prog_vbox)
+
+	coach_panel.add_child(coach_vbox)
+	hud_canvas.add_child(coach_panel)
+
+	# 4. Celebratory Milestone / Power-Unlock Toast Pill (top-center, auto-fades!)
+	toast_panel = PanelContainer.new()
+	toast_panel.name = "UnlockToast"
+	toast_panel.anchor_left = 0.5
+	toast_panel.anchor_right = 0.5
+	toast_panel.anchor_top = 0.0
+	toast_panel.anchor_bottom = 0.0
+	toast_panel.offset_left = -200.0
+	toast_panel.offset_right = 200.0
+	toast_panel.offset_top = 14.0
+	toast_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	toast_panel.visible = false
+	toast_panel_style = StyleBoxFlat.new()
+	toast_panel_style.bg_color = Color(0.05, 0.14, 0.18, 0.95)
+	toast_panel_style.border_color = Color(0.28, 0.98, 0.68, 0.98)
+	toast_panel_style.set_border_width_all(2)
+	toast_panel_style.set_corner_radius_all(18)
+	toast_panel_style.content_margin_left = 18
+	toast_panel_style.content_margin_right = 18
+	toast_panel_style.content_margin_top = 8
+	toast_panel_style.content_margin_bottom = 8
+	toast_panel.add_theme_stylebox_override("panel", toast_panel_style)
+	toast_label = Label.new()
+	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_label.add_theme_font_size_override("font_size", 15)
+	toast_label.add_theme_color_override("font_color", Color(0.95, 1.0, 0.97))
+	toast_panel.add_child(toast_label)
+	hud_canvas.add_child(toast_panel)
+
+	# 5. Minimal / Cinematic Corner Whisper (hud_mode == 2)
+	minimal_hint_lbl = Label.new()
+	minimal_hint_lbl.position = Vector2(16, 12)
+	minimal_hint_lbl.visible = false
+	minimal_hint_lbl.add_theme_font_size_override("font_size", 13)
+	minimal_hint_lbl.add_theme_color_override("font_color", Color(0.70, 0.82, 0.94, 0.82))
+	minimal_hint_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.85))
+	minimal_hint_lbl.add_theme_constant_override("outline_size", 2)
+	hud_canvas.add_child(minimal_hint_lbl)
+
+	# 6. Centered Victory / Level Clear Modal Banner
 	banner_panel = PanelContainer.new()
-	banner_panel.position = Vector2(240, 260)
-	banner_panel.custom_minimum_size = Vector2(760, 170)
+	banner_panel.anchor_left = 0.5
+	banner_panel.anchor_right = 0.5
+	banner_panel.anchor_top = 0.5
+	banner_panel.anchor_bottom = 0.5
+	banner_panel.offset_left = -370.0
+	banner_panel.offset_right = 370.0
+	banner_panel.offset_top = -92.0
+	banner_panel.offset_bottom = 92.0
+	banner_panel.custom_minimum_size = Vector2(740, 174)
 	banner_panel.visible = false
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.10, 0.16, 0.94)
+	style.bg_color = Color(0.04, 0.10, 0.16, 0.95)
 	style.border_color = Color(0.22, 0.95, 0.62, 0.96)
 	style.set_border_width_all(3)
-	style.set_corner_radius_all(8)
-	style.set_content_margin_all(18)
+	style.set_corner_radius_all(12)
+	style.set_content_margin_all(20)
 	banner_panel.add_theme_stylebox_override("panel", style)
 	banner_label = Label.new()
-	banner_label.add_theme_font_size_override("font_size", 20)
+	banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner_label.add_theme_font_size_override("font_size", 19)
 	banner_label.add_theme_color_override("font_color", Color(0.94, 1.0, 0.96))
 	banner_panel.add_child(banner_label)
 	hud_canvas.add_child(banner_panel)
+
+
+func show_toast(msg: String, accent: Color = Color(0.25, 0.96, 0.66), duration_s: float = 2.8) -> void:
+	toast_timer = duration_s
+	if toast_panel != null and toast_label != null and not is_headless:
+		toast_label.text = msg
+		toast_panel_style.border_color = accent
+		toast_label.add_theme_color_override("font_color", accent.lerp(Color.WHITE, 0.55))
+		toast_panel.visible = true
+
+
+func unlock_control(ctrl_key: String, toast_msg: String = "") -> void:
+	var was_unlocked := bool(unlocked_controls.get(ctrl_key, true))
+	unlocked_controls[ctrl_key] = true
+	if not was_unlocked and toast_msg != "":
+		show_toast(toast_msg, Color(1.0, 0.84, 0.26), 3.0)
+		if audio != null:
+			audio.play_mine_disarmed()
+
+
+func unlock_all_controls(toast_msg: String = "") -> void:
+	for k: String in unlocked_controls.keys():
+		unlocked_controls[k] = true
+	if toast_msg != "":
+		show_toast(toast_msg, Color(0.25, 0.94, 1.0), 2.4)
 
 
 func _make_mat(
@@ -564,21 +793,30 @@ func _unhandled_input(event: InputEvent) -> void:
 
 		match k.keycode:
 			KEY_Q:
+				if not bool(unlocked_controls.get("polarity", true)):
+					return
 				field.polarity = -field.polarity
 				if audio != null:
 					audio.play_polarity_flip(field.polarity)
 				_log_event("INPUT  Polarity -> %+d" % field.polarity)
 			KEY_E:
+				if not bool(unlocked_controls.get("pulse", true)):
+					return
 				field.trigger_pulse()
 				if audio != null:
 					audio.play_pulse()
 				if vfx != null:
 					vfx.spawn_spark_burst(core.global_position, Color(1.0, 0.85, 0.25), 24, 1.5)
 			KEY_1:
-				field.set_mode(0)
+				if bool(unlocked_controls.get("ac", true)) or bool(unlocked_controls.get("pulse", true)):
+					field.set_mode(0)
 			KEY_2:
+				if not bool(unlocked_controls.get("pulse", true)):
+					return
 				field.trigger_pulse()
 			KEY_3, KEY_TAB:
+				if not bool(unlocked_controls.get("ac", true)):
+					return
 				field.set_mode(2)
 				field.set_ac_freq(6.0)
 				_log_event("INPUT  Switched to AC Mode (6.0 Hz)")
@@ -587,13 +825,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_V:
 				field.debug_draw_enabled = not field.debug_draw_enabled
 			KEY_U:
-				if workshop != null:
+				if (bool(unlocked_controls.get("workshop", true)) or level_complete) and workshop != null:
 					workshop.toggle_open()
 			KEY_G, KEY_F7:
 				if level_select != null:
 					level_select.toggle_open()
 			KEY_H:
-				ui_collapsed = not ui_collapsed
+				hud_mode = (hud_mode + 1) % 3
+				ui_collapsed = (hud_mode == 2)
+			KEY_F8:
+				unlock_all_controls("All Controls Unlocked!")
 			KEY_F5:
 				get_tree().change_scene_to_file("res://scenes/vertical_slice_vault.tscn")
 			KEY_F6:
@@ -617,6 +858,10 @@ func _physics_process(delta: float) -> void:
 	if not level_complete:
 		elapsed_time += delta
 	spin_input_window = maxf(0.0, spin_input_window - delta)
+	if toast_timer > 0.0:
+		toast_timer = maxf(0.0, toast_timer - delta)
+		if toast_timer <= 0.0 and toast_panel != null:
+			toast_panel.visible = false
 
 	if not _relatch_timers.is_empty():
 		var expired: Array = []
@@ -734,20 +979,23 @@ func _update_waypoint_and_completion() -> void:
 
 	if all_done and not level_complete:
 		level_complete = true
-		_award("level_clear_bonus", 500 + level_tier * 150)
+		unlock_all_controls()
+		if audio != null:
+			audio.play_extraction_complete()
+		_award("level_clear_bonus", 1000 if level_tier == 0 else (500 + level_tier * 150))
 		if not run_credits_banked and workshop != null:
 			run_credits_banked = true
 			workshop.deposit_credits(salvage_credits, true)
 		_log_event("CLEARED %s (+%d CR)!" % [level_title, salvage_credits])
 		if banner_panel != null and banner_label != null and not is_headless and not ai_autonomous_mode:
 			var nxt: String = String(level_select.next_level_path_for(level_id)) if level_select != null else ""
-			var nxt_hint := "Press [Enter / N] for Next Level" if nxt != "" else "CAMPAIGN MASTERED! Press [G] for Level Select"
+			var nxt_hint := "Press [Enter / N] to Launch Next Mission" if nxt != "" else "CAMPAIGN MASTERED! Press [G] for Level Select"
 			banner_label.text = "\n".join([
-				"=== %s CLEARED! ===" % level_title.to_upper(),
-				"Time: %.1f s   |   Peak Clump: %.1f kg   |   Salvage Banked: +%d CR" % [
+				"MISSION COMPLETE  •  %s" % level_title.to_upper(),
+				"Clear Time: %.1f s   •   Peak Clump: %.1f kg   •   Salvage Banked: +%d CR" % [
 					elapsed_time, peak_assembly_mass, salvage_credits
 				],
-				"%s   |   [R] Replay   |   [U] Salvage Workshop" % nxt_hint
+				"%s   |   [U] Upgrade Core   |   [R] Replay" % nxt_hint
 			])
 			banner_panel.visible = true
 
@@ -783,33 +1031,40 @@ func _apply_drive_with_traction(move_vec: Vector3, max_mass_scale: float) -> voi
 
 
 func _handle_interactive_controls(delta: float) -> void:
+	_last_ctrl_snapshot.clear()
 	_handle_camera_orbit_keys(delta)
-	var move := Vector3.ZERO
-	if Input.is_key_pressed(KEY_W): move.z -= 1.0
-	if Input.is_key_pressed(KEY_S): move.z += 1.0
-	if Input.is_key_pressed(KEY_A): move.x -= 1.0
-	if Input.is_key_pressed(KEY_D): move.x += 1.0
-	if move.length_squared() > 0.0:
-		move = move.rotated(Vector3.UP, cam_yaw).normalized()
-		_apply_drive_with_traction(move, max_mass_drive_scale)
+	if bool(unlocked_controls.get("drive", true)):
+		var move := Vector3.ZERO
+		if Input.is_key_pressed(KEY_W): move.z -= 1.0
+		if Input.is_key_pressed(KEY_S): move.z += 1.0
+		if Input.is_key_pressed(KEY_A): move.x -= 1.0
+		if Input.is_key_pressed(KEY_D): move.x += 1.0
+		if move.length_squared() > 0.0:
+			move = move.rotated(Vector3.UP, cam_yaw).normalized()
+			_apply_drive_with_traction(move, max_mass_drive_scale)
 
-	var spin_mass_scale := clampf(float(field.get_assembly_mass()) / 24.0, 1.0, 1.85)
-	if Input.is_key_pressed(KEY_J):
-		spin_input_window = 1.80
-		if core.angular_velocity.y < 5.6:
-			core.apply_torque(Vector3(0.0, spin_torque * core.mass * spin_mass_scale, 0.0))
-	if Input.is_key_pressed(KEY_L):
-		spin_input_window = 1.80
-		if core.angular_velocity.y > -5.6:
-			core.apply_torque(Vector3(0.0, -spin_torque * core.mass * spin_mass_scale, 0.0))
+	if bool(unlocked_controls.get("spin", true)):
+		var spin_mass_scale := clampf(float(field.get_assembly_mass()) / 24.0, 1.0, 1.85)
+		if Input.is_key_pressed(KEY_J):
+			spin_input_window = 1.80
+			if core.angular_velocity.y < 5.6:
+				core.apply_torque(Vector3(0.0, spin_torque * core.mass * spin_mass_scale, 0.0))
+		if Input.is_key_pressed(KEY_L):
+			spin_input_window = 1.80
+			if core.angular_velocity.y > -5.6:
+				core.apply_torque(Vector3(0.0, -spin_torque * core.mass * spin_mass_scale, 0.0))
 
-	var tilt_rate := 1.9 * delta
-	if Input.is_key_pressed(KEY_UP):    tilt_pitch = clampf(tilt_pitch - tilt_rate, -1.2, 1.2)
-	if Input.is_key_pressed(KEY_DOWN):  tilt_pitch = clampf(tilt_pitch + tilt_rate, -1.2, 1.2)
-	if Input.is_key_pressed(KEY_LEFT):  tilt_roll  = clampf(tilt_roll + tilt_rate, -1.2, 1.2)
-	if Input.is_key_pressed(KEY_RIGHT): tilt_roll  = clampf(tilt_roll - tilt_rate, -1.2, 1.2)
+	if bool(unlocked_controls.get("tilt", true)):
+		var tilt_rate := 1.9 * delta
+		if Input.is_key_pressed(KEY_UP):    tilt_pitch = clampf(tilt_pitch - tilt_rate, -1.2, 1.2)
+		if Input.is_key_pressed(KEY_DOWN):  tilt_pitch = clampf(tilt_pitch + tilt_rate, -1.2, 1.2)
+		if Input.is_key_pressed(KEY_LEFT):  tilt_roll  = clampf(tilt_roll + tilt_rate, -1.2, 1.2)
+		if Input.is_key_pressed(KEY_RIGHT): tilt_roll  = clampf(tilt_roll - tilt_rate, -1.2, 1.2)
 
-	field.field_enabled = not Input.is_key_pressed(KEY_SPACE)
+	if bool(unlocked_controls.get("stealth", true)):
+		field.field_enabled = not Input.is_key_pressed(KEY_SPACE)
+	else:
+		field.field_enabled = true
 
 
 func _update_camera(delta: float) -> void:
@@ -831,28 +1086,40 @@ func _update_hud() -> void:
 	var mode_names := ["DC", "PULSE (3x)", "AC (%.1f Hz)" % field.get_ac_freq()]
 	var m_idx := clampi(field.get_mode(), 0, 2)
 	var banked_val: int = workshop.get_banked_credits() if workshop != null else 0
-	event_label.visible = not ui_collapsed
 
-	var title_str := "%s (Tier %d/5)" % [level_title, level_tier]
+	var tier_tag := "ONBOARDING" if level_tier == 0 else ("Tier %d/5" % level_tier)
+	var title_str := "%s (%s)" % [level_title, tier_tag]
 	if ai_autopilot_idx > 0 and live_ai_agent != null:
-		title_str += " | BOT UAT: %s [%s]" % [
-			ai_autopilot_personas[ai_autopilot_idx].to_upper(),
-			String(live_ai_agent.get("active_skill"))
-		]
+		title_str += " • AI: %s" % ai_autopilot_personas[ai_autopilot_idx].to_upper()
 	elif ai_autonomous_mode:
-		title_str += " | BOT UAT CERTIFICATION"
-	if mine_detonations >= 2 and not level_complete:
-		title_str += " | HOLD [SPACE] STEALTH!"
+		title_str += " • BOT UAT"
 
-	if ui_collapsed:
-		hud_label.text = "%s | Mass: %.1f kg | Time: %.1fs | [G] Levels | [F6] Bot UAT | [H] Show UI" % [
-			title_str, field.get_assembly_mass(), elapsed_time
-		]
+	var show_clean := (hud_mode == 0)
+	var show_pro := (hud_mode == 1)
+	var show_min := (hud_mode == 2)
+	if status_panel != null:
+		status_panel.visible = show_clean
+	if coach_panel != null:
+		coach_panel.visible = show_clean and not level_complete
+	if hud_label != null:
+		hud_label.visible = show_pro
+	if event_label != null:
+		event_label.visible = show_pro
+	if minimal_hint_lbl != null:
+		minimal_hint_lbl.visible = show_min
+
+	if show_min:
+		minimal_hint_lbl.text = "%s   •   [G] Levels   [H] Show HUD" % level_title
 		return
 
+	if show_clean:
+		_update_clean_player_hud(title_str, banked_val)
+		return
+
+	# Pro Telemetry Mode (hud_mode == 1)
 	var lines := PackedStringArray([
-		"=== MAGNETOCORE CAMPAIGN | %s ===" % title_str,
-		"Capabilities : %s | Time: %.1f s | Run: %d CR (Bank: %d CR) | [G] Level Select [U] Workshop" % [
+		"=== MAGNETOCORE PRO TELEMETRY | %s ===" % title_str,
+		"Capabilities : %s | Time: %.1f s | Run: %d CR (Bank: %d CR) | [G] Level Select [U] Workshop [H] HUD Mode" % [
 			level_subtitle, elapsed_time, salvage_credits, banked_val
 		],
 		"Core Field   : %s (%3.0f%%, %+d, %s) | Mass: %.1f kg (%d latched) | Tilt: (%.2f, %.2f) | Emitters: %d/8" % [
@@ -868,9 +1135,218 @@ func _update_hud() -> void:
 			"X" if bool(o.get("completed", false)) else " ",
 			String(o.get("label", o.get("id", "Objective")))
 		])
-	lines.append("Controls: [WASD] Drive [Arrows] Tilt [J/L] Spin [Q] Flip [E] Pulse [Space] Stealth [3] AC [G] Levels [F6] Bot UAT [H] Hide")
+	lines.append("Controls: [WASD] Drive [Arrows] Tilt [J/L] Spin [Q] Flip [E] Pulse [Space] Stealth [3] AC [G] Levels [F6] Bot UAT [H] HUD Mode")
 	hud_label.text = "\n".join(lines)
 	event_label.text = "--- LIVE CAPABILITY & BOT UAT TELEMETRY ---\n" + "\n".join(recent_events)
+
+
+func _update_clean_player_hud(title_str: String, banked_val: int) -> void:
+	var badge_text := "● MAGNET ON  •  BLUE ATTRACT (+)"
+	var badge_col := Color(0.18, 0.90, 1.0)
+	if not field.field_enabled:
+		badge_text = "◌ GHOST STEALTH  •  MAGNET OFF"
+		badge_col = Color(0.55, 0.74, 0.92)
+	elif field.get_mode() == 1:
+		var p_word := "REPEL BLAST (-)" if field.polarity < 0 else "ATTRACT SURGE (+)"
+		badge_text = "⚡ 3x PULSE BOOST  •  %s" % p_word
+		badge_col = Color(1.0, 0.84, 0.24)
+	elif field.get_mode() == 2:
+		badge_text = "〰 AC RESONANCE WAVE  •  %.0f Hz" % field.get_ac_freq()
+		badge_col = Color(0.82, 0.42, 1.0)
+	elif field.polarity < 0:
+		badge_text = "● MAGNET ON  •  RED REPEL (-)"
+		badge_col = Color(1.0, 0.28, 0.54)
+
+	status_panel_style.border_color = Color(badge_col.r, badge_col.g, badge_col.b, 0.92)
+	status_title_lbl.text = title_str
+	status_badge_lbl.text = badge_text
+	status_badge_lbl.add_theme_color_override("font_color", badge_col)
+
+	var total_cr := banked_val if run_credits_banked else (banked_val + salvage_credits)
+	status_meta_lbl.text = "Attached: %d pcs (%.0f kg)   •   Salvage: %d CR" % [
+		field.get_latched_count(), field.get_assembly_mass(), total_cr
+	]
+	var nav_items := PackedStringArray(["[G] Levels", "[R] Retry", "[H] HUD"])
+	if bool(unlocked_controls.get("workshop", true)):
+		nav_items.append("[U] Upgrades")
+	nav_items.append("[F6] Watch AI")
+	status_nav_lbl.text = "   ".join(nav_items)
+
+	if level_complete or coach_panel == null:
+		return
+
+	var card := _level_get_coach_card()
+	if card.is_empty():
+		card = _build_default_coach_card()
+
+	coach_step_lbl.text = String(card.get("step", "CURRENT GOAL"))
+	coach_title_lbl.text = String(card.get("title", "Reach the glowing Extraction Ring"))
+	coach_hint_lbl.text = String(card.get("hint", "Follow the floating emerald beacon."))
+
+	var accent: Color = card.get("accent", Color(0.24, 0.94, 0.66))
+	coach_panel_style.border_color = Color(accent.r, accent.g, accent.b, 0.92)
+	coach_step_lbl.add_theme_color_override("font_color", accent)
+	coach_prog_fill_style.bg_color = accent
+	coach_prog_bar.value = clampf(float(card.get("progress", 0.0)), 0.0, 1.0)
+	coach_prog_lbl.text = String(card.get("progress_text", ""))
+
+	var key_specs: Array = card.get("keys", [])
+	_rebuild_keycap_chips(key_specs)
+
+
+func _is_control_tag_pressed(tag: String) -> bool:
+	var drv: Vector2 = _last_ctrl_snapshot.get("drive_xz", Vector2.ZERO)
+	match tag:
+		"drive":
+			return (
+				Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A)
+				or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D)
+				or drv.length() > 0.15
+			)
+		"polarity":
+			return Input.is_key_pressed(KEY_Q) or field.polarity < 0
+		"pulse":
+			return Input.is_key_pressed(KEY_E) or field.get_mode() == 1
+		"spin":
+			return (
+				Input.is_key_pressed(KEY_J) or Input.is_key_pressed(KEY_L)
+				or absf(float(_last_ctrl_snapshot.get("spin_yaw", 0.0))) > 0.1
+			)
+		"stealth":
+			return Input.is_key_pressed(KEY_SPACE) or (not field.field_enabled)
+		"ac":
+			return Input.is_key_pressed(KEY_3) or Input.is_key_pressed(KEY_TAB) or field.get_mode() == 2
+		"tilt":
+			var tt: Vector2 = _last_ctrl_snapshot.get("tilt_target", Vector2.ZERO)
+			return (
+				Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_DOWN)
+				or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT)
+				or Vector2(tilt_pitch, tilt_roll).length() > 0.28 or tt.length() > 0.25
+			)
+		"camera":
+			return (
+				Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_X)
+				or Input.is_key_pressed(KEY_C) or Input.is_key_pressed(KEY_F)
+			)
+	return false
+
+
+func _rebuild_keycap_chips(specs: Array) -> void:
+	if coach_keys_box == null:
+		return
+	while coach_keys_box.get_child_count() > specs.size():
+		var extra := coach_keys_box.get_child(coach_keys_box.get_child_count() - 1)
+		coach_keys_box.remove_child(extra)
+		extra.queue_free()
+	while coach_keys_box.get_child_count() < specs.size():
+		var chip := PanelContainer.new()
+		var c_style := StyleBoxFlat.new()
+		c_style.set_border_width_all(1)
+		c_style.set_corner_radius_all(6)
+		c_style.content_margin_left = 8
+		c_style.content_margin_right = 8
+		c_style.content_margin_top = 4
+		c_style.content_margin_bottom = 4
+		chip.add_theme_stylebox_override("panel", c_style)
+		var c_lbl := Label.new()
+		c_lbl.add_theme_font_size_override("font_size", 12)
+		chip.add_child(c_lbl)
+		coach_keys_box.add_child(chip)
+
+	for i in range(specs.size()):
+		var spec: Dictionary = specs[i]
+		var chip_node := coach_keys_box.get_child(i) as PanelContainer
+		var chip_style := chip_node.get_theme_stylebox("panel") as StyleBoxFlat
+		var chip_lbl := chip_node.get_child(0) as Label
+		var is_lit := _is_control_tag_pressed(String(spec.get("tag", "")))
+		if is_lit:
+			chip_style.bg_color = Color(0.10, 0.42, 0.30, 0.98)
+			chip_style.border_color = Color(0.32, 1.0, 0.68, 1.0)
+			chip_lbl.add_theme_color_override("font_color", Color(0.95, 1.0, 0.96))
+		else:
+			chip_style.bg_color = Color(0.09, 0.14, 0.22, 0.95)
+			chip_style.border_color = Color(0.34, 0.56, 0.80, 0.85)
+			chip_lbl.add_theme_color_override("font_color", Color(0.84, 0.93, 1.0))
+		chip_lbl.text = "%s %s" % [String(spec.get("key", "")), String(spec.get("label", ""))]
+
+
+func _build_default_coach_card() -> Dictionary:
+	var objs := _level_get_objectives()
+	var total := maxi(1, objs.size())
+	var done_cnt := 0
+	var active_obj: Dictionary = {}
+	for o: Dictionary in objs:
+		if bool(o.get("completed", false)):
+			done_cnt += 1
+		elif active_obj.is_empty():
+			active_obj = o
+
+	if active_obj.is_empty():
+		return {
+			"step": "MISSION COMPLETE",
+			"title": "All goals cleared!",
+			"hint": "Press [Enter] for the next level or [U] to upgrade your Core.",
+			"keys": [],
+			"progress": 1.0,
+			"progress_text": "%d / %d Goals Completed" % [total, total]
+		}
+
+	var verb := String(active_obj.get("verb", "navigate"))
+	var raw_lbl := String(active_obj.get("label", "Advance to the next zone"))
+	# Strip leading numbering like "1. " for cleaner presentation
+	if raw_lbl.length() > 3 and raw_lbl[1] == "." and raw_lbl[2] == " ":
+		raw_lbl = raw_lbl.substr(3)
+
+	var hint := "Follow the glowing emerald waypoint beacon."
+	var keys: Array = [{"key": "[WASD]", "label": "Roll", "tag": "drive"}]
+	var prog := float(done_cnt) / float(total)
+	var prog_txt := "Goal %d of %d" % [mini(done_cnt + 1, total), total]
+
+	match verb:
+		"ballast_plate":
+			var req_m := float(active_obj.get("required_mass_kg", 30.0))
+			hint = "Roll over steel discs to snap them on, then park on the glowing scale ring."
+			prog = clampf((field.get_assembly_mass() - 20.0) / maxf(1.0, req_m - 20.0), 0.0, 1.0)
+			prog_txt = "Magnetic Scale: %.1f / %.1f kg" % [field.get_assembly_mass(), req_m]
+		"railgun":
+			hint = "Snap red/blue Rail-Darts in Attract (+), aim at target, then press [Q] + [E] to fire!"
+			keys.append({"key": "[Q]", "label": "Repel", "tag": "polarity"})
+			keys.append({"key": "[E]", "label": "3x Shot", "tag": "pulse"})
+		"caged_aniso":
+			hint = "Park by the cage and hold [Arrow Keys] to tilt your magnetic beam across the gap."
+			keys.append({"key": "[ARROWS]", "label": "Tilt Beam", "tag": "tilt"})
+		"whip":
+			hint = "Snap grey steel plates, hold [J] or [L] to spin fast, then tap [Space] to sling them!"
+			keys.append({"key": "[J / L]", "label": "Spin Up", "tag": "spin"})
+			keys.append({"key": "[SPACE]", "label": "Release", "tag": "stealth"})
+			prog = clampf(absf(core.angular_velocity.y) / 3.4, 0.0, 1.0)
+			prog_txt = "Whip Spin Speed: %3.0f%%" % (prog * 100.0)
+		"shed_duct", "stealth_mine":
+			hint = "Hold [Space] to turn off your magnet and glide past sensors & mines undetected."
+			keys.append({"key": "[Hold SPACE]", "label": "Ghost Mode", "tag": "stealth"})
+		"ac_lock":
+			hint = "Move near the violet turbines and press [3] (or [Tab]) for 6 Hz AC Resonance Waves."
+			keys.append({"key": "[3 / Tab]", "label": "AC Wave", "tag": "ac"})
+		"eddy_shaft", "eddy_cool":
+			hint = "Keep your magnet ON near copper coils to induce smooth magnetic eddy braking & cooling."
+			if verb == "eddy_cool":
+				prog = clampf((100.0 - seed_instability) / 68.0, 0.0, 1.0)
+				prog_txt = "Seed Temperature: %.0f%% (Target <= 32%%)" % seed_instability
+		"hoist_climb":
+			hint = "Hold [Up Arrow] on the glass ramp to lock onto the overhead magnetic hoist rings!"
+			keys.append({"key": "[ARROWS]", "label": "Tilt Hoist", "tag": "tilt"})
+
+	if mine_detonations >= 2:
+		hint = "Mine detected your active magnet! Hold [SPACE] to go dark and disarm it safely."
+
+	return {
+		"step": "GOAL %d OF %d" % [mini(done_cnt + 1, total), total],
+		"title": raw_lbl,
+		"hint": hint,
+		"keys": keys,
+		"progress": prog,
+		"progress_text": prog_txt
+	}
 
 
 func _cycle_live_ai_autopilot() -> void:
@@ -928,6 +1404,7 @@ func playtest_get_uat_manifest() -> Dictionary:
 
 
 func playtest_apply_controls(ctrl: Dictionary, delta: float) -> void:
+	_last_ctrl_snapshot = ctrl
 	var drive_xz: Vector2 = ctrl.get("drive_xz", Vector2.ZERO)
 	if drive_xz.length_squared() > 0.0001:
 		var move3 := Vector3(drive_xz.x, 0.0, drive_xz.y)
@@ -995,6 +1472,10 @@ func _level_status_line() -> String:
 
 func _level_get_objectives() -> Array[Dictionary]:
 	return []
+
+
+func _level_get_coach_card() -> Dictionary:
+	return {}
 
 
 func _level_get_uat_manifest() -> Dictionary:

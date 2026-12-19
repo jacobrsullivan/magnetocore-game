@@ -1,12 +1,12 @@
 {
 	"caption": "Level 04: Cryo Drop-Shaft & Hoist — Live Bot UAT (skirmisher)",
-	"contrast_std": 0.191,
+	"contrast_std": 0.18,
 	"core_mass_kg": 20.0,
 	"core_screen_xy": [
 		682,
 		432
 	],
-	"emissive_highlight_ratio": 0.079,
+	"emissive_highlight_ratio": 0.069,
 	"latched_count": 0,
 	"material_class_counts": {
 		"0": 0,
@@ -15,7 +15,7 @@
 		"3": 8,
 		"4": 4
 	},
-	"mean_luminance": 0.209,
+	"mean_luminance": 0.203,
 	"mode": 0,
 	"persona": "skirmisher",
 	"png_path": "res://reports/uat/keyframes/uat_L04.png",

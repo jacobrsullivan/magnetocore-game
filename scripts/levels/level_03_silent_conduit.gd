@@ -16,6 +16,7 @@ extends "res://scripts/level_base.gd"
 ##      once `< 1.5 rad` in DC/Pulse and stalls).
 
 var duct_cleared: bool = false
+var duct_shutter_passed: bool = false
 var mines_disarmed: Array[bool] = [false, false]
 var conduit_unlocked: bool = false
 var ac_unlocked: bool = false
@@ -38,7 +39,7 @@ var duct_laser_top: MeshInstance3D
 var duct_laser_mid: MeshInstance3D
 var ac_sync_laser: MeshInstance3D
 
-const DUCT_ENTRY := Vector3(0.0, 0.55, 2.55)
+const DUCT_ENTRY := Vector3(0.0, 0.55, 1.15)
 const DUCT_EXIT := Vector3(0.0, 0.55, -1.85)
 const AC_AIM_POS := Vector3(0.0, 0.55, -13.1)
 const EXTRACT_POS := Vector3(0.0, 0.55, -18.8)
@@ -125,18 +126,20 @@ func _level_step(delta: float) -> void:
 	# 1. Bare-Core Vent Duct + Active-Flux Interlock Shutter (opens ONLY when Core field is DARK / Stealth!)
 	var near_duct := core.global_position.z > -1.4 and core.global_position.z < 3.6
 	var flux_silent := (not field.field_enabled) and (field.get_latched_count() == 0)
-	_set_door_open(duct_shutter_idx, duct_cleared or (near_duct and flux_silent))
+	if flux_silent and core.global_position.z < 0.42:
+		duct_shutter_passed = true
+	_set_door_open(duct_shutter_idx, duct_cleared or duct_shutter_passed or (near_duct and flux_silent))
 	var pulse_l3 := 0.6 + 0.4 * sin(elapsed_time * 14.0)
 	if duct_cleared:
 		_set_laser_bar_state(duct_laser_top, Color.BLACK, 0.0, 0.0, false)
 		_set_laser_bar_state(duct_laser_mid, Color.BLACK, 0.0, 0.0, false)
-	elif flux_silent:
+	elif flux_silent or duct_shutter_passed:
 		_set_laser_bar_state(duct_laser_top, Color(0.20, 0.92, 1.0), 0.28, 1.1, true)
 		_set_laser_bar_state(duct_laser_mid, Color(0.20, 0.92, 1.0), 0.28, 1.1, true)
 	else:
 		_set_laser_bar_state(duct_laser_top, Color(1.0, 0.16, 0.14), 0.90, 2.5 + pulse_l3 * 1.3, true)
 		_set_laser_bar_state(duct_laser_mid, Color(1.0, 0.16, 0.14), 0.90, 2.5 + pulse_l3 * 1.3, true)
-	if not duct_cleared and core.global_position.z < -1.1 and not field.field_enabled:
+	if not duct_cleared and duct_shutter_passed and core.global_position.z < -0.95:
 		duct_cleared = true
 		_award("l3_duct", 300)
 		_log_event("GATE 1 Silent Bare-Core Vent Duct traversed!")

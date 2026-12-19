@@ -8,7 +8,7 @@
 
 | Metric | Measured | Target / Bound | Status |
 |---|---|---|---|
-| `MagnetoField` Eval + Apply (p95) | `0.068 ms` (`25.0 us` + `43.0 us`) | `<= 1.000 ms` | `PASS` |
+| `MagnetoField` Eval + Apply (p95) | `0.062 ms` (`21.0 us` + `41.0 us`) | `<= 1.000 ms` | `PASS` |
 | Peak Active Magnetic Bodies | `28` | `<= 64` | `PASS` |
 | Peak Near-Field Clamp Activation | `72.7%` | Bounded safety net | `INFO` |
 | Non-Finite (`NaN`/`Inf`) or OOB Poses | `0` | `0` | `PASS` |
@@ -54,5 +54,5 @@
   - *Evidence:* `skirmisher` (ablation=`no_stealth`) triggered 10 Proximity Mine detonation(s) in `VaultSlice` (stealth HUD prompt=true), confirming active-flux mines punish non-stealth approach.
   - *Recommended Enhancement:* Cold-Core Stealth (`Space`) enforced and `[HOLD SPACE: STEALTH!]` HUD telegraph surfaced after 2nd detonation.
 - **[INFO] `REC-PR8-BUDGET` (PR-5 / PR-8 Engine Envelope Guardrail)**
-  - *Evidence:* MagnetoField p95 cost = 68.0 us (eval 25.0 us + apply 43.0 us, 6.8% of 1000 us mobile cap), peak active bodies = 28, NaN/OOB = 0.
+  - *Evidence:* MagnetoField p95 cost = 62.0 us (eval 21.0 us + apply 41.0 us, 6.2% of 1000 us mobile cap), peak active bodies = 28, NaN/OOB = 0.
   - *Recommended Enhancement:* C++ field solver has >10x headroom under chaotic multi-persona AI play; safe to add cosmetic particle/shader polish.

@@ -1,0 +1,172 @@
+{
+	"caption": "Proving Grounds: Magnetic Onboarding — Live Bot UAT (skirmisher)",
+	"contrast_std": 0.227,
+	"core_mass_kg": 28.0,
+	"core_screen_xy": [
+		743,
+		444
+	],
+	"emissive_highlight_ratio": 0.136,
+	"latched_count": 4,
+	"material_class_counts": {
+		"0": 3,
+		"1": 6,
+		"2": 5,
+		"3": 0,
+		"4": 0
+	},
+	"mean_luminance": 0.268,
+	"mode": 0,
+	"persona": "skirmisher",
+	"png_path": "res://reports/uat/keyframes/uat_L00.png",
+	"polarity": 1,
+	"resolution": [
+		1440,
+		900
+	],
+	"scene": "L00",
+	"tag": "uat_L00",
+	"tick": 84,
+	"visible_objects": [
+		{
+			"is_latched": false,
+			"material_class": 2,
+			"name": "L0_ArcadeDart_3",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				772,
+				382
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 2,
+			"name": "L0_ArcadeDart_2",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				696,
+				368
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 2,
+			"name": "L0_ArcadeDart_1",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				732,
+				336
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 2,
+			"name": "L0_ArcadeDart_4",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				829,
+				397
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 1,
+			"name": "L0_Z1Armor_0",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				583,
+				548
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 1,
+			"name": "L0_Z1Armor_1",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				559,
+				546
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 2,
+			"name": "L0_ArcadeDart_0",
+			"prefab_id": "rail_dart",
+			"screen_xy": [
+				599,
+				359
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L0_Z1Armor_2",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				507,
+				513
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L0_Z1Armor_5",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				1060,
+				534
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L0_Z1Armor_3",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				1087,
+				610
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L0_Z1Armor_4",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				1110,
+				569
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 0,
+			"name": "L0_ArcadePylon_1",
+			"prefab_id": "concrete_bulkhead",
+			"screen_xy": [
+				703,
+				138
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 0,
+			"name": "L0_ArcadePylon_2",
+			"prefab_id": "concrete_bulkhead",
+			"screen_xy": [
+				763,
+				137
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 0,
+			"name": "L0_ArcadePylon_0",
+			"prefab_id": "concrete_bulkhead",
+			"screen_xy": [
+				642,
+				139
+			]
+		}
+	]
+}

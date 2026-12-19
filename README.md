@@ -3,6 +3,9 @@
 **3D Tactical Magnetic Salvage & Extraction Game** built on the standalone
 [`MagnetoForce`](../magno-engine) (`v0.3.0`) GDExtension addon for Godot 4 + Jolt Physics.
 
+- **Play Live in Browser (WebAssembly + WebGL2 on Vercel):** https://magnetocore.vercel.app
+- **Export Web Bundle Locally:** `./tools/export_web.sh` (outputs a Vercel-ready `web/` bundle with `COOP/COEP` `SharedArrayBuffer` headers via `export/web_shell.html` and `export/vercel.json`)
+
 ---
 
 ## Architecture: Clean Engine / Game Separation

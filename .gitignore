@@ -1,8 +1,11 @@
 # Godot 4+ cache & import artifacts
 .godot/
 .import/
-export_presets.cfg
 *.translation
+
+# Generated WebAssembly export bundle & Vercel CLI link dir
+web/
+.vercel/
 
 # OS metadata
 .DS_Store

@@ -73,6 +73,7 @@ func setup(headless: bool) -> void:
 
 	player = AudioStreamPlayer.new()
 	player.name = "MagnetoSynthPlayer"
+	player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	player.volume_db = -6.0
 	var gen := AudioStreamGenerator.new()
 	gen.mix_rate = MIX_RATE

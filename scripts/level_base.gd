@@ -419,17 +419,19 @@ func _setup_hud() -> void:
 	coach_panel.add_child(coach_vbox)
 	hud_canvas.add_child(coach_panel)
 
-	# 4. Celebratory Milestone / Power-Unlock Toast Pill (top-center, auto-fades!)
+	# 4. Celebratory Milestone / Power-Unlock Toast Pill (bottom-center, zero overlap on narrow windows!)
 	toast_panel = PanelContainer.new()
 	toast_panel.name = "UnlockToast"
 	toast_panel.anchor_left = 0.5
 	toast_panel.anchor_right = 0.5
-	toast_panel.anchor_top = 0.0
-	toast_panel.anchor_bottom = 0.0
-	toast_panel.offset_left = -200.0
-	toast_panel.offset_right = 200.0
-	toast_panel.offset_top = 14.0
+	toast_panel.anchor_top = 1.0
+	toast_panel.anchor_bottom = 1.0
+	toast_panel.offset_left = -210.0
+	toast_panel.offset_right = 210.0
+	toast_panel.offset_top = -58.0
+	toast_panel.offset_bottom = -16.0
 	toast_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	toast_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	toast_panel.visible = false
 	toast_panel_style = StyleBoxFlat.new()
 	toast_panel_style.bg_color = Color(0.05, 0.14, 0.18, 0.95)
@@ -1170,20 +1172,20 @@ func _update_hud() -> void:
 
 
 func _update_clean_player_hud(title_str: String, banked_val: int) -> void:
-	var badge_text := "● MAGNET ON  •  BLUE ATTRACT (+)"
+	var badge_text := "[ON] MAGNET  •  BLUE ATTRACT (+)"
 	var badge_col := Color(0.18, 0.90, 1.0)
 	if not field.field_enabled:
-		badge_text = "◌ GHOST STEALTH  •  MAGNET OFF"
+		badge_text = "[OFF] GHOST STEALTH  •  MAGNET DARK"
 		badge_col = Color(0.55, 0.74, 0.92)
 	elif field.get_mode() == 1:
 		var p_word := "REPEL BLAST (-)" if field.polarity < 0 else "ATTRACT SURGE (+)"
-		badge_text = "⚡ 3x PULSE BOOST  •  %s" % p_word
+		badge_text = "[3x] PULSE BOOST  •  %s" % p_word
 		badge_col = Color(1.0, 0.84, 0.24)
 	elif field.get_mode() == 2:
-		badge_text = "〰 AC RESONANCE WAVE  •  %.0f Hz" % field.get_ac_freq()
+		badge_text = "[AC] RESONANCE WAVE  •  %.0f Hz" % field.get_ac_freq()
 		badge_col = Color(0.82, 0.42, 1.0)
 	elif field.polarity < 0:
-		badge_text = "● MAGNET ON  •  RED REPEL (-)"
+		badge_text = "[ON] MAGNET  •  RED REPEL (-)"
 		badge_col = Color(1.0, 0.28, 0.54)
 
 	status_panel_style.border_color = Color(badge_col.r, badge_col.g, badge_col.b, 0.92)

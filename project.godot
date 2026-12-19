@@ -25,3 +25,7 @@ window/dpi/allow_hidpi=true
 
 common/physics_ticks_per_second=60
 3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+renderer/rendering_method.web="gl_compatibility"

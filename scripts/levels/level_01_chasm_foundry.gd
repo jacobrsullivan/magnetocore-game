@@ -61,8 +61,9 @@ func _level_build() -> void:
 	# 0.86 m Ballistic Chasm Window at z = -2.10 m (y = 0.46 .. 1.32 m):
 	# Core (1.00 m diameter sphere) is geometrically blocked from climbing into the chasm (0.86 m < 1.00 m!),
 	# while 3x-Pulsed RailDarts arc cleanly through the 0.86 m window onto the 0.84 m North Breaker Tower!
-	_spawn_static_box("L1_ChasmLowerCurb", Vector3(0.0, 0.23, -2.10), Vector3(15.2, 0.46, 0.30), Vector3.ZERO, Color(0.24, 0.28, 0.36), Color(0.85, 0.35, 0.12))
-	_spawn_static_box("L1_ChasmUpperLintel", Vector3(0.0, 1.75, -2.10), Vector3(15.2, 0.86, 0.30), Vector3.ZERO, Color(0.20, 0.24, 0.32))
+	_spawn_static_box("L1_ChasmLowerCurb", Vector3(0.0, 0.23, -2.10), Vector3(15.2, 0.46, 0.30), Vector3.ZERO, Color(0.24, 0.28, 0.36), Color(0.85, 0.35, 0.12), 0.0)
+	var l1_lintel := _spawn_static_box("L1_ChasmUpperLintel", Vector3(0.0, 1.75, -2.10), Vector3(15.2, 0.86, 0.30), Vector3.ZERO, Color(0.20, 0.24, 0.32), Color.BLACK, 0.0)
+	_attach_anti_vault_cap(l1_lintel, 0.86, 16.0, 6.0)
 
 	# Sunken Chasm Moat Floor (z = -2.1 .. -7.25 m, y_top = -2.8 m)
 	_spawn_static_box("L1_ChasmMoatFloor", Vector3(0.0, -3.2, -4.68), Vector3(15.6, 0.8, 5.5), Vector3.ZERO, Color(0.07, 0.09, 0.13))
@@ -159,6 +160,9 @@ func _level_step(delta: float) -> void:
 				curb.position.y = -0.60
 			if lintel != null:
 				lintel.position.y = 4.60
+				var l1_cap := lintel.get_node_or_null("AntiVaultShield") as CollisionShape3D
+				if l1_cap != null:
+					l1_cap.disabled = true
 			if ped != null:
 				ped.position.y = -0.60
 			if breaker_block != null:

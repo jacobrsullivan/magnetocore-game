@@ -562,6 +562,29 @@ func _spawn_static_box(
 	return sb
 
 
+func _attach_anti_vault_cap(
+	sb: StaticBody3D,
+	body_height_y: float,
+	span_x: float = 16.0,
+	cap_height: float = 6.0
+) -> CollisionShape3D:
+	if sb == null:
+		return null
+	if sb.physics_material_override == null:
+		var pmat := PhysicsMaterial.new()
+		pmat.friction = 0.0
+		pmat.bounce = 0.0
+		sb.physics_material_override = pmat
+	var cap_cs := CollisionShape3D.new()
+	cap_cs.name = "AntiVaultShield"
+	var cap_box := BoxShape3D.new()
+	cap_box.size = Vector3(span_x, cap_height, 0.42)
+	cap_cs.shape = cap_box
+	cap_cs.position = Vector3(0.0, body_height_y * 0.5 + cap_height * 0.5, 0.0)
+	sb.add_child(cap_cs)
+	return cap_cs
+
+
 func _spawn_blast_door(
 	node_name: String,
 	pos: Vector3,
@@ -571,11 +594,13 @@ func _spawn_blast_door(
 ) -> int:
 	var sb := _spawn_static_box(
 		node_name, pos, Vector3(width_x, height_y, 0.34),
-		Vector3.ZERO, col, col * 0.9
+		Vector3.ZERO, col, col * 0.9, 0.0
 	)
+	var shield_cs := _attach_anti_vault_cap(sb, height_y, width_x + 12.0, 6.0)
 	var idx := blast_doors.size()
 	blast_doors.append({
 		"body": sb,
+		"shield": shield_cs,
 		"base_y": pos.y,
 		"height_y": height_y,
 		"open": false
@@ -585,7 +610,11 @@ func _spawn_blast_door(
 
 func _set_door_open(door_idx: int, is_open_val: bool) -> void:
 	if door_idx >= 0 and door_idx < blast_doors.size():
-		(blast_doors[door_idx] as Dictionary)["open"] = is_open_val
+		var entry := blast_doors[door_idx] as Dictionary
+		entry["open"] = is_open_val
+		var shield_cs := entry.get("shield") as CollisionShape3D
+		if shield_cs != null:
+			shield_cs.disabled = is_open_val
 
 
 func _is_door_open(door_idx: int) -> bool:

@@ -96,8 +96,9 @@ func _level_build() -> void:
 	_spawn_static_box("L5_EastWall", Vector3(7.7, -0.8, -19.5), Vector3(0.4, 5.4, 50.6), Vector3.ZERO, Color(0.14, 0.17, 0.23))
 
 	# West Side-Chasm Moat (x = -7.5 .. -2.4 m, 0.86 m Ballistic Window y = 0.46..1.32 m blocks 1.00 m Core sphere 100% while passing 3x-Pulsed RailDarts!)
-	_spawn_static_box("L5_WestChasmCurb", Vector3(-4.9, 0.23, -2.95), Vector3(5.1, 0.46, 0.30), Vector3.ZERO, Color(0.24, 0.28, 0.36), Color(0.88, 0.35, 0.14))
-	_spawn_static_box("L5_WestChasmLintel", Vector3(-4.9, 1.75, -2.95), Vector3(5.1, 0.86, 0.30), Vector3.ZERO, Color(0.20, 0.24, 0.32))
+	_spawn_static_box("L5_WestChasmCurb", Vector3(-4.9, 0.23, -2.95), Vector3(5.1, 0.46, 0.30), Vector3.ZERO, Color(0.24, 0.28, 0.36), Color(0.88, 0.35, 0.14), 0.0)
+	var l5_w_lintel := _spawn_static_box("L5_WestChasmLintel", Vector3(-4.9, 1.75, -2.95), Vector3(5.1, 0.86, 0.30), Vector3.ZERO, Color(0.20, 0.24, 0.32), Color.BLACK, 0.0)
+	_attach_anti_vault_cap(l5_w_lintel, 0.86, 5.3, 6.0)
 	_spawn_static_box("L5_WestAisleGuard", Vector3(-2.35, 0.52, -5.85), Vector3(0.26, 1.04, 5.5), Vector3.ZERO, Color(0.22, 0.26, 0.34))
 	_spawn_static_box("L5_WestChasmFloor", Vector3(-4.9, -2.6, -5.7), Vector3(5.3, 0.6, 5.8), Vector3.ZERO, Color(0.07, 0.09, 0.13))
 	_spawn_static_box("L5_WestBreakerLedge", Vector3(-4.2, 0.42, -7.35), Vector3(3.8, 0.84, 2.4), Vector3.ZERO, Color(0.20, 0.24, 0.30), Color(0.85, 0.22, 0.16))
@@ -105,8 +106,9 @@ func _level_build() -> void:
 	west_breaker.mass = 24.0
 
 	# East Slotted Demolition Window & Bulkhead Plinth (x = +2.4 .. +7.5 m, sealed flush to GateAB at z = -8.5 m!)
-	_spawn_static_box("L5_EastTrenchCurb", Vector3(4.9, 0.15, -3.35), Vector3(5.1, 0.30, 0.30), Vector3.ZERO, Color(0.26, 0.24, 0.22), Color(0.90, 0.45, 0.12))
-	_spawn_static_box("L5_EastTrenchLintel", Vector3(4.9, 1.23, -3.35), Vector3(5.1, 0.30, 0.30), Vector3.ZERO, Color(0.20, 0.22, 0.28))
+	_spawn_static_box("L5_EastTrenchCurb", Vector3(4.9, 0.15, -3.35), Vector3(5.1, 0.30, 0.30), Vector3.ZERO, Color(0.26, 0.24, 0.22), Color(0.90, 0.45, 0.12), 0.0)
+	var l5_e_lintel := _spawn_static_box("L5_EastTrenchLintel", Vector3(4.9, 1.23, -3.35), Vector3(5.1, 0.30, 0.30), Vector3.ZERO, Color(0.20, 0.22, 0.28), Color.BLACK, 0.0)
+	_attach_anti_vault_cap(l5_e_lintel, 0.30, 5.3, 6.0)
 	_spawn_static_box("L5_EastAisleGuard", Vector3(2.35, 0.52, -5.95), Vector3(0.26, 1.04, 5.3), Vector3.ZERO, Color(0.22, 0.26, 0.34))
 	_spawn_static_box("L5_EastBulkheadFloor", Vector3(4.9, -0.32, -5.95), Vector3(5.1, 0.8, 5.3), Vector3.ZERO, Color(0.16, 0.18, 0.24))
 	east_bulkhead = _spawn_level_prefab("concrete_bulkhead", "L5_EastTrenchBulkhead", EAST_BULKHEAD_POS)

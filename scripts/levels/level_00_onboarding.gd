@@ -110,9 +110,11 @@ func _level_build() -> void:
 	# ZONE 1 (z = +5.8 .. -0.35 m) & ZONE 2 APRON (z = -0.35 .. -2.35 m)
 	# =========================================================================
 	_spawn_static_box("L0_Z1Z2Floor", Vector3(0.0, -0.4, 1.75), Vector3(14.8, 0.8, 8.4), Vector3.ZERO, Color(0.12, 0.15, 0.21))
-	_spawn_static_box("L0_SouthRim", Vector3(0.0, 0.32, 5.85), Vector3(14.8, 0.64, 0.4), Vector3.ZERO, Color(0.15, 0.19, 0.26))
-	_spawn_static_box("L0_Z1Z2WestWall", Vector3(-7.3, 0.85, -1.5), Vector3(0.4, 1.9, 15.2), Vector3.ZERO, Color(0.15, 0.19, 0.26))
-	_spawn_static_box("L0_Z1Z2EastWall", Vector3(7.3, 0.85, -1.5), Vector3(0.4, 1.9, 15.2), Vector3.ZERO, Color(0.15, 0.19, 0.26))
+	_spawn_static_box("L0_SouthRim", Vector3(0.0, 0.32, 5.85), Vector3(14.8, 0.64, 0.4), Vector3.ZERO, Color(0.15, 0.19, 0.26), Color.BLACK, 0.0)
+	var w12_w := _spawn_static_box("L0_Z1Z2WestWall", Vector3(-7.3, 0.85, -1.5), Vector3(0.4, 1.9, 15.2), Vector3.ZERO, Color(0.15, 0.19, 0.26), Color.BLACK, 0.0)
+	var w12_e := _spawn_static_box("L0_Z1Z2EastWall", Vector3(7.3, 0.85, -1.5), Vector3(0.4, 1.9, 15.2), Vector3.ZERO, Color(0.15, 0.19, 0.26), Color.BLACK, 0.0)
+	_add_perimeter_tall_cap(w12_w, 1.9, 15.2)
+	_add_perimeter_tall_cap(w12_e, 1.9, 15.2)
 
 	# Spawn Cradle Ring + Glowing Floor Guide Strips pointing to West/East Magnetic Supply Pods
 	_spawn_pad_ring("L0_CoreCradleRing", Vector3(0.0, 0.03, 4.50), 0.92, Color(0.16, 0.88, 1.0))
@@ -130,16 +132,17 @@ func _level_build() -> void:
 		_spawn_level_prefab("ferro_armor", "L0_Z1Armor_%d" % i, z1_armor_coords[i])
 
 	scale_ring = _spawn_pad_ring("L0_GoldenScaleRing", Vector3(0.0, 0.035, 1.15), 1.12, Color(0.98, 0.72, 0.16))
-	_spawn_static_box("L0_Gate1FrameW", Vector3(-5.30, 0.9, -0.35), Vector3(4.2, 1.8, 0.42), Vector3.ZERO, Color(0.16, 0.21, 0.29))
-	_spawn_static_box("L0_Gate1FrameE", Vector3(5.30, 0.9, -0.35), Vector3(4.2, 1.8, 0.42), Vector3.ZERO, Color(0.16, 0.21, 0.29))
+	_spawn_static_box("L0_Gate1FrameW", Vector3(-5.30, 0.9, -0.35), Vector3(4.2, 1.8, 0.42), Vector3.ZERO, Color(0.16, 0.21, 0.29), Color.BLACK, 0.0)
+	_spawn_static_box("L0_Gate1FrameE", Vector3(5.30, 0.9, -0.35), Vector3(4.2, 1.8, 0.42), Vector3.ZERO, Color(0.16, 0.21, 0.29), Color.BLACK, 0.0)
 	gate_z1_idx = _spawn_blast_door("L0_GateZ1", Vector3(0.0, 0.85, -0.35), 6.4, 1.7, Color(0.96, 0.64, 0.14))
 	scale_laser = _spawn_diegetic_laser_bar("L0_ScaleLaser", Vector3(0.0, 0.52, -0.12), Vector3(6.1, 0.07, 0.07), Color(1.0, 0.38, 0.14))
 
 	# =========================================================================
 	# ZONE 2 — POLARITY RAILGUN ARCADE GALLERY (z = -0.35 .. -7.8 m)
 	# =========================================================================
-	_spawn_static_box("L0_ArcadeLowerCurb", Vector3(0.0, 0.23, -2.35), Vector3(14.4, 0.46, 0.30), Vector3.ZERO, Color(0.22, 0.27, 0.36), Color(0.18, 0.62, 0.95))
-	_spawn_static_box("L0_ArcadeUpperLintel", Vector3(0.0, 1.75, -2.35), Vector3(14.4, 0.86, 0.30), Vector3.ZERO, Color(0.19, 0.24, 0.32))
+	_spawn_static_box("L0_ArcadeLowerCurb", Vector3(0.0, 0.23, -2.35), Vector3(14.4, 0.46, 0.30), Vector3.ZERO, Color(0.22, 0.27, 0.36), Color(0.18, 0.62, 0.95), 0.0)
+	var arc_lintel := _spawn_static_box("L0_ArcadeUpperLintel", Vector3(0.0, 1.75, -2.35), Vector3(14.4, 0.86, 0.30), Vector3.ZERO, Color(0.19, 0.24, 0.32), Color.BLACK, 0.0)
+	_attach_anti_vault_cap(arc_lintel, 0.86, 15.6, 6.0)
 	_spawn_static_box("L0_GalleryMoatFloor", Vector3(0.0, -3.0, -4.68), Vector3(14.8, 0.8, 4.9), Vector3.ZERO, Color(0.07, 0.09, 0.14))
 	gallery_bridge = _spawn_static_box(
 		"L0_GalleryDrawbridge", Vector3(0.0, -2.40, -4.65), Vector3(5.2, 0.80, 4.55),
@@ -160,8 +163,10 @@ func _level_build() -> void:
 	# ZONE 3 (z = -6.95 .. -17.3 m) & ZONE 4 (z = -17.3 .. -24.6 m) FLOOR
 	# =========================================================================
 	_spawn_static_box("L0_Z3Z4Floor", Vector3(0.0, -0.4, -15.80), Vector3(12.8, 0.8, 17.8), Vector3.ZERO, Color(0.11, 0.14, 0.20))
-	_spawn_static_box("L0_Z3Z4WestWall", Vector3(-6.3, 0.9, -15.80), Vector3(0.4, 1.9, 17.8), Vector3.ZERO, Color(0.15, 0.19, 0.26))
-	_spawn_static_box("L0_Z3Z4EastWall", Vector3(6.3, 0.9, -15.80), Vector3(0.4, 1.9, 17.8), Vector3.ZERO, Color(0.15, 0.19, 0.26))
+	var w34_w := _spawn_static_box("L0_Z3Z4WestWall", Vector3(-6.3, 0.9, -15.80), Vector3(0.4, 1.9, 17.8), Vector3.ZERO, Color(0.15, 0.19, 0.26), Color.BLACK, 0.0)
+	var w34_e := _spawn_static_box("L0_Z3Z4EastWall", Vector3(6.3, 0.9, -15.80), Vector3(0.4, 1.9, 17.8), Vector3.ZERO, Color(0.15, 0.19, 0.26), Color.BLACK, 0.0)
+	_add_perimeter_tall_cap(w34_w, 1.9, 17.8)
+	_add_perimeter_tall_cap(w34_e, 1.9, 17.8)
 
 	# Elevated 0.84 m Arcade Target Shelf + 3 Bullseye Pylons at z = -7.35 m
 	_spawn_static_box("L0_ArcadePedestal", Vector3(0.0, 0.42, -7.35), Vector3(3.8, 0.84, 2.0), Vector3.ZERO, Color(0.22, 0.24, 0.32), Color(0.92, 0.24, 0.38))
@@ -186,10 +191,11 @@ func _level_build() -> void:
 		z3_plate_spawns.append(bowling_plate_coords[i])
 		z3_plates.append(_spawn_level_prefab("ferro_armor", "L0_WhipPlate_%d" % i, bowling_plate_coords[i]))
 
-	_spawn_static_box("L0_BowlingCurb", Vector3(0.0, 0.15, -14.25), Vector3(5.4, 0.30, 0.32), Vector3.ZERO, Color(0.26, 0.24, 0.22), Color(0.92, 0.46, 0.14))
-	_spawn_static_box("L0_BowlingLintel", Vector3(0.0, 1.23, -14.25), Vector3(5.4, 0.30, 0.32), Vector3.ZERO, Color(0.20, 0.23, 0.30))
-	_spawn_static_box("L0_BowlingFrameW", Vector3(-4.45, 0.9, -14.25), Vector3(3.5, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.28))
-	_spawn_static_box("L0_BowlingFrameE", Vector3(4.45, 0.9, -14.25), Vector3(3.5, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.28))
+	_spawn_static_box("L0_BowlingCurb", Vector3(0.0, 0.15, -14.25), Vector3(5.4, 0.30, 0.32), Vector3.ZERO, Color(0.26, 0.24, 0.22), Color(0.92, 0.46, 0.14), 0.0)
+	var bowl_lintel := _spawn_static_box("L0_BowlingLintel", Vector3(0.0, 1.23, -14.25), Vector3(5.4, 0.30, 0.32), Vector3.ZERO, Color(0.20, 0.23, 0.30), Color.BLACK, 0.0)
+	_attach_anti_vault_cap(bowl_lintel, 0.30, 13.6, 6.0)
+	_spawn_static_box("L0_BowlingFrameW", Vector3(-4.45, 0.9, -14.25), Vector3(3.5, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.28), Color.BLACK, 0.0)
+	_spawn_static_box("L0_BowlingFrameE", Vector3(4.45, 0.9, -14.25), Vector3(3.5, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.28), Color.BLACK, 0.0)
 	_spawn_static_box("L0_BowlingPlinth", Vector3(0.0, 0.08, -15.70), Vector3(3.8, 0.16, 1.6), Vector3.ZERO, Color(0.20, 0.22, 0.29))
 
 	var pin_xs := [-0.88, 0.0, 0.88]
@@ -202,8 +208,8 @@ func _level_build() -> void:
 	whip_spin_laser = _spawn_diegetic_laser_bar("L0_WhipSpinLaser", Vector3(0.0, 0.88, -14.12), Vector3(5.2, 0.06, 0.06), Color(1.0, 0.24, 0.16))
 	whip_release_laser = _spawn_diegetic_laser_bar("L0_WhipReleaseLaser", Vector3(0.0, 0.46, -14.12), Vector3(5.2, 0.06, 0.06), Color(1.0, 0.54, 0.14))
 
-	_spawn_static_box("L0_Gate3FrameW", Vector3(-4.45, 0.9, -17.30), Vector3(3.5, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.28))
-	_spawn_static_box("L0_Gate3FrameE", Vector3(4.45, 0.9, -17.30), Vector3(3.5, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.28))
+	_spawn_static_box("L0_Gate3FrameW", Vector3(-4.45, 0.9, -17.30), Vector3(3.5, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.28), Color.BLACK, 0.0)
+	_spawn_static_box("L0_Gate3FrameE", Vector3(4.45, 0.9, -17.30), Vector3(3.5, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.28), Color.BLACK, 0.0)
 	gate_z3_idx = _spawn_blast_door("L0_GateZ3", Vector3(0.0, 0.85, -17.30), 5.4, 1.7, Color(0.96, 0.52, 0.16))
 
 	# =========================================================================
@@ -224,8 +230,8 @@ func _level_build() -> void:
 	mine_danger_ring.position = Vector3(MINE_SPAWN_POS.x, 0.03, MINE_SPAWN_POS.z)
 	add_child(mine_danger_ring)
 
-	_spawn_static_box("L0_Gate4FrameW", Vector3(-4.45, 0.9, -23.90), Vector3(3.5, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.28))
-	_spawn_static_box("L0_Gate4FrameE", Vector3(4.45, 0.9, -23.90), Vector3(3.5, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.28))
+	_spawn_static_box("L0_Gate4FrameW", Vector3(-4.45, 0.9, -23.90), Vector3(3.5, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.28), Color.BLACK, 0.0)
+	_spawn_static_box("L0_Gate4FrameE", Vector3(4.45, 0.9, -23.90), Vector3(3.5, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.28), Color.BLACK, 0.0)
 	gate_z4_idx = _spawn_blast_door("L0_GateZ4", Vector3(0.0, 0.85, -23.90), 5.4, 1.7, Color(0.88, 0.26, 0.58))
 
 	# =========================================================================
@@ -234,9 +240,11 @@ func _level_build() -> void:
 	_spawn_static_box("L0_ShaftLipBevel", Vector3(0.0, -0.36, -25.05), Vector3(5.6, 0.20, 1.25), Vector3(-26.0, 0.0, 0.0), Color(0.18, 0.26, 0.35), Color(0.14, 0.62, 0.86))
 	_spawn_static_box("L0_ShaftCliffWall", Vector3(0.0, -1.95, -24.65), Vector3(12.8, 3.3, 0.4), Vector3.ZERO, Color(0.14, 0.18, 0.24))
 	_spawn_static_box("L0_LowerZ5Z6Floor", Vector3(0.0, -4.0, -35.0), Vector3(12.8, 0.8, 21.4), Vector3.ZERO, Color(0.09, 0.12, 0.18))
-	_spawn_static_box("L0_LowerWestWall", Vector3(-6.3, -1.0, -35.0), Vector3(0.4, 5.6, 21.4), Vector3.ZERO, Color(0.14, 0.17, 0.23))
-	_spawn_static_box("L0_LowerEastWall", Vector3(6.3, -1.0, -35.0), Vector3(0.4, 5.6, 21.4), Vector3.ZERO, Color(0.14, 0.17, 0.23))
-	_spawn_static_box("L0_NorthGrandWall", Vector3(0.0, -0.6, -45.5), Vector3(12.8, 6.2, 0.4), Vector3.ZERO, Color(0.14, 0.17, 0.23))
+	var w56_w := _spawn_static_box("L0_LowerWestWall", Vector3(-6.3, -1.0, -35.0), Vector3(0.4, 5.6, 21.4), Vector3.ZERO, Color(0.14, 0.17, 0.23), Color.BLACK, 0.0)
+	var w56_e := _spawn_static_box("L0_LowerEastWall", Vector3(6.3, -1.0, -35.0), Vector3(0.4, 5.6, 21.4), Vector3.ZERO, Color(0.14, 0.17, 0.23), Color.BLACK, 0.0)
+	_add_perimeter_tall_cap(w56_w, 5.6, 21.4)
+	_add_perimeter_tall_cap(w56_e, 5.6, 21.4)
+	_spawn_static_box("L0_NorthGrandWall", Vector3(0.0, -0.6, -45.5), Vector3(12.8, 6.2, 0.4), Vector3.ZERO, Color(0.14, 0.17, 0.23), Color.BLACK, 0.0)
 
 	_spawn_standalone_emitter("L0_FeatherCoilW", Vector3(-2.65, -1.65, -26.8), Vector3(0.0, 0.0, 90.0), 60.0, Vector3(1.0, 0.0, 0.0), Color(0.98, 0.58, 0.18))
 	_spawn_standalone_emitter("L0_FeatherCoilE", Vector3(2.65, -1.65, -26.8), Vector3(0.0, 0.0, 90.0), 60.0, Vector3(-1.0, 0.0, 0.0), Color(0.98, 0.58, 0.18))
@@ -264,8 +272,8 @@ func _level_build() -> void:
 		z5_rotor_prev_yaw[i] = r_rb.rotation.y
 
 	ac_sync_laser = _spawn_diegetic_laser_bar("L0_ACSyncLaser", Vector3(0.0, -2.38, -31.60), Vector3(3.4, 0.08, 0.08), Color(0.78, 0.30, 1.0))
-	_spawn_static_box("L0_Gate5FrameW", Vector3(-4.45, -2.7, -33.30), Vector3(3.5, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.28))
-	_spawn_static_box("L0_Gate5FrameE", Vector3(4.45, -2.7, -33.30), Vector3(3.5, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.28))
+	_spawn_static_box("L0_Gate5FrameW", Vector3(-4.45, -2.7, -33.30), Vector3(3.5, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.28), Color.BLACK, 0.0)
+	_spawn_static_box("L0_Gate5FrameE", Vector3(4.45, -2.7, -33.30), Vector3(3.5, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.28), Color.BLACK, 0.0)
 	gate_z5_idx = _spawn_blast_door("L0_GateZ5", Vector3(0.0, -2.75, -33.30), 5.4, 1.7, Color(0.76, 0.32, 1.0))
 
 	# =========================================================================
@@ -293,7 +301,45 @@ func _level_build() -> void:
 	_spawn_pad_ring("L0_GraduationRing", Vector3(0.0, -1.18, -42.80), 1.28, Color(0.20, 0.98, 0.62))
 
 
+func _add_perimeter_tall_cap(sb: StaticBody3D, wall_h: float, wall_len_z: float) -> void:
+	if sb == null:
+		return
+	var cap_cs := CollisionShape3D.new()
+	cap_cs.name = "PerimeterTallCap"
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.45, 5.5, wall_len_z)
+	cap_cs.shape = box
+	cap_cs.position = Vector3(0.0, wall_h * 0.5 + 2.75, 0.0)
+	sb.add_child(cap_cs)
+
+
+func _enforce_onboarding_zone_gates() -> void:
+	var cp := core.global_position
+	# Hard progression safety net: prevents skipping any zone via wall-climbing or physics pileups
+	if not z1_scale_done and cp.z < -0.25:
+		core.global_position = Vector3(clampf(cp.x, -3.5, 3.5), 0.55, 0.55)
+		core.linear_velocity.z = maxf(0.0, core.linear_velocity.z)
+		field.global_position = core.global_position
+	elif z1_scale_done and not z2_railgun_done and (cp.z < -2.25 or cp.y < -0.45):
+		core.global_position = FIRING_SPOT
+		core.linear_velocity = Vector3.ZERO
+		field.global_position = core.global_position
+	elif z2_railgun_done and not z3_bowling_done and cp.z < -14.10:
+		core.global_position = Vector3(clampf(cp.x, -2.5, 2.5), 0.55, -13.30)
+		core.linear_velocity.z = maxf(0.0, core.linear_velocity.z)
+		field.global_position = core.global_position
+	elif z3_bowling_done and not z4_stealth_done and cp.z < -23.75:
+		core.global_position = Vector3(clampf(cp.x, -2.5, 2.5), 0.55, -23.00)
+		core.linear_velocity.z = maxf(0.0, core.linear_velocity.z)
+		field.global_position = core.global_position
+	elif z4_stealth_done and not z5b_turbine_done and cp.z < -33.15:
+		core.global_position = Vector3(clampf(cp.x, -2.5, 2.5), -3.05, -32.40)
+		core.linear_velocity.z = maxf(0.0, core.linear_velocity.z)
+		field.global_position = core.global_position
+
+
 func _level_step(delta: float) -> void:
+	_enforce_onboarding_zone_gates()
 	var cp := core.global_position
 	var strobe := 0.65 + 0.35 * sin(elapsed_time * 10.0)
 	z4_boop_cd = maxf(0.0, z4_boop_cd - delta)
@@ -363,6 +409,9 @@ func _level_step(delta: float) -> void:
 				curb.position.y = -0.60
 			if lintel != null:
 				lintel.position.y = 4.60
+				var arc_cap := lintel.get_node_or_null("AntiVaultShield") as CollisionShape3D
+				if arc_cap != null:
+					arc_cap.disabled = true
 			if ped != null:
 				ped.position.y = -0.60
 			for i in range(z2_pylons.size()):
@@ -457,6 +506,9 @@ func _level_step(delta: float) -> void:
 				b_curb.position.y = -0.50
 			if b_lintel != null:
 				b_lintel.position.y = 4.20
+				var bowl_cap := b_lintel.get_node_or_null("AntiVaultShield") as CollisionShape3D
+				if bowl_cap != null:
+					bowl_cap.disabled = true
 			for k in range(z3_pins.size()):
 				if z3_pins[k] != null:
 					z3_pins[k].apply_central_impulse(Vector3((float(k) - 1.0) * 16.0, 6.0, -34.0))

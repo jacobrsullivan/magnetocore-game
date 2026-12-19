@@ -97,8 +97,9 @@ func _level_build() -> void:
 	# Slotted 0.58 m Vertical Demolition Window at z = -9.35 m:
 	# Lower Curb (y = 0..0.30 m) + Overhead Lintel (y = 0.88..1.80 m) -> 1.00 m Core CANNOT climb or pass!
 	# Only 0.32 m FerroArmor discs flung at high tangential whip velocity (> 6.0 m/s) fly through the window!
-	_spawn_static_box("L2_TrenchStandoffCurb", Vector3(0.0, 0.15, -9.35), Vector3(5.2, 0.30, 0.32), Vector3.ZERO, Color(0.26, 0.24, 0.22), Color(0.88, 0.42, 0.12))
-	_spawn_static_box("L2_TrenchOverheadLintel", Vector3(0.0, 1.23, -9.35), Vector3(5.2, 0.30, 0.32), Vector3.ZERO, Color(0.20, 0.22, 0.28))
+	_spawn_static_box("L2_TrenchStandoffCurb", Vector3(0.0, 0.15, -9.35), Vector3(5.2, 0.30, 0.32), Vector3.ZERO, Color(0.26, 0.24, 0.22), Color(0.88, 0.42, 0.12), 0.0)
+	var l2_lintel := _spawn_static_box("L2_TrenchOverheadLintel", Vector3(0.0, 1.23, -9.35), Vector3(5.2, 0.30, 0.32), Vector3.ZERO, Color(0.20, 0.22, 0.28), Color.BLACK, 0.0)
+	_attach_anti_vault_cap(l2_lintel, 0.30, 12.0, 6.0)
 	_spawn_static_box("L2_AlcoveFrameW", Vector3(-4.10, 0.9, -9.35), Vector3(3.0, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
 	_spawn_static_box("L2_AlcoveFrameE", Vector3(4.10, 0.9, -9.35), Vector3(3.0, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
 	_spawn_static_box("L2_BulkheadPlinth", Vector3(0.0, 0.08, -10.85), Vector3(3.8, 0.16, 1.8), Vector3.ZERO, Color(0.20, 0.22, 0.28))
@@ -170,6 +171,9 @@ func _level_step(delta: float) -> void:
 				curb.position.y = -0.50
 			if lintel != null:
 				lintel.position.y = 4.20
+				var l2_cap := lintel.get_node_or_null("AntiVaultShield") as CollisionShape3D
+				if l2_cap != null:
+					l2_cap.disabled = true
 			if vfx != null:
 				vfx.spawn_spark_burst(BULKHEAD_POS, Color(1.0, 0.55, 0.16), 28, 1.8)
 			_award("l2_whip_breach", 450)

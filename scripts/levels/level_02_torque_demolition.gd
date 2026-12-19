@@ -26,6 +26,9 @@ var caged_girder: RigidBody3D
 var girder_init_yaw: float = 0.0
 var trench_bulkhead: RigidBody3D
 var whip_plates: Array[RigidBody3D] = []
+var cage_tilt_laser: MeshInstance3D
+var whip_spin_laser: MeshInstance3D
+var whip_cold_flux_laser: MeshInstance3D
 var stealth_release_window_l2: float = 0.0
 var whip_spin_window_l2: float = 0.0
 var whip_accum_rad_l2: float = 0.0
@@ -111,6 +114,11 @@ func _level_build() -> void:
 	# Retractable Trench Bridge (rises over the 0.48 m curb once bulkhead is breached)
 	_spawn_pad_ring("L2_ExtractionRing", Vector3(0.0, 0.04, -15.2), 1.18, Color(0.18, 0.95, 0.58))
 
+	# Diegetic 3D Interlock Lasers (equatorial tilt bar + dual spin/cold-flux window bars)
+	cage_tilt_laser = _spawn_diegetic_laser_bar("L2_CageTiltLaser", Vector3(-1.35, 1.08, 0.55), Vector3(5.6, 0.07, 0.07), Color(1.0, 0.25, 0.16))
+	whip_spin_laser = _spawn_diegetic_laser_bar("L2_WhipSpinLaser", Vector3(0.0, 0.88, -9.22), Vector3(5.0, 0.06, 0.06), Color(1.0, 0.22, 0.16))
+	whip_cold_flux_laser = _spawn_diegetic_laser_bar("L2_WhipColdFluxLaser", Vector3(0.0, 0.46, -9.22), Vector3(5.0, 0.06, 0.06), Color(1.0, 0.52, 0.12))
+
 
 func _level_step(delta: float) -> void:
 	# 1. Equatorial Caged Aniso Girder: Horizontal Induction Concentrator aligns +X I-beam to North-South (PI/2)!
@@ -166,6 +174,33 @@ func _level_step(delta: float) -> void:
 				vfx.spawn_spark_burst(BULKHEAD_POS, Color(1.0, 0.55, 0.16), 28, 1.8)
 			_award("l2_whip_breach", 450)
 			_log_event("GATE 2 Trench Bulkhead smashed by Centrifugal Whip -> Vault OPEN!")
+
+	# Update Diegetic 3D Interlock Lasers (readable even with [H] HUD hidden!)
+	var m_ax_vis := field.global_basis.y.normalized()
+	var h_flux_vis := Vector2(m_ax_vis.x, m_ax_vis.z).length()
+	if girder_aligned:
+		_set_laser_bar_state(cage_tilt_laser, Color(0.18, 0.95, 0.58), 0.55, 1.6, true)
+	elif field.field_enabled and h_flux_vis > 0.32:
+		_set_laser_bar_state(cage_tilt_laser, Color(0.16, 0.92, 1.0), 0.90, 3.2, true)
+	else:
+		_set_laser_bar_state(cage_tilt_laser, Color(1.0, 0.24, 0.16), 0.82, 2.4, true)
+
+	if bulkhead_breached:
+		_set_laser_bar_state(whip_spin_laser, Color.BLACK, 0.0, 0.0, false)
+		_set_laser_bar_state(whip_cold_flux_laser, Color.BLACK, 0.0, 0.0, false)
+	else:
+		var spin_ready := whip_spin_window_l2 > 0.0 and spin_input_window > 0.0
+		var cold_ready := stealth_release_window_l2 > 0.0
+		_set_laser_bar_state(
+			whip_spin_laser,
+			Color(0.20, 0.98, 0.55) if spin_ready else Color(1.0, 0.20, 0.18),
+			0.88, 3.1 if spin_ready else 2.2, true
+		)
+		_set_laser_bar_state(
+			whip_cold_flux_laser,
+			Color(0.20, 0.92, 1.0) if cold_ready else Color(1.0, 0.52, 0.12),
+			0.35 if cold_ready else 0.85, 1.5 if cold_ready else 2.5, true
+		)
 
 	# 3. Extraction Pad
 	if bulkhead_breached and not extraction_reached:

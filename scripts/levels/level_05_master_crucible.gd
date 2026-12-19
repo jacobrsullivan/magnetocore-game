@@ -51,6 +51,12 @@ var r3_rotor: RigidBody3D
 var r3_rotor_prev: float = 0.0
 var r3_rotor_accum: float = 0.0
 var r3_seed: RigidBody3D
+var lock_beacon_w_l5: MeshInstance3D
+var lock_beacon_e_l5: MeshInstance3D
+var piezo_rail_w_l5: MeshInstance3D
+var piezo_rail_e_l5: MeshInstance3D
+var hoist_guide_w_l5: MeshInstance3D
+var hoist_guide_e_l5: MeshInstance3D
 
 var solenoid_pulse_window_l5: float = 0.0
 var whip_spin_window_l5: float = 0.0
@@ -211,6 +217,14 @@ func _level_build() -> void:
 	_register_hoist_zone(Vector3(0.0, -2.0, -36.6), 4.1, Vector3(0.0, 0.44, -0.90), 1440.0, -0.30)
 	_spawn_pad_ring("L5_MasterExtractionRing", Vector3(0.0, -0.94, -41.6), 1.25, Color(0.18, 0.96, 0.58))
 
+	# Diegetic 3D Master Crucible Interlocks (Room A AND-gate beacons + Room B Piezo Rails + Room C Hoist Guides)
+	lock_beacon_w_l5 = _spawn_diegetic_laser_bar("L5_LockBeacon_WestRailgun", Vector3(-1.35, 1.82, -8.35), Vector3(1.9, 0.10, 0.10), Color(1.0, 0.22, 0.16))
+	lock_beacon_e_l5 = _spawn_diegetic_laser_bar("L5_LockBeacon_EastWhip", Vector3(1.35, 1.82, -8.35), Vector3(1.9, 0.10, 0.10), Color(1.0, 0.22, 0.16))
+	piezo_rail_w_l5 = _spawn_diegetic_laser_bar("L5_PiezoRailW", Vector3(-2.65, -1.65, -10.8), Vector3(0.09, 3.1, 0.09), Color(0.98, 0.62, 0.16))
+	piezo_rail_e_l5 = _spawn_diegetic_laser_bar("L5_PiezoRailE", Vector3(2.65, -1.65, -10.8), Vector3(0.09, 3.1, 0.09), Color(0.98, 0.62, 0.16))
+	hoist_guide_w_l5 = _spawn_diegetic_laser_bar("L5_HoistGuideW", Vector3(-3.8, -2.32, -36.95), Vector3(0.09, 0.09, 5.8), Color(0.22, 0.55, 0.92), Vector3(28.0, 0.0, 0.0))
+	hoist_guide_e_l5 = _spawn_diegetic_laser_bar("L5_HoistGuideE", Vector3(3.8, -2.32, -36.95), Vector3(0.09, 0.09, 5.8), Color(0.22, 0.55, 0.92), Vector3(28.0, 0.0, 0.0))
+
 
 func _level_on_volatile_blast(origin: Vector3, _hits: int) -> void:
 	if east_bulkhead != null and not r1_whip_done and whip_spin_window_l5 > 0.0 and spin_input_window > 0.0:
@@ -366,6 +380,33 @@ func _level_step(delta: float) -> void:
 		if Vector2(tilt_pitch, tilt_roll).length() < 0.30 and core.linear_velocity.z < 0.0:
 			core.linear_velocity.z *= 0.88
 
+	# Update Diegetic 3D Master Crucible Interlocks (readable even when [H] HUD is hidden!)
+	_set_laser_bar_state(
+		lock_beacon_w_l5,
+		Color(0.18, 0.96, 0.58) if r1_chasm_done else Color(1.0, 0.22, 0.16),
+		0.88, 2.8, not _is_door_open(gate_ab_idx)
+	)
+	_set_laser_bar_state(
+		lock_beacon_e_l5,
+		Color(0.18, 0.96, 0.58) if r1_whip_done else Color(1.0, 0.48, 0.12),
+		0.88, 2.8, not _is_door_open(gate_ab_idx)
+	)
+	var strobe_l5 := 0.55 + 0.45 * sin(elapsed_time * 16.0)
+	if r2_drop_done:
+		_set_laser_bar_state(piezo_rail_w_l5, Color(0.18, 0.95, 0.55), 0.55, 1.8, true)
+		_set_laser_bar_state(piezo_rail_e_l5, Color(0.18, 0.95, 0.55), 0.55, 1.8, true)
+	elif not field.field_enabled or (-core.linear_velocity.y) > 4.5:
+		_set_laser_bar_state(piezo_rail_w_l5, Color(1.0, 0.14, 0.14), 0.95, 2.8 + strobe_l5 * 1.6, true)
+		_set_laser_bar_state(piezo_rail_e_l5, Color(1.0, 0.14, 0.14), 0.95, 2.8 + strobe_l5 * 1.6, true)
+	else:
+		_set_laser_bar_state(piezo_rail_w_l5, Color(0.98, 0.65, 0.16), 0.80, 2.4, true)
+		_set_laser_bar_state(piezo_rail_e_l5, Color(0.98, 0.65, 0.16), 0.80, 2.4, true)
+
+	var tilt_ok_l5 := field.field_enabled and Vector2(tilt_pitch, tilt_roll).length() >= 0.30
+	var hc_l5 := Color(0.18, 0.98, 0.72) if tilt_ok_l5 else Color(0.24, 0.48, 0.85)
+	_set_laser_bar_state(hoist_guide_w_l5, hc_l5, 0.90 if tilt_ok_l5 else 0.48, 3.2 if tilt_ok_l5 else 1.4, true)
+	_set_laser_bar_state(hoist_guide_e_l5, hc_l5, 0.90 if tilt_ok_l5 else 0.48, 3.2 if tilt_ok_l5 else 1.4, true)
+
 	if r3_ac_done and not r3_extract_done and r3_seed != null:
 		var dc_pad := Vector2(cp.x - R3_EXTRACT_POS.x, cp.z - R3_EXTRACT_POS.z).length()
 		var ds_pad := r3_seed.global_position.distance_to(R3_EXTRACT_POS)
@@ -416,7 +457,7 @@ func _level_get_objectives() -> Array[Dictionary]:
 			"id": "l5_r2_eddy_drop",
 			"label": "3. [Room B] Descend -3.6m Copper Drop-Shaft with Active Eddy Airbraking (<5.6 m/s)",
 			"verb": "eddy_shaft",
-			"target_pos": Vector3(0.0, 0.55, -2.3) if core.global_position.z > -2.7 else R2_SHAFT_POS,
+			"target_pos": Vector3(0.0, 0.55, -2.0) if (core.global_position.z > -3.1 and absf(core.global_position.x) > 1.75) else R2_SHAFT_POS,
 			"completed": r2_drop_done,
 			"priority": 3
 		},

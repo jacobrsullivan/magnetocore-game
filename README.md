@@ -269,6 +269,7 @@ Interactive runs in `vertical_slice_vault.tscn` start in **Single-Object UAT Mod
 10.1. Each campaign level under `scenes/levels/` enforces **physical capability gates** verified by `uat_certifier.gd` across **27 automated physics episodes**:
 - **Positive Solvability UAT (`10 / 10` PASS):** Both `skirmisher` and `hoarder` personas solve `100%` of objectives on `L01`–`L05` with `0.00 s` stalls, `0` `NaN`/OOB poses, and `< 4%` camera wall occlusion (`Feel Score = 89.95 / 100.0`).
 - **Negative Capability-Ablation UAT (`17 / 17` PASS):** Disabling each required capability one-by-one proves that the corresponding physical gate stays strictly blocked (`completed == false`, zero unintended physics bypasses).
+- **Diegetic 3D World-Space Interlock Cues:** Every progressive level renders live high-emission 3D laser interlocks, piezo drop-shaft velocity rails, `6 Hz` AC sync beams, and `28°` ramp hoist-coupling guides so capability rules remain readable even with `[H]` HUD hidden.
 
 | Level Scene (`.tscn`) | Tier | Physical Capability Gates Enforced | Negative Capability Ablations Verified (`BLOCKED`) |
 |---|---|---|---|

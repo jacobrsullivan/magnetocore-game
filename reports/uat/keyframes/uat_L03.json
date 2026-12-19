@@ -1,12 +1,12 @@
 {
 	"caption": "Level 03: Silent Conduit — Live Bot UAT (skirmisher)",
-	"contrast_std": 0.207,
+	"contrast_std": 0.208,
 	"core_mass_kg": 20.0,
 	"core_screen_xy": [
 		720,
 		449
 	],
-	"emissive_highlight_ratio": 0.189,
+	"emissive_highlight_ratio": 0.19,
 	"latched_count": 0,
 	"material_class_counts": {
 		"0": 0,
@@ -15,7 +15,7 @@
 		"3": 0,
 		"4": 0
 	},
-	"mean_luminance": 0.244,
+	"mean_luminance": 0.245,
 	"mode": 0,
 	"persona": "skirmisher",
 	"png_path": "res://reports/uat/keyframes/uat_L03.png",

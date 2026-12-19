@@ -34,6 +34,9 @@ var mine_blast_cd_l3: float = 0.0
 var rotors_l3: Array[RigidBody3D] = []
 var rotor_prev_yaw: Array[float] = [0.0, 0.0]
 var rotor_accum_rad: float = 0.0
+var duct_laser_top: MeshInstance3D
+var duct_laser_mid: MeshInstance3D
+var ac_sync_laser: MeshInstance3D
 
 const DUCT_ENTRY := Vector3(0.0, 0.55, 2.55)
 const DUCT_EXIT := Vector3(0.0, 0.55, -1.85)
@@ -110,6 +113,11 @@ func _level_build() -> void:
 	vault_gate_idx = _spawn_blast_door("L3_VaultGate", Vector3(0.0, 0.85, -16.4), 5.4, 1.7, Color(0.20, 0.85, 0.65))
 	_spawn_pad_ring("L3_ExtractionRing", Vector3(0.0, 0.04, -18.8), 1.18, Color(0.18, 0.95, 0.58))
 
+	# Diegetic 3D Flux-Sensor Laser Grid across Bare-Core Vent Duct + 6 Hz AC Turbine Sync Bar
+	duct_laser_top = _spawn_diegetic_laser_bar("L3_DuctLaserTop", Vector3(0.0, 1.02, 1.82), Vector3(1.30, 0.055, 0.055), Color(1.0, 0.18, 0.14))
+	duct_laser_mid = _spawn_diegetic_laser_bar("L3_DuctLaserMid", Vector3(0.0, 0.52, 1.82), Vector3(1.30, 0.055, 0.055), Color(1.0, 0.18, 0.14))
+	ac_sync_laser = _spawn_diegetic_laser_bar("L3_ACSyncLaser", Vector3(0.0, 1.18, -14.4), Vector3(3.4, 0.07, 0.07), Color(0.75, 0.28, 1.0))
+
 
 func _level_step(delta: float) -> void:
 	mine_blast_cd_l3 = maxf(0.0, mine_blast_cd_l3 - delta)
@@ -118,6 +126,16 @@ func _level_step(delta: float) -> void:
 	var near_duct := core.global_position.z > -1.4 and core.global_position.z < 3.6
 	var flux_silent := (not field.field_enabled) and (field.get_latched_count() == 0)
 	_set_door_open(duct_shutter_idx, duct_cleared or (near_duct and flux_silent))
+	var pulse_l3 := 0.6 + 0.4 * sin(elapsed_time * 14.0)
+	if duct_cleared:
+		_set_laser_bar_state(duct_laser_top, Color.BLACK, 0.0, 0.0, false)
+		_set_laser_bar_state(duct_laser_mid, Color.BLACK, 0.0, 0.0, false)
+	elif flux_silent:
+		_set_laser_bar_state(duct_laser_top, Color(0.20, 0.92, 1.0), 0.28, 1.1, true)
+		_set_laser_bar_state(duct_laser_mid, Color(0.20, 0.92, 1.0), 0.28, 1.1, true)
+	else:
+		_set_laser_bar_state(duct_laser_top, Color(1.0, 0.16, 0.14), 0.90, 2.5 + pulse_l3 * 1.3, true)
+		_set_laser_bar_state(duct_laser_mid, Color(1.0, 0.16, 0.14), 0.90, 2.5 + pulse_l3 * 1.3, true)
 	if not duct_cleared and core.global_position.z < -1.1 and not field.field_enabled:
 		duct_cleared = true
 		_award("l3_duct", 300)
@@ -182,6 +200,14 @@ func _level_step(delta: float) -> void:
 		_set_door_open(vault_gate_idx, true)
 		_award("l3_ac_locks", 450)
 		_log_event("GATE 3 Twin 6Hz AC Turbines synchronized -> Vault Gate OPEN!")
+
+	if ac_unlocked:
+		_set_laser_bar_state(ac_sync_laser, Color(0.18, 0.96, 0.58), 0.0, 0.0, false)
+	elif field.field_enabled and field.get_mode() == 2:
+		var ac_wave := 0.5 + 0.5 * sin(elapsed_time * TAU * 6.0)
+		_set_laser_bar_state(ac_sync_laser, Color(0.82, 0.30, 1.0).lerp(Color(0.20, 0.98, 0.65), ac_wave), 0.90, 3.2, true)
+	else:
+		_set_laser_bar_state(ac_sync_laser, Color(0.72, 0.24, 0.95), 0.68, 2.0, true)
 
 	# 4. Extraction Ring
 	if ac_unlocked and not extraction_reached:

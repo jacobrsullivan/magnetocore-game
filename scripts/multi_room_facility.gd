@@ -480,9 +480,8 @@ func _build_four_room_facility() -> void:
 	# ROOM 03 (idx=2): Twin-Turret Foundry & Chasm Bridge (y = -3.0 -> -1.5 m, z = -20.0 .. -34.0)
 	# =========================================================================
 	_spawn_static_box("R3_LowerFloor", Vector3(0.0, -3.4, -27.0), Vector3(12.2, 0.8, 14.2), Vector3.ZERO, Color(0.13, 0.14, 0.18))
-	# Full-width (11.6 m) wall-to-wall inclined ascent deck eliminates exposed side cliffs behind R3 girders
+	# Full-width (11.6 m) wall-to-wall inclined ascent deck transitions into continuous R4_VaultFloor (zero box-seam!)
 	_spawn_static_box("R3_AscentRamp", Vector3(0.0, -2.388, -29.85), Vector3(11.6, 0.22, 4.70), Vector3(19.5, 0.0, 0.0), Color(0.19, 0.25, 0.34), Color(0.12, 0.58, 0.78))
-	_spawn_static_box("R3_UpperPlatform", Vector3(0.0, -1.9, -33.1), Vector3(12.2, 0.8, 2.2), Vector3.ZERO, Color(0.15, 0.19, 0.25))
 	_spawn_static_box("R3_WestWall", Vector3(-6.0, -1.2, -27.0), Vector3(0.4, 4.0, 14.2), Vector3.ZERO, Color(0.15, 0.18, 0.24))
 	_spawn_static_box("R3_EastWall", Vector3(6.0, -1.2, -27.0), Vector3(0.4, 4.0, 14.2), Vector3.ZERO, Color(0.15, 0.18, 0.24))
 
@@ -514,7 +513,7 @@ func _build_four_room_facility() -> void:
 	for i in range(3):
 		r3_canisters.append(_spawn_room_prefab(2, "volatile_canister", "R3_VolatileCanister_%d" % i, vc_pos[i]))
 
-	var g_pos := [Vector3(-3.3, -2.65, -28.2), Vector3(3.3, -2.65, -28.2)]
+	var g_pos := [Vector3(-3.85, -2.65, -28.2), Vector3(3.85, -2.65, -28.2)]
 	for i in range(2):
 		var g_rb := _spawn_room_prefab(2, "aniso_girder", "R3_AnisoGirder_%d" % i, g_pos[i], Vector3(0.0, deg_to_rad(46.0 if i == 0 else -44.0), 0.0))
 		r3_girders.append(g_rb)
@@ -522,9 +521,9 @@ func _build_four_room_facility() -> void:
 
 	for i in range(6):
 		var ang := float(i) * (TAU / 6.0)
-		r3_armor.append(_spawn_room_prefab(2, "ferro_armor", "R3_FerroArmor_%d" % i, Vector3(cos(ang) * 1.55, -2.65, -22.8 + sin(ang) * 1.15)))
+		r3_armor.append(_spawn_room_prefab(2, "ferro_armor", "R3_FerroArmor_%d" % i, Vector3(cos(ang) * 1.65, -2.65, -22.6 + sin(ang) * 1.15)))
 	for i in range(4):
-		r3_darts.append(_spawn_room_prefab(2, "rail_dart", "R3_RailDart_%d" % i, Vector3(-1.2 + float(i) * 0.8, -2.65, -24.0)))
+		r3_darts.append(_spawn_room_prefab(2, "rail_dart", "R3_RailDart_%d" % i, Vector3(-1.65 + float(i) * 1.10, -2.65, -24.1)))
 	_spawn_room_prefab(2, "dipole_lance", "R3_DipoleLance_0", Vector3(-0.9, -2.65, -21.6))
 	_spawn_room_prefab(2, "dipole_lance", "R3_DipoleLance_1", Vector3(0.9, -2.65, -21.6))
 	_spawn_room_prefab(2, "bismuth_cushion", "R3_Bismuth_0", Vector3(-4.2, -2.70, -23.0))
@@ -533,7 +532,8 @@ func _build_four_room_facility() -> void:
 	# =========================================================================
 	# ROOM 04 (idx=3): High-Flux Reactor Vault & Elevated Extraction Deck (y = -1.5 -> -0.3 m, z = -34.0 .. -48.0)
 	# =========================================================================
-	_spawn_static_box("R4_VaultFloor", Vector3(0.0, -1.9, -41.0), Vector3(11.8, 0.8, 14.2), Vector3.ZERO, Color(0.11, 0.14, 0.20))
+	# Single continuous floor slab from R3 ramp top (z = -32.0 m) through R4 North Wall (z = -48.1 m) — zero Jolt internal seam at z = -33.9 m!
+	_spawn_static_box("R4_VaultFloor", Vector3(0.0, -1.9, -40.05), Vector3(12.2, 0.8, 16.1), Vector3.ZERO, Color(0.11, 0.14, 0.20))
 	_spawn_static_box("R4_ExtractionRamp", Vector3(0.0, -1.011, -42.02), Vector3(7.2, 0.18, 3.90), Vector3(19.5, 0.0, 0.0), Color(0.18, 0.26, 0.34), Color(0.14, 0.72, 0.56))
 	_spawn_static_box("R4_UpperExtractionDeck", Vector3(0.0, -0.90, -45.4), Vector3(7.2, 1.25, 3.2), Vector3.ZERO, Color(0.15, 0.22, 0.30), Color(0.16, 0.84, 0.54))
 	_spawn_static_box("R4_NorthBackWall", Vector3(0.0, 0.2, -48.0), Vector3(11.8, 3.6, 0.4), Vector3.ZERO, Color(0.14, 0.17, 0.24))

@@ -22,6 +22,8 @@ var breaker_block: RigidBody3D
 var rail_darts_l1: Array[RigidBody3D] = []
 var ballast_ring: MeshInstance3D
 var extract_ring: MeshInstance3D
+var ballast_gate_laser: MeshInstance3D
+var solenoid_apron_laser: MeshInstance3D
 var solenoid_pulse_window_l1: float = 0.0
 
 const BALLAST_POS := Vector3(0.0, 0.55, 1.4)
@@ -76,6 +78,10 @@ func _level_build() -> void:
 
 	extract_ring = _spawn_pad_ring("L1_ExtractionRing", Vector3(0.0, 0.04, -10.8), 1.18, Color(0.18, 0.95, 0.58))
 
+	# Diegetic 3D Interlock Lasers (readable even when [H] HUD is hidden!)
+	ballast_gate_laser = _spawn_diegetic_laser_bar("L1_BallastGateLaser", Vector3(0.0, 0.52, -0.12), Vector3(5.2, 0.07, 0.07), Color(1.0, 0.32, 0.12))
+	solenoid_apron_laser = _spawn_diegetic_laser_bar("L1_SolenoidReadyStrip", Vector3(0.0, 0.50, -2.08), Vector3(5.2, 0.08, 0.08), Color(0.18, 0.42, 0.95))
+
 	# Dynamic Prefabs: 6 FerroArmor plates in West/East Perimeter Alcoves (|x| = 5.4..6.0 m > 4.0 m from center lane!)
 	var armor_coords := [
 		Vector3(-5.5, 0.35, 3.6), Vector3(-5.8, 0.35, 2.4), Vector3(-5.3, 0.35, 1.4),
@@ -84,10 +90,14 @@ func _level_build() -> void:
 	for i in range(armor_coords.size()):
 		_spawn_level_prefab("ferro_armor", "L1_FerroArmor_%d" % i, armor_coords[i])
 
-	# 6 PermanentMagnet RailDarts arranged along the Firing Bay Apron (z = -1.25 m)
-	for i in range(6):
-		var x_d := -1.50 + float(i) * 0.60
-		var d_rb := _spawn_level_prefab("rail_dart", "L1_RailDart_%d" % i, Vector3(x_d, 0.36, -1.25))
+	# 5 PermanentMagnet RailDarts centered >=0.72 m apart along the Firing Bay Apron (clear of gate frames & jostle pileups!)
+	var dart_coords := [
+		Vector3(-1.44, 0.36, -1.24), Vector3(-0.72, 0.36, -1.28),
+		Vector3(0.00, 0.36, -1.24),
+		Vector3(0.72, 0.36, -1.28), Vector3(1.44, 0.36, -1.24)
+	]
+	for i in range(dart_coords.size()):
+		var d_rb := _spawn_level_prefab("rail_dart", "L1_RailDart_%d" % i, dart_coords[i])
 		rail_darts_l1.append(d_rb)
 
 	# INERT Flux-Keyed Chasm Breaker Target on North Pedestal (y_top = 0.84 m + 0.40 m half-height = 1.24 m)
@@ -157,6 +167,24 @@ func _level_step(delta: float) -> void:
 	# Animate Chasm Drawbridge rising to y = -0.40 m (y_top = 0.00 m flush!)
 	if chasm_breached and drawbridge != null:
 		drawbridge.position.y = move_toward(drawbridge.position.y, -0.40, 14.0 * delta)
+
+	# Update Diegetic 3D Interlock Lasers (visible world-space state even with [H] HUD hidden)
+	var strobe := 0.65 + 0.35 * sin(elapsed_time * 10.0)
+	if ballast_unlocked:
+		_set_laser_bar_state(ballast_gate_laser, Color(0.18, 0.95, 0.55), 0.0, 0.0, false)
+	else:
+		var mass_prog := clampf((field.get_assembly_mass() - 20.0) / 9.5, 0.0, 1.0)
+		var b_col := Color(1.0, 0.22, 0.14).lerp(Color(0.98, 0.82, 0.16), mass_prog)
+		_set_laser_bar_state(ballast_gate_laser, b_col, 0.82, 2.2 + strobe * 0.9, true)
+
+	if chasm_breached:
+		_set_laser_bar_state(solenoid_apron_laser, Color(0.18, 0.95, 0.55), 0.0, 0.0, false)
+	elif solenoid_pulse_window_l1 > 0.0:
+		_set_laser_bar_state(solenoid_apron_laser, Color(1.0, 0.22, 0.72), 0.95, 3.8, true)
+	elif ballast_unlocked:
+		_set_laser_bar_state(solenoid_apron_laser, Color(0.18, 0.92, 1.0), 0.82, 2.5 + strobe * 0.8, true)
+	else:
+		_set_laser_bar_state(solenoid_apron_laser, Color(0.18, 0.35, 0.75), 0.45, 1.2, true)
 
 	# 3. North Extraction Pad (once drawbridge is raised)
 	if chasm_breached and not extraction_reached:

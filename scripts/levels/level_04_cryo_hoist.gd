@@ -27,6 +27,10 @@ var shaft_peak_drag: float = 0.0
 
 var seed_l4: RigidBody3D
 var coils_l4: Array[RigidBody3D] = []
+var piezo_rail_w: MeshInstance3D
+var piezo_rail_e: MeshInstance3D
+var hoist_guide_w: MeshInstance3D
+var hoist_guide_e: MeshInstance3D
 
 const SHAFT_TARGET := Vector3(0.0, -3.45, -3.6)
 const SEED_SPAWN := Vector3(0.0, -3.55, -10.2)
@@ -101,6 +105,12 @@ func _level_build() -> void:
 
 	_spawn_pad_ring("L4_CryoExtractionRing", Vector3(0.0, -1.34, -26.8), 1.22, Color(0.18, 0.95, 0.58))
 
+	# Diegetic 3D Piezo Drop-Shaft Velocity Rails + 28-deg Cryo-Ramp Hoist Coupling Guides
+	piezo_rail_w = _spawn_diegetic_laser_bar("L4_PiezoRailW", Vector3(-2.75, -1.85, -2.6), Vector3(0.09, 3.4, 0.09), Color(0.98, 0.62, 0.16))
+	piezo_rail_e = _spawn_diegetic_laser_bar("L4_PiezoRailE", Vector3(2.75, -1.85, -2.6), Vector3(0.09, 3.4, 0.09), Color(0.98, 0.62, 0.16))
+	hoist_guide_w = _spawn_diegetic_laser_bar("L4_HoistGuideW", Vector3(-3.25, -2.72, -21.95), Vector3(0.09, 0.09, 5.8), Color(0.22, 0.55, 0.92), Vector3(28.0, 0.0, 0.0))
+	hoist_guide_e = _spawn_diegetic_laser_bar("L4_HoistGuideE", Vector3(3.25, -2.72, -21.95), Vector3(0.09, 0.09, 5.8), Color(0.22, 0.55, 0.92), Vector3(28.0, 0.0, 0.0))
+
 
 func _level_step(delta: float) -> void:
 	var cp := core.global_position
@@ -167,6 +177,23 @@ func _level_step(delta: float) -> void:
 		# Damp pre-ramp coasting momentum if dipole is un-tilted on frictionless cryo-glass
 		if Vector2(tilt_pitch, tilt_roll).length() < 0.30 and core.linear_velocity.z < 0.0:
 			core.linear_velocity.z *= 0.88
+
+	# Update Diegetic 3D Piezo Shaft Rails & Ramp Hoist Guides (readable even with [H] HUD hidden!)
+	var strobe_l4 := 0.55 + 0.45 * sin(elapsed_time * 16.0)
+	if shaft_soft_landed:
+		_set_laser_bar_state(piezo_rail_w, Color(0.18, 0.95, 0.55), 0.55, 1.8, true)
+		_set_laser_bar_state(piezo_rail_e, Color(0.18, 0.95, 0.55), 0.55, 1.8, true)
+	elif not field.field_enabled or (-core.linear_velocity.y) > 4.5:
+		_set_laser_bar_state(piezo_rail_w, Color(1.0, 0.14, 0.14), 0.95, 2.8 + strobe_l4 * 1.6, true)
+		_set_laser_bar_state(piezo_rail_e, Color(1.0, 0.14, 0.14), 0.95, 2.8 + strobe_l4 * 1.6, true)
+	else:
+		_set_laser_bar_state(piezo_rail_w, Color(0.98, 0.65, 0.16), 0.80, 2.4, true)
+		_set_laser_bar_state(piezo_rail_e, Color(0.98, 0.65, 0.16), 0.80, 2.4, true)
+
+	var tilt_coupled := field.field_enabled and Vector2(tilt_pitch, tilt_roll).length() >= 0.30
+	var h_col := Color(0.18, 0.98, 0.72) if tilt_coupled else Color(0.24, 0.48, 0.85)
+	_set_laser_bar_state(hoist_guide_w, h_col, 0.90 if tilt_coupled else 0.48, 3.2 if tilt_coupled else 1.4, true)
+	_set_laser_bar_state(hoist_guide_e, h_col, 0.90 if tilt_coupled else 0.48, 3.2 if tilt_coupled else 1.4, true)
 
 	# 4. Upper Cryo Extraction Pad (requires cooled ReactorSeed present!)
 	if shaft_soft_landed and seed_cooled_ok and not extraction_reached and seed_l4 != null:

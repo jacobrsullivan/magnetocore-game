@@ -424,6 +424,52 @@ func _spawn_pad_ring(node_name: String, pos: Vector3, outer_r: float, col: Color
 	return mi
 
 
+func _spawn_diegetic_laser_bar(
+	node_name: String,
+	pos: Vector3,
+	size_vec: Vector3,
+	col: Color,
+	rot_deg: Vector3 = Vector3.ZERO
+) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = size_vec
+	mi.mesh = mesh
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(col.r, col.g, col.b, 0.78)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.metallic = 0.10
+	mat.roughness = 0.20
+	mat.emission_enabled = true
+	mat.emission = col
+	mat.emission_energy_multiplier = 2.4
+	mi.material_override = mat
+	add_child(mi)
+	return mi
+
+
+func _set_laser_bar_state(
+	bar: MeshInstance3D,
+	col: Color,
+	alpha_val: float = 0.78,
+	energy: float = 2.4,
+	is_vis: bool = true
+) -> void:
+	if bar == null:
+		return
+	bar.visible = is_vis
+	if not is_vis:
+		return
+	var mat := bar.material_override as StandardMaterial3D
+	if mat != null:
+		mat.albedo_color = Color(col.r, col.g, col.b, alpha_val)
+		mat.emission = col
+		mat.emission_energy_multiplier = energy
+
+
 func _spawn_level_prefab(
 	prefab_id: String,
 	custom_name: String,

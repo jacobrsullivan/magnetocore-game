@@ -1,12 +1,12 @@
 {
 	"caption": "Level 05: Master Crucible — Live Bot UAT (skirmisher)",
-	"contrast_std": 0.181,
+	"contrast_std": 0.184,
 	"core_mass_kg": 27.5,
 	"core_screen_xy": [
 		669,
 		454
 	],
-	"emissive_highlight_ratio": 0.11,
+	"emissive_highlight_ratio": 0.107,
 	"latched_count": 3,
 	"material_class_counts": {
 		"0": 1,
@@ -15,7 +15,7 @@
 		"3": 0,
 		"4": 0
 	},
-	"mean_luminance": 0.232,
+	"mean_luminance": 0.233,
 	"mode": 1,
 	"persona": "skirmisher",
 	"png_path": "res://reports/uat/keyframes/uat_L05.png",

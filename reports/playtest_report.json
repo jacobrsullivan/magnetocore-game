@@ -5,31 +5,31 @@
 			"max_break_impulse": 160.1,
 			"prefab_id": "rail_dart",
 			"sample_coords": [
-				1.4,
-				-2.4,
-				-28.8
+				2.8,
+				-2.2,
+				-19.6
 			],
-			"unintended_shears": 14
+			"unintended_shears": 12
 		},
 		{
-			"max_break_impulse": 186.3,
+			"max_break_impulse": 594.1,
 			"prefab_id": "dipole_lance",
 			"sample_coords": [
-				-3.6,
-				0.3,
-				2.9
+				-2.8,
+				-0.2,
+				-32.9
 			],
-			"unintended_shears": 2
+			"unintended_shears": 3
 		},
 		{
 			"max_break_impulse": 294.6,
 			"prefab_id": "ferro_armor",
 			"sample_coords": [
-				2.6,
-				-1.8,
-				-20.2
+				-0.1,
+				0.3,
+				-4.1
 			],
-			"unintended_shears": 7
+			"unintended_shears": 5
 		},
 		{
 			"max_break_impulse": 31.9,
@@ -43,15 +43,15 @@
 		}
 	],
 	"engine_guardrails": {
-		"apply_usec_p95": 49.0,
+		"apply_usec_p95": 43.0,
 		"budget_limit_ms": 1.0,
-		"eval_usec_p50": 11.0,
-		"eval_usec_p95": 24.0,
+		"eval_usec_p50": 12.0,
+		"eval_usec_p95": 25.0,
 		"nan_or_oob_events": 0,
-		"peak_active_bodies": 29,
+		"peak_active_bodies": 28,
 		"peak_clamped_ratio": 0.727,
 		"pr5_pr8_pass": true,
-		"total_field_p95_ms": 0.073
+		"total_field_p95_ms": 0.068
 	},
 	"episodes": [
 		{
@@ -202,7 +202,7 @@
 		},
 		{
 			"ablate_verb": "none",
-			"breaks": 20,
+			"breaks": 22,
 			"completed_ids": [
 				"r1_exit_airlock",
 				"r1_breach_gate",
@@ -216,19 +216,19 @@
 				"r4_ac_lock",
 				"r4_extract_seed"
 			],
-			"elapsed_s": 5.21666666666665,
-			"emitter_culls": 18,
-			"heavy_drift_mean_deg": 6.86502904668899,
+			"elapsed_s": 5.83333333333332,
+			"emitter_culls": 20,
+			"heavy_drift_mean_deg": 6.99810046700342,
 			"incomplete_ids": [],
-			"latches": 34,
+			"latches": 36,
 			"light_drift_mean_deg": 14.1536781156992,
-			"min_puzzle_flux_uT": 1.78592961219692,
+			"min_puzzle_flux_uT": 1.61559546540957,
 			"objectives_completed": 11,
 			"objectives_total": 11,
 			"peak_com_m": 1.6430755853653,
-			"peak_mass_kg": 53.5,
+			"peak_mass_kg": 56.2999999523163,
 			"penalties": {
-				"credits_earned": 4287,
+				"credits_earned": 4357,
 				"mine_detonations": 0,
 				"seed_peak_instability": 0.0,
 				"stealth_prompt_shown": false,
@@ -236,13 +236,13 @@
 			},
 			"persona": "skirmisher",
 			"scene": "MultiRoomFacility",
-			"stall_ticks": 1,
-			"ticks": 313,
+			"stall_ticks": 2,
+			"ticks": 350,
 			"unintended_chatter": 4
 		},
 		{
 			"ablate_verb": "none",
-			"breaks": 14,
+			"breaks": 6,
 			"completed_ids": [
 				"r1_exit_airlock",
 				"r1_breach_gate",
@@ -256,49 +256,49 @@
 				"r4_ac_lock",
 				"r4_extract_seed"
 			],
-			"elapsed_s": 6.96666666666665,
-			"emitter_culls": 21,
-			"heavy_drift_mean_deg": 11.1430843180089,
+			"elapsed_s": 6.78333333333331,
+			"emitter_culls": 15,
+			"heavy_drift_mean_deg": 8.60421782815401,
 			"incomplete_ids": [],
-			"latches": 30,
+			"latches": 23,
 			"light_drift_mean_deg": 5.93761960989785,
-			"min_puzzle_flux_uT": 45.8488284493797,
+			"min_puzzle_flux_uT": 2.36192045122152,
 			"objectives_completed": 11,
 			"objectives_total": 11,
-			"peak_com_m": 1.57957983016968,
-			"peak_mass_kg": 62.5000001192093,
+			"peak_com_m": 1.67639458179474,
+			"peak_mass_kg": 59.5000001192093,
 			"penalties": {
-				"credits_earned": 4012,
+				"credits_earned": 4187,
 				"mine_detonations": 0,
 				"seed_peak_instability": 0.0,
 				"stealth_prompt_shown": false,
-				"turret_shots_fired": 3
+				"turret_shots_fired": 2
 			},
 			"persona": "hoarder",
 			"scene": "MultiRoomFacility",
-			"stall_ticks": 3,
-			"ticks": 418,
-			"unintended_chatter": 4
+			"stall_ticks": 1,
+			"ticks": 407,
+			"unintended_chatter": 1
 		}
 	],
 	"r2_steering_feel": {
-		"heavy_clump_mean_drift_deg": 12.4,
-		"heavy_clump_p95_drift_deg": 54.1,
+		"heavy_clump_mean_drift_deg": 11.5,
+		"heavy_clump_p95_drift_deg": 52.3,
 		"light_clump_mean_drift_deg": 15.8,
-		"peak_com_offset_m": 1.643
+		"peak_com_offset_m": 1.676
 	},
 	"recommendations": [
 		{
 			"action": "Keep `com_trim_assist = 0.65` as baseline; Workshop Gyro Trim upgrades (0.78 -> 0.96) provide meaningful progression.",
 			"detector": "R-2 Clump Steering & CoM Drift",
-			"evidence": "Steering drift remained well-controlled across mass tiers (light 15.8 deg vs heavy 12.4 deg, p95 54.1 deg, peak CoM 1.64 m).",
+			"evidence": "Steering drift remained well-controlled across mass tiers (light 15.8 deg vs heavy 11.5 deg, p95 52.3 deg, peak CoM 1.68 m).",
 			"id": "REC-R2-HEALTHY",
 			"severity": "INFO"
 		},
 		{
-			"action": "Increase `break_force_scale` on `rail_dart.tscn` by +0.15 to +0.25, or smooth ramp/wall collision transitions near [1.4, -2.4, -28.8].",
+			"action": "Increase `break_force_scale` on `rail_dart.tscn` by +0.15 to +0.25, or smooth ramp/wall collision transitions near [2.8, -2.2, -19.6].",
 			"detector": "E-2 Premature Shear / Latch-Chatter",
-			"evidence": "Prefab `rail_dart` sheared off unintentionally 14 time(s) within <0.85s of latching (peak J=160.1 N*s near [1.4, -2.4, -28.8]).",
+			"evidence": "Prefab `rail_dart` sheared off unintentionally 12 time(s) within <0.85s of latching (peak J=160.1 N*s near [2.8, -2.2, -19.6]).",
 			"id": "REC-E2-CHATTER-RAIL_DART",
 			"severity": "MEDIUM"
 		},
@@ -326,20 +326,20 @@
 		{
 			"action": "C++ field solver has >10x headroom under chaotic multi-persona AI play; safe to add cosmetic particle/shader polish.",
 			"detector": "PR-5 / PR-8 Engine Envelope Guardrail",
-			"evidence": "MagnetoField p95 cost = 73.0 us (eval 24.0 us + apply 49.0 us, 7.3% of 1000 us mobile cap), peak active bodies = 29, NaN/OOB = 0.",
+			"evidence": "MagnetoField p95 cost = 68.0 us (eval 25.0 us + apply 43.0 us, 6.8% of 1000 us mobile cap), peak active bodies = 28, NaN/OOB = 0.",
 			"id": "REC-PR8-BUDGET",
 			"severity": "INFO"
 		}
 	],
 	"score_card": {
 		"completion_pts": 40.0,
-		"composite_score": 90.11,
-		"latch_stability_pts": 7.56,
-		"spatial_flow_pts": 7.55,
+		"composite_score": 90.82,
+		"latch_stability_pts": 8.23,
+		"spatial_flow_pts": 7.59,
 		"stealth_bypass_detected": false,
 		"steering_feel_pts": 10.0,
-		"total_stall_seconds": 0.98,
-		"total_unintended_chatter": 24,
+		"total_stall_seconds": 0.97,
+		"total_unintended_chatter": 21,
 		"verb_enforcement_pts": 15.0,
 		"visual_and_budget_pts": 10.0
 	},
@@ -361,7 +361,7 @@
 		"keyframes": [],
 		"keyframes_captured": 0,
 		"off_frame_pct": 0.0,
-		"samples": 378,
+		"samples": 382,
 		"visual_readability_pass": true,
 		"wall_occlusion_pct": 0.0
 	}

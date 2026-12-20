@@ -1,6 +1,8 @@
 # MagnetoCore: Breach & Salvage
 
-> **Play Live in Your Browser (WebAssembly + WebGL2):** [https://magnetocore.vercel.app](https://magnetocore.vercel.app)
+> **Play Live in Your Browser (WebAssembly + WebGL2):** [https://magnetocore.vercel.app](https://magnetocore.vercel.app)  
+> **Project Showcase & Level Guide (GitHub Pages):** [https://jacobrsullivan.github.io/magnetocore-game/](https://jacobrsullivan.github.io/magnetocore-game/)  
+> **MagnetoForce Engine Architecture (`magno-engine`):** [https://jacobrsullivan.github.io/magno-engine/](https://jacobrsullivan.github.io/magno-engine/)
 
 **3D Tactical Magnetic Salvage & Extraction Game** built on the standalone
 [`MagnetoForce`](../magno-engine) (`v0.3.0`) GDExtension addon for Godot 4 + Jolt Physics.

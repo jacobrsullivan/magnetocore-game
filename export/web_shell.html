@@ -15,7 +15,12 @@ window.gtag = gtag;
 gtag('js', new Date());
 gtag('config', window.MAGNETO_GA_MEASUREMENT_ID, {
 	send_page_view: true,
-	app_name: 'MagnetoCore: Breach & Salvage'
+	app_name: 'MagnetoCore: Breach & Salvage',
+	site_surface: 'vercel_wasm_game',
+	linker: {
+		domains: ['jacobrsullivan.github.io', 'magnetocore.vercel.app'],
+		accept_incoming: true
+	}
 });
 
 window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };

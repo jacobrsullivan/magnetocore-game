@@ -117,6 +117,17 @@ var ai_autopilot_personas := ["", "skirmisher", "hoarder", "novice"]
 var ai_autopilot_idx: int = 0
 var ai_autonomous_mode: bool = false
 var _standalone_headless_max_ticks: int = 2800
+var _web_js_window: Variant = null
+
+const ONBOARDING_ZONE_ANALYTICS := {
+	"l0_z1_scale": {"zone_index": "1", "zone_name": "Zone 1: Snap & Mass Scale"},
+	"l0_z2_railgun": {"zone_index": "2", "zone_name": "Zone 2: Polarity Railgun Arcade"},
+	"l0_z3_whip": {"zone_index": "3", "zone_name": "Zone 3: Centrifugal Whip Bowling"},
+	"l0_z4_stealth": {"zone_index": "4", "zone_name": "Zone 4: Ghost Mode Stealth Hall"},
+	"l0_z5a_feather": {"zone_index": "5A", "zone_name": "Zone 5A: Copper Eddy Feather-Drop"},
+	"l0_z5b_ac": {"zone_index": "5B", "zone_name": "Zone 5B: AC Resonance Turbine"},
+	"l0_z6_graduate": {"zone_index": "6", "zone_name": "Zone 6: Overhead Hoist & Graduation"}
+}
 
 
 func _ready() -> void:
@@ -167,6 +178,12 @@ func _ready() -> void:
 		Engine.time_scale = 6.0
 		workshop.reset_for_testing()
 		_enable_standalone_headless_bot()
+
+	_emit_web_analytics("level_start", {
+		"level_id": level_id,
+		"level_title": level_title,
+		"level_tier": level_tier
+	})
 
 
 func _enable_standalone_headless_bot() -> void:
@@ -742,10 +759,38 @@ func _spawn_level_prefab(
 	return rb
 
 
+func _emit_web_analytics(event_name: String, payload: Dictionary) -> void:
+	if not OS.has_feature("web") or is_headless or ai_autonomous_mode:
+		return
+	if _web_js_window == null:
+		_web_js_window = JavaScriptBridge.get_interface("window")
+	if _web_js_window != null:
+		_web_js_window.magnetoTrack(event_name, JSON.stringify(payload))
+
+
 func _award(key: String, pts: int) -> void:
 	if not awarded_flags.has(key):
 		awarded_flags[key] = pts
 		salvage_credits += pts
+		if key != "level_clear_bonus":
+			if ONBOARDING_ZONE_ANALYTICS.has(key):
+				var zmeta: Dictionary = ONBOARDING_ZONE_ANALYTICS[key]
+				_emit_web_analytics("onboarding_zone_clear", {
+					"level_id": level_id,
+					"level_title": level_title,
+					"zone_index": String(zmeta["zone_index"]),
+					"zone_name": String(zmeta["zone_name"]),
+					"credits": pts,
+					"elapsed_s": snappedf(elapsed_time, 0.1)
+				})
+			else:
+				_emit_web_analytics("objective_clear", {
+					"level_id": level_id,
+					"level_title": level_title,
+					"zone_name": key,
+					"credits": pts,
+					"elapsed_s": snappedf(elapsed_time, 0.1)
+				})
 
 
 func _log_event(msg: String) -> void:
@@ -1017,6 +1062,16 @@ func _update_waypoint_and_completion() -> void:
 		if not run_credits_banked and workshop != null:
 			run_credits_banked = true
 			workshop.deposit_credits(salvage_credits, true)
+		_emit_web_analytics("level_complete", {
+			"level_id": level_id,
+			"level_title": level_title,
+			"level_tier": level_tier,
+			"elapsed_s": snappedf(elapsed_time, 0.1),
+			"salvage_cr": salvage_credits,
+			"peak_mass_kg": snappedf(peak_assembly_mass, 0.1),
+			"mine_detonations": mine_detonations,
+			"ai_persona": ai_autopilot_personas[ai_autopilot_idx] if ai_autopilot_idx > 0 else "human"
+		})
 		_log_event("CLEARED %s (+%d CR)!" % [level_title, salvage_credits])
 		if banner_panel != null and banner_label != null and not is_headless and not ai_autonomous_mode:
 			var nxt: String = String(level_select.next_level_path_for(level_id)) if level_select != null else ""
@@ -1383,6 +1438,11 @@ func _build_default_coach_card() -> Dictionary:
 func _cycle_live_ai_autopilot() -> void:
 	ai_autopilot_idx = (ai_autopilot_idx + 1) % ai_autopilot_personas.size()
 	var p_name: String = ai_autopilot_personas[ai_autopilot_idx]
+	_emit_web_analytics("ai_autopilot_toggle", {
+		"level_id": level_id,
+		"level_title": level_title,
+		"ai_persona": p_name if p_name != "" else "off"
+	})
 	if p_name == "":
 		_log_event("BOT    Live UAT Autopilot OFF (Manual Control)")
 		return

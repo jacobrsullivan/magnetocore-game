@@ -6,6 +6,7 @@
 [`MagnetoForce`](../magno-engine) (`v0.3.0`) GDExtension addon for Godot 4 + Jolt Physics.
 
 - **Export Web Bundle Locally:** `./tools/export_web.sh` (outputs a Vercel-ready `web/` bundle with `COOP/COEP` `SharedArrayBuffer` headers via `export/web_shell.html` and `export/vercel.json`)
+- **Vercel Build & Web Telemetry:** `export/vercel/` (`package.json`, `build.mjs`) + `node tools/pack_vercel_bundle.mjs`; wired to **Google Analytics 4** (`G-7D6C54T8HG`, property `571110770`) and **Vercel Web Analytics** (`/_vercel/insights/script.js`), emitting WebAssembly boot timing (`wasm_boot_complete`) and live Godot `JavaScriptBridge` gameplay funnel events (`level_start`, `onboarding_zone_clear`, `objective_clear`, `level_complete`, `ai_autopilot_toggle`) without disrupting `Cross-Origin-Embedder-Policy: require-corp`.
 
 ---
 

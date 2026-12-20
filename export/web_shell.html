@@ -5,6 +5,43 @@
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
 		<meta name="description" content="MagnetoCore: Breach & Salvage — 3D Tactical Magnetic Physics Game built on MagnetoForce C++ WebAssembly + Godot 4 Jolt.">
 		<title>$GODOT_PROJECT_NAME</title>
+		<!-- Google Analytics 4 (MagnetoCore: G-7D6C54T8HG) + Vercel Web Analytics -->
+		<script async src="https://www.googletagmanager.com/gtag/js?id=G-7D6C54T8HG"></script>
+		<script>
+window.MAGNETO_GA_MEASUREMENT_ID = 'G-7D6C54T8HG';
+window.dataLayer = window.dataLayer || [];
+function gtag() { window.dataLayer.push(arguments); }
+window.gtag = gtag;
+gtag('js', new Date());
+gtag('config', window.MAGNETO_GA_MEASUREMENT_ID, {
+	send_page_view: true,
+	app_name: 'MagnetoCore: Breach & Salvage'
+});
+
+window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+	const vaScript = document.createElement('script');
+	vaScript.defer = true;
+	vaScript.src = '/_vercel/insights/script.js';
+	document.head.appendChild(vaScript);
+}
+
+window.magnetoTrack = function (eventName, payloadJson) {
+	try {
+		const params = typeof payloadJson === 'string' && payloadJson.length > 0
+			? JSON.parse(payloadJson)
+			: (payloadJson && typeof payloadJson === 'object' ? payloadJson : {});
+		if (typeof window.gtag === 'function') {
+			window.gtag('event', eventName, params);
+		}
+		if (typeof window.va === 'function') {
+			window.va('event', { name: eventName, data: params });
+		}
+	} catch (_err) {
+		// Never allow analytics serialization errors to interrupt gameplay
+	}
+};
+		</script>
 		<style>
 * {
 	box-sizing: border-box;
@@ -190,6 +227,7 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {
+	const bootStartMs = performance.now();
 	const canvas = document.getElementById('canvas');
 	const statusOverlay = document.getElementById('status');
 	const statusProgress = document.getElementById('status-progress');
@@ -224,6 +262,9 @@ const engine = new Engine(GODOT_CONFIG);
 
 	btnFullscreen.addEventListener('click', (e) => {
 		e.stopPropagation();
+		if (typeof window.magnetoTrack === 'function') {
+			window.magnetoTrack('fullscreen_toggle', { entering: !document.fullscreenElement });
+		}
 		if (!document.fullscreenElement) {
 			document.documentElement.requestFullscreen().catch(() => {});
 		} else {
@@ -274,6 +315,11 @@ const engine = new Engine(GODOT_CONFIG);
 
 	function displayFailureNotice(err) {
 		console.error(err);
+		if (typeof window.magnetoTrack === 'function') {
+			window.magnetoTrack('wasm_boot_error', {
+				error_message: String(err instanceof Error ? err.message : err).slice(0, 100)
+			});
+		}
 		if (err instanceof Error) {
 			setStatusNotice(err.message);
 		} else if (typeof err === 'string') {
@@ -325,6 +371,13 @@ const engine = new Engine(GODOT_CONFIG);
 			},
 		}).then(() => {
 			setStatusMode('hidden');
+			if (typeof window.magnetoTrack === 'function') {
+				window.magnetoTrack('wasm_boot_complete', {
+					boot_ms: Math.round(performance.now() - bootStartMs),
+					cross_origin_isolated: Boolean(window.crossOriginIsolated),
+					threads_enabled: Boolean(GODOT_THREADS_ENABLED)
+				});
+			}
 		}, displayFailureNotice);
 	}
 }());

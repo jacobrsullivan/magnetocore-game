@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MagnetoCore: Breach & Salvage — 3D Tactical Electromagnetic Physics Game</title>
+  <meta name="description" content="Play MagnetoCore live in your browser (WebAssembly + WebGL2). 3D tactical magnetic physics game built on MagnetoForce C++17 GDExtension + Godot 4 Jolt.">
+  <meta property="og:title" content="MagnetoCore: Breach & Salvage — 3D Tactical Electromagnetic Physics Game">
+  <meta property="og:description" content="Play MagnetoCore live in your browser (WebAssembly + WebGL2). 3D tactical magnetic physics game built on MagnetoForce C++17 GDExtension + Godot 4 Jolt.">
+  <meta property="og:image" content="images/live_onboarding.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <!-- Google Analytics 4 (MagnetoCore Ecosystem: G-7D6C54T8HG) with Cross-Domain Linker -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-7D6C54T8HG"></script>
+  <script>
+    window.MAGNETO_GA_MEASUREMENT_ID = 'G-7D6C54T8HG';
+    window.MAGNETO_SITE_SURFACE = 'github_pages_game';
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { window.dataLayer.push(arguments); }
+    window.gtag = gtag;
+    gtag('js', new Date());
+    gtag('config', 'G-7D6C54T8HG', {
+      send_page_view: true,
+      app_name: 'MagnetoCore Ecosystem',
+      site_surface: 'github_pages_game',
+      linker: {
+        domains: ['jacobrsullivan.github.io', 'magnetocore.vercel.app'],
+        accept_incoming: true
+      }
+    });
+    gtag('event', 'pages_showcase_view', {
+      site_surface: 'github_pages_game'
+    });
+    document.addEventListener('DOMContentLoaded', function () {
+      document.querySelectorAll('[data-track]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          var ev = el.getAttribute('data-track');
+          var label = el.getAttribute('data-label') || '';
+          gtag('event', ev, {
+            site_surface: 'github_pages_game',
+            level_title: label
+          });
+        });
+      });
+    });
+  </script>
+  <style>
+:root {
+  --bg-primary: #070b12;
+  --bg-secondary: #0d1522;
+  --bg-card: #121d2f;
+  --bg-card-hover: #182740;
+  --text-primary: #eef7ff;
+  --text-secondary: #9ec0dd;
+  --text-muted: #6786a6;
+  --accent-cyan: #22d3ee;
+  --accent-emerald: #34f5b2;
+  --accent-amber: #fbbf24;
+  --accent-violet: #c084fc;
+  --accent-rose: #fb7185;
+  --border-subtle: rgba(130, 185, 235, 0.16);
+  --border-glow: rgba(34, 211, 238, 0.48);
+  --font-mono: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-sans);
+  background: radial-gradient(circle at 50% 0%, #102038 0%, var(--bg-primary) 55%);
+  color: var(--text-primary);
+  line-height: 1.65;
+  overflow-x: hidden;
+}
+a { color: var(--accent-cyan); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.nav {
+  position: sticky; top: 0; z-index: 40;
+  backdrop-filter: blur(14px);
+  background: rgba(7, 11, 18, 0.86);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.nav-inner {
+  max-width: 1180px; margin: 0 auto; padding: 14px 24px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+}
+.brand {
+  font-family: var(--font-mono); font-weight: 700; font-size: 15px;
+  color: var(--text-primary); letter-spacing: 0.03em; display: flex; align-items: center; gap: 10px;
+}
+.brand-dot {
+  width: 10px; height: 10px; border-radius: 999px;
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-emerald));
+  box-shadow: 0 0 12px var(--accent-cyan);
+}
+.nav-links { display: flex; align-items: center; gap: 20px; font-size: 14px; flex-wrap: wrap; }
+.nav-links a { color: var(--text-secondary); font-weight: 500; }
+.nav-links a:hover { color: #fff; text-decoration: none; }
+.btn-play {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 18px; border-radius: 999px;
+  background: linear-gradient(90deg, #15d4ff 0%, #32f5a9 100%);
+  color: #041019 !important; font-weight: 700; font-size: 14px;
+  box-shadow: 0 0 24px rgba(34, 211, 238, 0.34);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.btn-play:hover { transform: translateY(-1px); box-shadow: 0 0 32px rgba(52, 245, 178, 0.55); text-decoration: none; }
+.btn-outline {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 20px; border-radius: 10px;
+  border: 1px solid var(--border-glow);
+  background: rgba(18, 29, 47, 0.78);
+  color: var(--text-primary) !important; font-weight: 600; font-size: 14.5px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.btn-outline:hover { background: var(--bg-card-hover); border-color: var(--accent-emerald); text-decoration: none; }
+.container { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+.hero { padding: 64px 0 48px; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 40px; align-items: center; }
+@media (max-width: 920px) { .hero { grid-template-columns: 1fr; padding: 42px 0 32px; } }
+.badge {
+  display: inline-block; font-family: var(--font-mono); font-size: 11.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--accent-emerald); background: rgba(52, 245, 178, 0.11);
+  border: 1px solid rgba(52, 245, 178, 0.38); border-radius: 999px;
+  padding: 5px 13px; margin-bottom: 16px;
+}
+.hero h1 {
+  font-size: clamp(32px, 4.4vw, 50px); line-height: 1.12; letter-spacing: -0.02em;
+  margin-bottom: 16px; color: #f7fcff;
+}
+.hero p.lead { font-size: 17.5px; color: var(--text-secondary); margin-bottom: 26px; max-width: 580px; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 26px; }
+.btn-play-lg { padding: 13px 26px; font-size: 16px; border-radius: 12px; }
+.stat-strip {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 14px; margin: 18px 0 52px;
+}
+.stat-card {
+  background: rgba(18, 29, 47, 0.85); border: 1px solid var(--border-subtle);
+  border-radius: 12px; padding: 16px 18px;
+}
+.stat-val { font-family: var(--font-mono); font-size: 22px; font-weight: 700; color: var(--accent-cyan); }
+.stat-lbl { font-size: 12.5px; color: var(--text-secondary); margin-top: 3px; }
+.hero-shot {
+  border-radius: 16px; overflow: hidden;
+  border: 1.5px solid var(--border-glow);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 40px rgba(34, 211, 238, 0.16);
+  background: #05080e;
+}
+.hero-shot img { display: block; width: 100%; height: auto; }
+.section { padding: 44px 0; border-top: 1px solid var(--border-subtle); }
+.section-head { margin-bottom: 26px; }
+.section-kicker {
+  font-family: var(--font-mono); font-size: 12px; text-transform: uppercase;
+  letter-spacing: 0.12em; color: var(--accent-cyan); margin-bottom: 6px;
+}
+.section-head h2 { font-size: 28px; color: #f4fbff; margin-bottom: 8px; }
+.section-head p { color: var(--text-secondary); max-width: 720px; font-size: 15.5px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 20px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 22px; }
+@media (max-width: 540px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+.card {
+  background: var(--bg-card); border: 1px solid var(--border-subtle);
+  border-radius: 14px; padding: 22px; transition: border-color 0.16s ease, transform 0.16s ease;
+}
+.card:hover { border-color: var(--border-glow); transform: translateY(-2px); }
+.card h3 { font-size: 18px; margin-bottom: 8px; color: #f4fbff; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.card p { font-size: 14.5px; color: var(--text-secondary); }
+.tag {
+  font-family: var(--font-mono); font-size: 11px; padding: 3px 9px; border-radius: 999px;
+  background: rgba(34, 211, 238, 0.13); color: var(--accent-cyan); border: 1px solid rgba(34, 211, 238, 0.35);
+}
+.tag-pass {
+  background: rgba(52, 245, 178, 0.13); color: var(--accent-emerald); border-color: rgba(52, 245, 178, 0.4);
+}
+.level-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.level-card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-bottom: 1px solid var(--border-subtle); }
+.level-body { padding: 18px 20px 20px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.keycap {
+  display: inline-block; font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+  padding: 3px 8px; border-radius: 6px; background: #09121e;
+  border: 1px solid rgba(52, 245, 178, 0.45); color: var(--accent-emerald);
+}
+pre.code {
+  font-family: var(--font-mono); font-size: 13px; line-height: 1.55;
+  background: #060a11; border: 1px solid var(--border-subtle);
+  border-radius: 10px; padding: 16px 18px; overflow-x: auto; color: #cce7ff;
+}
+footer {
+  margin-top: 48px; padding: 32px 0 44px; border-top: 1px solid var(--border-subtle);
+  color: var(--text-muted); font-size: 13.5px;
+}
+.footer-inner { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#">
+        <span class="brand-dot"></span>
+        <span>MAGNETOCORE // BREACH &amp; SALVAGE</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#controls">Controls &amp; Verbs</a>
+        <a href="#campaign">6-Level Campaign</a>
+        <a href="#materials">5 Material Classes</a>
+        <a href="#bot-uat">Two-Sided Bot UAT</a>
+        <a href="https://jacobrsullivan.github.io/magno-engine/" data-track="github_repo_click" data-label="magno-engine-pages">Engine Docs</a>
+        <a href="https://github.com/jacobrsullivan/magnetocore-game" data-track="github_repo_click" data-label="magnetocore-game-repo">GitHub</a>
+        <a class="btn-play" href="https://magnetocore.vercel.app" data-track="play_live_cta_click" data-label="nav_play_live">&#9654; Play Live</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="badge">WebAssembly + Godot 4.7.2 + Jolt 3D Physics</div>
+        <h1>Master Real-Time Electromagnetic Force, Polarity &amp; Eddy Braking.</h1>
+        <p class="lead">
+          Pilot an active electromagnetic sphere across a 6-level 3D industrial salvage campaign. Snap ferromagnetic armor into compound Jolt assemblies, fire 3&times; polarity rail-darts, sling centrifugal wrecking whips, feather-drop down copper eddy-current shafts, and watch live AI playtesters run any mission in real time.
+        </p>
+        <div class="cta-row">
+          <a class="btn-play btn-play-lg" href="https://magnetocore.vercel.app" data-track="play_live_cta_click" data-label="hero_play_live">&#9654; Play Live in Browser (Zero Install)</a>
+          <a class="btn-outline" href="https://github.com/jacobrsullivan/magnetocore-game" data-track="github_repo_click" data-label="hero_game_repo">View Game Repo</a>
+          <a class="btn-outline" href="https://jacobrsullivan.github.io/magno-engine/" data-track="github_repo_click" data-label="hero_engine_docs">MagnetoForce Engine &rarr;</a>
+        </div>
+      </div>
+      <div class="hero-shot">
+        <a href="https://magnetocore.vercel.app" data-track="play_live_cta_click" data-label="hero_screenshot">
+          <img src="images/live_onboarding.png" alt="MagnetoCore live WebAssembly gameplay in Level 00 Onboarding">
+        </a>
+      </div>
+    </section>
+
+    <div class="stat-strip">
+      <div class="stat-card">
+        <div class="stat-val">6 Levels</div>
+        <div class="stat-lbl">Goal-driven Onboarding (L00) + 5 Tactical Missions (L01&ndash;L05)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">5 Materials</div>
+        <div class="stat-lbl">Ferro, Hard-Dipole, Anisotropic, Copper Eddy &amp; Diamagnetic Bismuth</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">37 / 37 PASS</div>
+        <div class="stat-lbl">Two-Sided AI Bot UAT (12 Persona Clears + 25 Ablation Proofs)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">0 C++ in Game</div>
+        <div class="stat-lbl">Clean GDScript game boundary consuming prebuilt MagnetoForce Wasm/Dylib</div>
+      </div>
+    </div>
+
+    <section id="controls" class="section">
+      <div class="section-head">
+        <div class="section-kicker">Progressive Control Coaching</div>
+        <h2>Tactical Electromagnetic Verbs</h2>
+        <p>Level 00 (Magnetic Proving Grounds) unlocks each capability one zone at a time with live keycap highlighting and diegetic laser gates before opening the full tactical sandbox.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <h3><span>Compound Magnetic Snap</span> <span class="keycap">[WASD]</span></h3>
+          <p>Roll within capture range of soft-ferromagnetic steel to absorb plates directly into your Core's compound Jolt rigid body, shifting real mass, inertia, and scale weight.</p>
+        </div>
+        <div class="card">
+          <h3><span>Polarity Railgun Surge</span> <span class="keycap">[Q] + [E]</span></h3>
+          <p>Capture oriented hard-dipole Rail-Darts in Attract (+), line up distant bulkhead targets across chasms, flip to Repel (&minus;) with <strong>[Q]</strong>, and trigger a 3&times; <strong>[E]</strong> pulse shot.</p>
+        </div>
+        <div class="card">
+          <h3><span>Centrifugal Wrecking Whip</span> <span class="keycap">[J / L] + [Space]</span></h3>
+          <p>Latch heavy perimeter armor plates, spin up angular momentum with <strong>[J]</strong> or <strong>[L]</strong>, and tap <strong>[Space]</strong> at peak RPM to release tangential kinetic salvos.</p>
+        </div>
+        <div class="card">
+          <h3><span>Ghost Mode Stealth</span> <span class="keycap">[Hold Space]</span></h3>
+          <p>Collapse your dipole moment to zero to shed oversize armor before narrow ducts and glide past magnetic proximity mines without tripping their flux sensors.</p>
+        </div>
+        <div class="card">
+          <h3><span>3D Gimbal Tilt &amp; Hoist</span> <span class="keycap">[Arrows]</span></h3>
+          <p>Steer your 3D dipole axis independently of rolling motion to torque caged anisotropic girders across gaps and lock onto overhead magnetic hoist rings.</p>
+        </div>
+        <div class="card">
+          <h3><span>AC Resonance &amp; Live AI</span> <span class="keycap">[3] / [F6]</span></h3>
+          <p>Drive 6 Hz alternating-current phase waves with <strong>[3]</strong> to spin induction turbines, or press <strong>[F6]</strong> at any moment to watch the <em>Skirmisher</em> or <em>Hoarder</em> AI play live.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="campaign" class="section">
+      <div class="section-head">
+        <div class="section-kicker">Playable Right Now on WebGL2</div>
+        <h2>6-Level Progressive Campaign (`L00` &ndash; `L05`)</h2>
+        <p>Every mission is certified both by positive AI playtester personas (zero stalls) and negative capability-ablation tests proving the target physics mechanic is genuinely required.</p>
+      </div>
+      <div class="grid-3">
+        <article class="card level-card" data-track="level_card_inspect" data-label="L00_Onboarding">
+          <img src="images/uat_L00.png" alt="Level 00 Magnetic Proving Grounds">
+          <div class="level-body">
+            <h3><span>L00 &bull; Magnetic Proving Grounds</span> <span class="tag tag-pass">PASS</span></h3>
+            <p>6-zone interactive onboarding arena introducing Magnetic Scale snapping, Railgun Arcade bullseyes, Centrifugal Whip bowling, Ghost Stealth mines, Copper Feather-Drop, and Overhead Hoist graduation.</p>
+          </div>
+        </article>
+        <article class="card level-card" data-track="level_card_inspect" data-label="L01_Chasm_Foundry">
+          <img src="images/uat_L01.png" alt="Level 01 Chasm Foundry">
+          <div class="level-body">
+            <h3><span>L01 &bull; Chasm Foundry</span> <span class="tag tag-pass">PASS</span></h3>
+            <p>Accumulate 34 kg compound ballast to unlock the foundry blast gate, then snipe twin chasm bridge locks across the divide using 3&times; Polarity Railgun darts.</p>
+          </div>
+        </article>
+        <article class="card level-card" data-track="level_card_inspect" data-label="L02_Torque_Demolition">
+          <img src="images/uat_L02.png" alt="Level 02 Torque Demolition">
+          <div class="level-body">
+            <h3><span>L02 &bull; Torque Demolition</span> <span class="tag tag-pass">PASS</span></h3>
+            <p>Tilt your 3D dipole beam across a security cage to align an anisotropic girder lock, then spin up a heavy ferro clump to shatter reinforced concrete bulkheads.</p>
+          </div>
+        </article>
+        <article class="card level-card" data-track="level_card_inspect" data-label="L03_Silent_Conduit">
+          <img src="images/uat_L03.png" alt="Level 03 Silent Conduit">
+          <div class="level-body">
+            <h3><span>L03 &bull; Silent Conduit</span> <span class="tag tag-pass">PASS</span></h3>
+            <p>Shed attached armor to slip through a bare-core infiltration duct, ghost past live magnetic minefields, and spin twin violet AC resonance vault rotors at 6 Hz.</p>
+          </div>
+        </article>
+        <article class="card level-card" data-track="level_card_inspect" data-label="L04_Cryo_Hoist">
+          <img src="images/uat_L04.png" alt="Level 04 Cryo Hoist">
+          <div class="level-body">
+            <h3><span>L04 &bull; Cryo Hoist</span> <span class="tag tag-pass">PASS</span></h3>
+            <p>Brake your descent down a vertical copper eddy-current shaft, eddy-cool an overheating reactor seed below 32% instability, and climb the inclined overhead magnetic hoist.</p>
+          </div>
+        </article>
+        <article class="card level-card" data-track="level_card_inspect" data-label="L05_Master_Crucible">
+          <img src="images/uat_L05.png" alt="Level 05 Master Crucible">
+          <div class="level-body">
+            <h3><span>L05 &bull; Master Crucible</span> <span class="tag tag-pass">PASS</span></h3>
+            <p>Capstone multi-elevation gauntlet combining centrifugal demolition, cross-chasm railgun sniping, copper eddy feather-braking, stealth mine infiltration, and AC turbine extraction.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="materials" class="section">
+      <div class="section-head">
+        <div class="section-kicker">Honest Electromagnetic Physics</div>
+        <h2>5 Distinct Material Classes &amp; 14 3D Prefabs</h2>
+        <p>Powered by the standalone <a href="https://jacobrsullivan.github.io/magno-engine/">MagnetoForce C++17 / WebAssembly GDExtension</a>, every object responds directly to local field vector <code>B(x)</code> and field gradient <code>&nabla;|B|</code>.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <h3><span>Soft Ferromagnetic</span> <span class="tag">&chi; &gt; 0</span></h3>
+          <p>Always pulled up the field gradient regardless of polarity, latching into compound rigid-body armor with real CoM shift.</p>
+        </div>
+        <div class="card">
+          <h3><span>Hard-Dipole Magnets</span> <span class="tag">m &middot; &nabla;B</span></h3>
+          <p>Permanent magnetic moment vectors experience orientation-aligning torque plus polarity-reversible attraction or railgun repulsion.</p>
+        </div>
+        <div class="card">
+          <h3><span>Anisotropic Girders</span> <span class="tag">Easy-Axis</span></h3>
+          <p>Preferential magnetic susceptibility tensor aligns long structural beams to your 3D tilted dipole axis across physical barriers.</p>
+        </div>
+        <div class="card">
+          <h3><span>Conductive Copper Eddy</span> <span class="tag">|B|&sup2; v_&perp;</span></h3>
+          <p>Non-latching Lorentz eddy-current drag opposes perpendicular motion inside strong fields, enabling smooth vertical feather-drops and inductive cooling.</p>
+        </div>
+        <div class="card">
+          <h3><span>Diamagnetic Bismuth</span> <span class="tag">&chi; &lt; 0</span></h3>
+          <p>Weakly repelled from high-field gradients in both polarities, forming passive cryo-levitation cushions at the bottom of drop shafts.</p>
+        </div>
+        <div class="card">
+          <h3><span>Standalone Emitters</span> <span class="tag">Multi-Source</span></h3>
+          <p>Environmental coils and pairwise decoy lures inject secondary dipole fields into the solver with deterministic budget culling.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="bot-uat" class="section">
+      <div class="section-head">
+        <div class="section-kicker">Autonomous Quality Assurance</div>
+        <h2>Two-Sided AI Bot UAT &amp; Closed-Loop Telemetry</h2>
+        <p>Includes the reusable <code>addons/magneto_playtester/</code> addon: headless Godot 4 episodes run at 6&times; physics speed to verify every level from both sides.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3><span>Positive + Negative Capability Proofs</span> <span class="tag tag-pass">37 Episodes</span></h3>
+          <p style="margin-bottom:12px;">Every level must be cleared by both <strong>Skirmisher</strong> and <strong>Hoarder</strong> AI personas with <code>0.00 s</code> stalls, while ablating any required player verb (disabling polarity flip, spin whip, gimbal tilt, stealth, or AC wave) must deterministically fail the gate.</p>
+          <pre class="code">python3 tools/run_bot_uat.py
+# Positive clears: 12 / 12 PASS (0.00s stalls)
+# Negative capability-ablation gates: 25 / 25 BLOCKED AS EXPECTED
+# Metal / WebGL2 visual critic: WallOcc 2.78%, OffFrame 0.00%</pre>
+        </div>
+        <div class="card">
+          <h3><span>Play or Clone Locally</span> <span class="tag">Apache-2.0</span></h3>
+          <p style="margin-bottom:12px;">Jump straight into the multi-threaded WebAssembly build in your browser, or run and modify the pure-GDScript Godot 4.7 project locally:</p>
+          <pre class="code">git clone https://github.com/jacobrsullivan/magnetocore-game.git
+cd magnetocore-game
+godot --path . res://scenes/levels/level_00_onboarding.tscn
+./tools/export_web.sh</pre>
+          <div style="margin-top:16px;">
+            <a class="btn-play" href="https://magnetocore.vercel.app" data-track="play_live_cta_click" data-label="footer_play_live">&#9654; Launch MagnetoCore on Vercel</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>Apache-2.0 &bull; Built by Jacob Sullivan on <a href="https://jacobrsullivan.github.io/magno-engine/">MagnetoForce GDExtension</a> + Godot 4 Jolt</div>
+      <div>
+        <a href="https://magnetocore.vercel.app" data-track="play_live_cta_click" data-label="bottom_link">Live Web App</a> &bull;
+        <a href="https://github.com/jacobrsullivan/magnetocore-game">magnetocore-game</a> &bull;
+        <a href="https://github.com/jacobrsullivan/magno-engine">magno-engine</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -6,46 +6,89 @@
 		<meta name="description" content="MagnetoCore: Breach & Salvage — 3D Tactical Magnetic Physics Game built on MagnetoForce C++ WebAssembly + Godot 4 Jolt.">
 		<title>$GODOT_PROJECT_NAME</title>
 		<!-- Google Analytics 4 (MagnetoCore: G-7D6C54T8HG) + Vercel Web Analytics -->
-		<script async src="https://www.googletagmanager.com/gtag/js?id=G-7D6C54T8HG"></script>
 		<script>
-window.MAGNETO_GA_MEASUREMENT_ID = 'G-7D6C54T8HG';
-window.dataLayer = window.dataLayer || [];
-function gtag() { window.dataLayer.push(arguments); }
-window.gtag = gtag;
-gtag('js', new Date());
-gtag('config', window.MAGNETO_GA_MEASUREMENT_ID, {
-	send_page_view: true,
-	app_name: 'MagnetoCore: Breach & Salvage',
-	site_surface: 'vercel_wasm_game',
-	linker: {
-		domains: ['jacobrsullivan.github.io', 'magnetocore.vercel.app'],
-		accept_incoming: true
+(function () {
+	var MEASUREMENT_ID = 'G-7D6C54T8HG';
+	var SITE_SURFACE = 'vercel_wasm_game';
+	var curUrl = new URL(window.location.href);
+	var qParams = curUrl.searchParams;
+	var SHORT_SOURCE_MAP = {
+		b:  { source: 'bluesky',    medium: 'social' },
+		th: { source: 'threads',    medium: 'social' },
+		yt: { source: 'youtube',    medium: 'social' },
+		ig: { source: 'instagram',  medium: 'social' },
+		tt: { source: 'tiktok',     medium: 'social' },
+		li: { source: 'linkedin',   medium: 'social' },
+		x:  { source: 'x',          medium: 'social' },
+		gh: { source: 'github',     medium: 'repo_homepage' },
+		hn: { source: 'hackernews', medium: 'community' },
+		rd: { source: 'reddit',     medium: 'community' },
+		lb: { source: 'lobsters',   medium: 'community' }
+	};
+	var shortCode = (qParams.get('s') || '').toLowerCase();
+	var mapped = SHORT_SOURCE_MAP[shortCode] || null;
+	var dispatchEp = qParams.get('ep') || qParams.get('utm_content') || (shortCode ? 'bio_' + shortCode : 'direct');
+	if (mapped && !qParams.get('utm_source')) {
+		curUrl.searchParams.set('utm_source', mapped.source);
+		curUrl.searchParams.set('utm_medium', mapped.medium);
+		if (!qParams.get('utm_campaign')) curUrl.searchParams.set('utm_campaign', 'magnetocore_launch');
+		if (dispatchEp && !qParams.get('utm_content')) curUrl.searchParams.set('utm_content', dispatchEp);
+		window.history.replaceState(null, '', curUrl.toString());
 	}
-});
 
-window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-	const vaScript = document.createElement('script');
-	vaScript.defer = true;
-	vaScript.src = '/_vercel/insights/script.js';
-	document.head.appendChild(vaScript);
-}
+	window.MAGNETO_GA_MEASUREMENT_ID = MEASUREMENT_ID;
+	window.MAGNETO_SITE_SURFACE = SITE_SURFACE;
+	window.dataLayer = window.dataLayer || [];
+	function gtag() { window.dataLayer.push(arguments); }
+	window.gtag = gtag;
+	gtag('js', new Date());
+	gtag('set', {
+		site_surface: SITE_SURFACE
+	});
+	gtag('config', MEASUREMENT_ID, {
+		send_page_view: true,
+		app_name: 'MagnetoCore: Breach & Salvage',
+		site_surface: SITE_SURFACE,
+		linker: {
+			domains: ['jacobrsullivan.github.io', 'magnetocore.vercel.app'],
+			accept_incoming: true
+		}
+	});
+	gtag('event', 'app_surface_view', {
+		site_surface: SITE_SURFACE
+	});
 
-window.magnetoTrack = function (eventName, payloadJson) {
-	try {
-		const params = typeof payloadJson === 'string' && payloadJson.length > 0
-			? JSON.parse(payloadJson)
-			: (payloadJson && typeof payloadJson === 'object' ? payloadJson : {});
-		if (typeof window.gtag === 'function') {
-			window.gtag('event', eventName, params);
-		}
-		if (typeof window.va === 'function') {
-			window.va('event', { name: eventName, data: params });
-		}
-	} catch (_err) {
-		// Never allow analytics serialization errors to interrupt gameplay
+	if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+		const gaScript = document.createElement('script');
+		gaScript.async = true;
+		gaScript.src = 'https://www.googletagmanager.com/gtag/js?id=' + MEASUREMENT_ID;
+		document.head.appendChild(gaScript);
+
+		const vaScript = document.createElement('script');
+		vaScript.defer = true;
+		vaScript.src = '/_vercel/insights/script.js';
+		document.head.appendChild(vaScript);
 	}
-};
+
+	window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+
+	window.magnetoTrack = function (eventName, payloadJson) {
+		try {
+			const raw = typeof payloadJson === 'string' && payloadJson.length > 0
+				? JSON.parse(payloadJson)
+				: (payloadJson && typeof payloadJson === 'object' ? payloadJson : {});
+			const params = Object.assign({ site_surface: SITE_SURFACE }, raw);
+			if (typeof window.gtag === 'function') {
+				window.gtag('event', eventName, params);
+			}
+			if (typeof window.va === 'function') {
+				window.va('event', { name: eventName, data: params });
+			}
+		} catch (_err) {
+			// Never allow analytics serialization errors to interrupt gameplay
+		}
+	};
+})();
 		</script>
 		<style>
 * {

@@ -361,11 +361,91 @@ const engine = new Engine(GODOT_CONFIG);
 		});
 	}
 
-	function displayFailureNotice(err) {
-		console.error(err);
+	function probeWebGL2Available() {
+		try {
+			const probe = document.createElement('canvas');
+			const gl = probe.getContext('webgl2');
+			return Boolean(gl);
+		} catch (_e) {
+			return false;
+		}
+	}
+
+	function classifyWasmBootError(rawMsg, missingFeatures) {
+		const msg = String(rawMsg || '').toLowerCase();
+		const miss = (missingFeatures || []).join(' ').toLowerCase();
+		const combined = msg + ' ' + miss;
+		const hasSab = typeof SharedArrayBuffer !== 'undefined';
+		const isIsolated = Boolean(window.crossOriginIsolated);
+		const hasWebGL2 = probeWebGL2Available();
+
+		if (
+			combined.includes('sharedarraybuffer') ||
+			combined.includes('cross-origin') ||
+			combined.includes('crossoriginisolated') ||
+			(GODOT_THREADS_ENABLED && (!hasSab || !isIsolated))
+		) {
+			return 'shared_array_buffer';
+		}
+		if (
+			combined.includes('webgl') ||
+			combined.includes('opengl') ||
+			combined.includes('graphics') ||
+			!hasWebGL2
+		) {
+			return 'webgl2_unavailable';
+		}
+		if (
+			combined.includes('out of memory') ||
+			combined.includes('oom') ||
+			combined.includes('webassembly.memory') ||
+			combined.includes('allocation') ||
+			combined.includes('cannot enlarge memory') ||
+			combined.includes('cannot grow memory') ||
+			combined.includes('rangeerror')
+		) {
+			return 'wasm_oom_memory';
+		}
+		if (combined.includes('service worker') || combined.includes('serviceworker')) {
+			return 'service_worker_isolation';
+		}
+		if (
+			combined.includes('fetch') ||
+			combined.includes('network') ||
+			combined.includes('http ') ||
+			combined.includes('.wasm') ||
+			combined.includes('.pck') ||
+			combined.includes('compile') ||
+			combined.includes('instantiate')
+		) {
+			return 'asset_fetch_error';
+		}
+		return 'runtime_exception';
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	canvas.addEventListener('webglcontextlost', () => {
 		if (typeof window.magnetoTrack === 'function') {
 			window.magnetoTrack('wasm_boot_error', {
-				error_message: String(err instanceof Error ? err.message : err).slice(0, 100)
+				error_reason: 'webgl_context_lost',
+				error_message: `webglcontextlost|iso=${Boolean(window.crossOriginIsolated)}|mem=${navigator.deviceMemory || 'na'}GB`
+			});
+		}
+	});
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		const rawText = String(err instanceof Error ? err.message : err);
+		const reason = classifyWasmBootError(rawText, missing);
+		const envTag = `iso=${Boolean(window.crossOriginIsolated)}|sab=${typeof SharedArrayBuffer !== 'undefined'}|gl2=${probeWebGL2Available()}|mem=${navigator.deviceMemory || 'na'}G|cores=${navigator.hardwareConcurrency || 'na'}`;
+		const detail = `${rawText.replace(/\s+/g, ' ').trim().slice(0, 52)} [${envTag}]`.slice(0, 100);
+		if (typeof window.magnetoTrack === 'function') {
+			window.magnetoTrack('wasm_boot_error', {
+				error_reason: reason,
+				error_message: detail
 			});
 		}
 		if (err instanceof Error) {
@@ -378,10 +458,6 @@ const engine = new Engine(GODOT_CONFIG);
 		setStatusMode('notice');
 		initializing = false;
 	}
-
-	const missing = Engine.getMissingFeatures({
-		threads: GODOT_THREADS_ENABLED,
-	});
 
 	if (missing.length !== 0) {
 		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {

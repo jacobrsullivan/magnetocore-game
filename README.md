@@ -44,14 +44,9 @@ This repository contains **zero C++ code**. It consumes the prebuilt
     Solenoid**, **Gyroscopic CoM Trim Servos**, **Cryo-Cylinder Hero LUT Core**, and
     **Copper-Fin Eddy Heat Sink**).
 - **`scripts/magneto_vfx.gd`**:
-  - **14 Purpose-Built 3D Silhouettes (`ShapeKind` enum)** paired with genuine Jolt 3D
-    collision primitives (`SphereShape3D`, `CylinderShape3D`, `CapsuleShape3D`, `BoxShape3D`).
-  - **3D Elevation-Tracking Magnetic Field Shader (`GroundFieldAura`)** following the `Core`
-    across elevated upper decks (`+Y`) and sunken vertical drop-shafts (`-Y`).
-  - **Core 8×4 Spherical Checker-Pattern Shader (`CORE_CHECKER_SHADER_CODE`)** + independent
-    3D `TorusMesh` dipole gimbal ring, two-tone dipole meshes (`R-4`), dynamic Copper
-    Eddy-Current amber glow (`|B|^2 |v_perp|`), Diamagnetic Bismuth cryo-frost shimmer, and
-    pooled `CPUParticles3D` spark bursts.
+  - **Tactical Clean-Room PBR & ACES Filmic Lighting (`configure_tactical_environment`):** Once-baked `ProceduralSkyMaterial` `128px` IBL reflection cubemap (`0.00 ms` runtime cost), ACES filmic tonemapping across Metal `Forward+` and WebGL2 `gl_compatibility`, shadowed key sun (`62 m` sharp cascade) + shadowless cool architectural rim light, and `[F9]` live quality preset toggle (`HIGH` / `BALANCED`).
+  - **Shared Triplanar World-Space `ARENA_ARCH_SHADER` + Pooled GPU Materials:** Anti-aliased (`fwidth`) `1.0 m / 0.25 m` tactical floor grid, `2.0 m` recessed wall bays, screen-space geometric edge bevels, `-Y` chasm depth shading, analytical Core contact AO shadow, and **true 3D surface-projected `R_field` (`4.0 m`) electromagnetic waves** conforming to ramps, walls, and cliff lips — driven by 4 global shader uniforms (`[shader_globals]` in `project.godot`), cutting frame triangles by **88%–94%**, unique material RIDs by **44%–68%**, and physics-tick p95 by **50%–92%**.
+  - **Segmented Industrial Hardware & 3D Dipole Flux VFX:** Segmented dark-gunmetal blast doors with thin recessed status light strips, radar-sweep proximity mine sensor rings (shifting live to calm dashed stealth-cyan in `[Space]` Ghost Mode), 3D rotating diamond + gyro-ring holographic waypoint beacons, 3D crossed North-to-South dipole meridian flux ribbons, standalone environmental emitter flux halos, 4 pooled zero-CPU GPU shockwave quads, 2-triangle billboard plasma sparks, and high-velocity projectile ribbon wakes (`tools/bench_visual_budget.gd`).
 - **`scripts/uat_orientation.gd`**: 10-Step Progressive Single-Object User Orientation & UAT
   Suite (`Step 1` through `Step 10`, covering all 5 material classes) with collapsible HUD
   (`[H]`) and instant toggle (`[M]`) into the Vault campaign or (`[F5]`) 4-Room Facility.

@@ -117,7 +117,7 @@ func _level_step(delta: float) -> void:
 			ballast_unlocked = true
 			_set_door_open(firing_gate_idx, true)
 			if ballast_ring != null:
-				ballast_ring.material_override = _make_mat(Color(0.18, 0.95, 0.55, 0.7), 0.3, 0.3, Color(0.15, 0.92, 0.50), true)
+				_set_sensor_ring_disarmed(ballast_ring)
 			_award("l1_ballast", 300)
 			_log_event("GATE 1 30kg Magnetic Ballast verified -> Firing Bay OPEN!")
 

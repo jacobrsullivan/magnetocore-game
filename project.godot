@@ -29,3 +29,22 @@ common/physics_ticks_per_second=60
 [rendering]
 
 renderer/rendering_method.web="gl_compatibility"
+
+[shader_globals]
+
+magneto_core_pos={
+"type": "vec3",
+"value": Vector3(0, 0.55, 0)
+}
+magneto_dipole_axis={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+magneto_field_params={
+"type": "vec4",
+"value": Vector4(1, 1, 4, 1)
+}
+magneto_field_extra={
+"type": "vec4",
+"value": Vector4(0.75, 0, 6, 2)
+}

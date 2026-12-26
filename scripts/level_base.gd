@@ -62,7 +62,9 @@ var toast_panel: PanelContainer
 var toast_panel_style: StyleBoxFlat
 var toast_label: Label
 var minimal_hint_lbl: Label
-var waypoint_beacon: MeshInstance3D
+var waypoint_beacon: Node3D
+var cam_kick_offset: Vector3 = Vector3.ZERO
+var _hud_accum: float = 0.10
 
 var is_headless: bool = false
 var ui_collapsed: bool = false
@@ -211,24 +213,7 @@ func _sync_workshop_upgrades() -> void:
 
 
 func _setup_environment() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.05, 0.07, 0.11)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.32, 0.39, 0.50)
-	env.ambient_light_energy = 0.90
-	env.glow_enabled = not is_headless
-	env.glow_intensity = 0.85
-	env.glow_bloom = 0.20
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-56.0, 28.0, 0.0)
-	sun.light_energy = 1.65
-	sun.shadow_enabled = not is_headless
-	add_child(sun)
+	MagnetoVFX.configure_tactical_environment(self, is_headless)
 
 	cam = Camera3D.new()
 	cam.name = "LevelCamera"
@@ -278,16 +263,7 @@ func _build_core_and_field() -> void:
 
 
 func _build_waypoint_beacon() -> void:
-	waypoint_beacon = MeshInstance3D.new()
-	waypoint_beacon.name = "LevelWaypointBeacon"
-	var wp_cyl := CylinderMesh.new()
-	wp_cyl.top_radius = 0.44
-	wp_cyl.bottom_radius = 0.28
-	wp_cyl.height = 0.14
-	waypoint_beacon.mesh = wp_cyl
-	waypoint_beacon.material_override = _make_mat(
-		Color(0.20, 0.95, 0.75, 0.72), 0.2, 0.3, Color(0.15, 0.88, 0.65), true
-	)
+	waypoint_beacon = vfx.create_waypoint_beacon()
 	add_child(waypoint_beacon)
 
 
@@ -575,7 +551,7 @@ func _spawn_static_box(
 	var mesh := BoxMesh.new()
 	mesh.size = size_vec
 	mi.mesh = mesh
-	mi.material_override = _make_mat(col, 0.22, 0.72, emission)
+	mi.material_override = vfx.get_arena_material(col, emission)
 	sb.add_child(mi)
 	add_child(sb)
 	return sb
@@ -615,11 +591,13 @@ func _spawn_blast_door(
 		node_name, pos, Vector3(width_x, height_y, 0.34),
 		Vector3.ZERO, col, col * 0.9, 0.0
 	)
+	var strip_mi: MeshInstance3D = vfx.decorate_blast_door(sb, width_x, height_y, col)
 	var shield_cs := _attach_anti_vault_cap(sb, height_y, width_x + 12.0, 6.0)
 	var idx := blast_doors.size()
 	blast_doors.append({
 		"body": sb,
 		"shield": shield_cs,
+		"strip": strip_mi,
 		"base_y": pos.y,
 		"height_y": height_y,
 		"open": false
@@ -630,10 +608,22 @@ func _spawn_blast_door(
 func _set_door_open(door_idx: int, is_open_val: bool) -> void:
 	if door_idx >= 0 and door_idx < blast_doors.size():
 		var entry := blast_doors[door_idx] as Dictionary
+		var was_open := bool(entry.get("open", false))
 		entry["open"] = is_open_val
 		var shield_cs := entry.get("shield") as CollisionShape3D
 		if shield_cs != null:
 			shield_cs.disabled = is_open_val
+		if is_open_val and not was_open:
+			var strip_mi := entry.get("strip") as MeshInstance3D
+			if strip_mi != null and strip_mi.material_override is StandardMaterial3D:
+				var smat := strip_mi.material_override as StandardMaterial3D
+				var open_col := Color(0.16, 0.98, 0.58)
+				smat.albedo_color = open_col
+				smat.emission = open_col
+			var sb := entry.get("body") as StaticBody3D
+			if sb != null and vfx != null:
+				vfx.spawn_pulse_shockwave(sb.global_position, Color(0.18, 0.98, 0.62), 6.2, 0.44)
+			trigger_camera_kick(0.025)
 
 
 func _is_door_open(door_idx: int) -> bool:
@@ -654,13 +644,7 @@ func _spawn_standalone_emitter(
 	sb.name = node_name
 	sb.position = pos
 	sb.rotation_degrees = rot_deg
-	var mi := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.28
-	torus.outer_radius = 0.54
-	mi.mesh = torus
-	mi.material_override = _make_mat(col, 0.80, 0.20, col)
-	sb.add_child(mi)
+	vfx.decorate_standalone_emitter(sb, Vector3.ZERO, col)
 	var mb := MagnetoBody.new()
 	mb.name = "MagnetoBody"
 	mb.material_class = MagnetoBody.MATERIAL_INERT
@@ -689,16 +673,29 @@ func _register_hoist_zone(
 
 
 func _spawn_pad_ring(node_name: String, pos: Vector3, outer_r: float, col: Color) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.name = node_name
-	var torus := TorusMesh.new()
-	torus.inner_radius = maxf(0.18, outer_r - 0.28)
-	torus.outer_radius = outer_r
-	mi.mesh = torus
-	mi.position = pos
-	mi.material_override = _make_mat(Color(col.r, col.g, col.b, 0.55), 0.3, 0.3, col, true)
+	var is_mine := node_name.to_lower().contains("mine")
+	var mi: MeshInstance3D = vfx.create_sensor_ring(node_name, pos, outer_r, col, is_mine)
 	add_child(mi)
 	return mi
+
+
+func _set_sensor_ring_disarmed(ring: MeshInstance3D) -> void:
+	if ring == null:
+		return
+	if ring.material_override is ShaderMaterial:
+		var sm := ring.material_override as ShaderMaterial
+		sm.set_shader_parameter("is_mine_sensor", 0.0)
+		sm.set_shader_parameter("ring_color", Vector3(0.18, 0.96, 0.56))
+	else:
+		ring.material_override = _make_mat(Color(0.16, 0.95, 0.48, 0.34), 0.2, 0.5, Color(0.12, 0.88, 0.44), true)
+
+
+func trigger_camera_kick(mag_m: float = 0.028) -> void:
+	if is_headless or ai_autonomous_mode:
+		return
+	var clamped := clampf(mag_m, 0.005, 0.04)
+	var ang := float(step_count % 17) * 1.13
+	cam_kick_offset = Vector3(cos(ang) * clamped, clamped * 0.55, sin(ang) * clamped)
 
 
 func _spawn_diegetic_laser_bar(
@@ -824,8 +821,11 @@ func _on_body_broken(body: RigidBody3D, break_impulse: float) -> void:
 		if bool(body.get_meta("is_volatile", false)) and break_impulse >= 2.2 and hazards != null:
 			var hits: int = hazards.trigger_volatile_blast(body, all_level_prefabs, vfx, audio)
 			_level_on_volatile_blast(body.global_position, hits)
+			trigger_camera_kick(0.036)
 			_log_event("BLAST  %-16s detonated (%d hit)!" % [body.name, hits])
 		else:
+			if break_impulse >= 3.0:
+				trigger_camera_kick(0.022)
 			_log_event("BREAK  %-16s (J=%.1f N*s)" % [body.name, break_impulse])
 
 
@@ -883,6 +883,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					audio.play_pulse()
 				if vfx != null:
 					vfx.spawn_spark_burst(core.global_position, Color(1.0, 0.85, 0.25), 24, 1.5)
+				trigger_camera_kick(0.024)
 			KEY_1:
 				if bool(unlocked_controls.get("ac", true)) or bool(unlocked_controls.get("pulse", true)):
 					field.set_mode(0)
@@ -911,6 +912,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				ui_collapsed = (hud_mode == 2)
 			KEY_F8:
 				unlock_all_controls("All Controls Unlocked!")
+			KEY_F9:
+				if vfx != null:
+					var q_lbl: String = vfx.cycle_quality_tier()
+					show_toast("Visual Quality: %s" % q_lbl, Color(0.24, 0.92, 1.0), 2.2)
 			KEY_F5:
 				get_tree().change_scene_to_file("res://scenes/vertical_slice_vault.tscn")
 			KEY_F6:
@@ -995,14 +1000,21 @@ func _physics_process(delta: float) -> void:
 
 	if audio != null:
 		audio.update_field_state(field)
+	if ai_autonomous_mode:
+		_update_camera(delta)
+
+
+func _process(delta: float) -> void:
+	if is_headless or core == null or field == null:
+		return
 	if vfx != null:
 		vfx.update_vfx(core, field)
-
-	if not is_headless:
+	if not ai_autonomous_mode:
 		_update_camera(delta)
+	_hud_accum += delta
+	if ai_autonomous_mode or _hud_accum >= 0.05:
+		_hud_accum = 0.0
 		_update_hud()
-	elif ai_autonomous_mode:
-		_update_camera(delta)
 
 
 func _apply_overhead_hoist_coupling() -> void:
@@ -1160,11 +1172,12 @@ func _update_camera(delta: float) -> void:
 		core.global_position.z
 	)
 	cam_focus_pos = cam_focus_pos.lerp(blended, 7.5 * delta)
+	cam_kick_offset = cam_kick_offset.move_toward(Vector3.ZERO, 0.24 * delta)
 	var pitch_rad := deg_to_rad(cam_pitch_deg)
 	var horiz := cos(pitch_rad) * cam_dist
 	var vert := sin(pitch_rad) * cam_dist
 	var offset := Vector3(sin(cam_yaw) * horiz, vert, cos(cam_yaw) * horiz)
-	cam.global_position = cam.global_position.lerp(cam_focus_pos + offset, 7.2 * delta)
+	cam.global_position = cam.global_position.lerp(cam_focus_pos + offset, 7.2 * delta) + cam_kick_offset
 	cam.look_at(cam_focus_pos, Vector3.UP)
 
 

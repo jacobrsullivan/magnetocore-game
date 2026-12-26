@@ -1,12 +1,12 @@
 {
 	"caption": "Level 03: Silent Conduit — Live Bot UAT (skirmisher)",
-	"contrast_std": 0.182,
+	"contrast_std": 0.22,
 	"core_mass_kg": 20.0,
 	"core_screen_xy": [
 		720,
-		387
+		374
 	],
-	"emissive_highlight_ratio": 0.128,
+	"emissive_highlight_ratio": 0.151,
 	"latched_count": 0,
 	"material_class_counts": {
 		"0": 0,
@@ -15,7 +15,7 @@
 		"3": 0,
 		"4": 0
 	},
-	"mean_luminance": 0.207,
+	"mean_luminance": 0.2,
 	"mode": 0,
 	"persona": "skirmisher",
 	"png_path": "res://reports/uat/keyframes/uat_L03.png",
@@ -26,7 +26,7 @@
 	],
 	"scene": "L03",
 	"tag": "uat_L03",
-	"tick": 60,
+	"tick": 57,
 	"visible_objects": [
 		{
 			"is_latched": false,
@@ -34,8 +34,8 @@
 			"name": "L3_SpawnClampArmor_3",
 			"prefab_id": "ferro_armor",
 			"screen_xy": [
-				717,
-				607
+				715,
+				597
 			]
 		},
 		{
@@ -44,8 +44,8 @@
 			"name": "L3_SpawnClampArmor_1",
 			"prefab_id": "ferro_armor",
 			"screen_xy": [
-				771,
-				616
+				769,
+				607
 			]
 		},
 		{
@@ -54,8 +54,8 @@
 			"name": "L3_SpawnClampArmor_2",
 			"prefab_id": "ferro_armor",
 			"screen_xy": [
-				740,
-				633
+				738,
+				624
 			]
 		},
 		{
@@ -64,8 +64,8 @@
 			"name": "L3_SpawnClampArmor_0",
 			"prefab_id": "ferro_armor",
 			"screen_xy": [
-				700,
-				638
+				701,
+				627
 			]
 		},
 		{
@@ -74,8 +74,8 @@
 			"name": "L3_ProximityMine_0",
 			"prefab_id": "proximity_mine",
 			"screen_xy": [
-				666,
-				280
+				667,
+				275
 			]
 		},
 		{
@@ -84,8 +84,8 @@
 			"name": "L3_PairwiseLure_0",
 			"prefab_id": "pairwise_lure",
 			"screen_xy": [
-				634,
-				280
+				635,
+				276
 			]
 		},
 		{
@@ -95,7 +95,7 @@
 			"prefab_id": "proximity_mine",
 			"screen_xy": [
 				775,
-				251
+				247
 			]
 		},
 		{
@@ -104,8 +104,8 @@
 			"name": "L3_PairwiseLure_1",
 			"prefab_id": "pairwise_lure",
 			"screen_xy": [
-				807,
-				251
+				806,
+				248
 			]
 		}
 	]

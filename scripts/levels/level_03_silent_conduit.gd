@@ -82,15 +82,9 @@ func _level_build() -> void:
 		mine_init_pos_l3.append(m_pos[i])
 		mines_l3.append(_spawn_level_prefab("proximity_mine", "L3_ProximityMine_%d" % i, m_pos[i]))
 		lures_l3.append(_spawn_level_prefab("pairwise_lure", "L3_PairwiseLure_%d" % i, l_pos[i]))
-		var ring := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 1.42
-		cyl.bottom_radius = 1.42
-		cyl.height = 0.02
-		ring.mesh = cyl
-		ring.material_override = _make_mat(Color(1.0, 0.20, 0.16, 0.28), 0.2, 0.5, Color(1.0, 0.15, 0.10), true)
-		ring.position = Vector3(m_pos[i].x, 0.03, m_pos[i].z)
-		add_child(ring)
+		var ring := _spawn_pad_ring(
+			"L3_MineRing_%d" % i, Vector3(m_pos[i].x, 0.035, m_pos[i].z), 1.42, Color(1.0, 0.20, 0.16)
+		)
 		mine_rings_l3.append(ring)
 
 	_spawn_static_box("L3_ConduitFrameW", Vector3(-4.05, 0.9, -10.2), Vector3(2.7, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.27))
@@ -176,9 +170,7 @@ func _level_step(delta: float) -> void:
 				if not field.field_enabled and stealth_dwell_l3 >= 0.42 and (pulled > 0.12 or d_lure < 0.56):
 					mines_disarmed[i] = true
 					if i < mine_rings_l3.size() and mine_rings_l3[i] != null:
-						mine_rings_l3[i].material_override = _make_mat(
-							Color(0.15, 0.92, 0.45, 0.30), 0.2, 0.5, Color(0.10, 0.85, 0.40), true
-						)
+						_set_sensor_ring_disarmed(mine_rings_l3[i])
 					if audio != null:
 						audio.play_mine_disarmed()
 

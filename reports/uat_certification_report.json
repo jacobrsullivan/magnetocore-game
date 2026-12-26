@@ -1,15 +1,15 @@
 {
-  "composite_feel_score": 83.07,
+  "composite_feel_score": 83.2,
   "engine_guardrails": {
-    "apply_usec_p95": 39.0,
+    "apply_usec_p95": 53.0,
     "budget_limit_ms": 1.0,
     "eval_usec_p50": 4.0,
-    "eval_usec_p95": 11.0,
+    "eval_usec_p95": 12.0,
     "nan_or_oob_events": 0,
     "peak_active_bodies": 17,
     "peak_clamped_ratio": 1.0,
     "pr5_pr8_pass": true,
-    "total_field_p95_ms": 0.05
+    "total_field_p95_ms": 0.065
   },
   "levels": [
     {
@@ -77,7 +77,7 @@
           "ablate": "no_tilt",
           "blocked_as_required": true,
           "capability_label": "Onboarding Zone 6: 3D Dipole Tilt Sky-Hoist Tractor Climb",
-          "completed_objectives": "3/8",
+          "completed_objectives": "7/8",
           "elapsed_s": 14.0,
           "must_block_objective": "z6_sky_hoist"
         }
@@ -86,8 +86,8 @@
       "positive_all_pass": true,
       "positive_runs": [
         {
-          "chatter": 7,
-          "elapsed_s": 19.1833333333335,
+          "chatter": 8,
+          "elapsed_s": 19.5500000000002,
           "objectives": "8/8",
           "peak_mass_kg": 37.5,
           "persona": "skirmisher",
@@ -95,10 +95,10 @@
           "stall_seconds": 0.0
         },
         {
-          "chatter": 7,
-          "elapsed_s": 13.1166666666669,
+          "chatter": 9,
+          "elapsed_s": 11.9500000000002,
           "objectives": "8/8",
-          "peak_mass_kg": 42.0,
+          "peak_mass_kg": 37.5,
           "persona": "hoarder",
           "solved": true,
           "stall_seconds": 0.0
@@ -143,18 +143,18 @@
       "positive_runs": [
         {
           "chatter": 5,
-          "elapsed_s": 7.36666666666665,
+          "elapsed_s": 6.13333333333332,
           "objectives": "3/3",
-          "peak_mass_kg": 37.0,
+          "peak_mass_kg": 38.0,
           "persona": "skirmisher",
           "solved": true,
           "stall_seconds": 0.0
         },
         {
-          "chatter": 6,
-          "elapsed_s": 14.216666666667,
+          "chatter": 14,
+          "elapsed_s": 12.6333333333335,
           "objectives": "3/3",
-          "peak_mass_kg": 34.5,
+          "peak_mass_kg": 35.0,
           "persona": "hoarder",
           "solved": true,
           "stall_seconds": 0.0
@@ -198,8 +198,8 @@
       "positive_all_pass": true,
       "positive_runs": [
         {
-          "chatter": 0,
-          "elapsed_s": 5.23333333333332,
+          "chatter": 1,
+          "elapsed_s": 5.08333333333332,
           "objectives": "4/4",
           "peak_mass_kg": 35.0,
           "persona": "skirmisher",
@@ -207,10 +207,10 @@
           "stall_seconds": 0.0
         },
         {
-          "chatter": 1,
-          "elapsed_s": 4.93333333333332,
+          "chatter": 3,
+          "elapsed_s": 5.66666666666665,
           "objectives": "4/4",
-          "peak_mass_kg": 37.5,
+          "peak_mass_kg": 35.0,
           "persona": "hoarder",
           "solved": true,
           "stall_seconds": 0.0
@@ -247,7 +247,7 @@
       "positive_runs": [
         {
           "chatter": 0,
-          "elapsed_s": 5.19999999999999,
+          "elapsed_s": 4.86666666666665,
           "objectives": "4/4",
           "peak_mass_kg": 30.0,
           "persona": "skirmisher",
@@ -256,7 +256,7 @@
         },
         {
           "chatter": 0,
-          "elapsed_s": 4.99999999999999,
+          "elapsed_s": 4.74999999999999,
           "objectives": "4/4",
           "peak_mass_kg": 30.0,
           "persona": "hoarder",
@@ -357,7 +357,7 @@
           "ablate": "no_stealth",
           "blocked_as_required": true,
           "capability_label": "Cold-Core Stealth Mine Disarm (Space)",
-          "completed_objectives": "3/6",
+          "completed_objectives": "2/6",
           "elapsed_s": 14.0,
           "must_block_objective": "l5_r2_stealth_mines"
         },
@@ -373,7 +373,7 @@
           "ablate": "no_tilt",
           "blocked_as_required": true,
           "capability_label": "28-deg Cryo-Ramp Overhead Mag-Hoist Tilt (Arrows)",
-          "completed_objectives": "4/6",
+          "completed_objectives": "5/6",
           "elapsed_s": 14.0,
           "must_block_objective": "l5_r3_hoist_extract"
         }
@@ -382,19 +382,19 @@
       "positive_all_pass": true,
       "positive_runs": [
         {
-          "chatter": 6,
-          "elapsed_s": 10.9333333333335,
+          "chatter": 11,
+          "elapsed_s": 14.866666666667,
           "objectives": "6/6",
-          "peak_mass_kg": 43.2999999523163,
+          "peak_mass_kg": 40.2000000476837,
           "persona": "skirmisher",
           "solved": true,
           "stall_seconds": 0.0
         },
         {
-          "chatter": 7,
-          "elapsed_s": 14.5500000000003,
+          "chatter": 6,
+          "elapsed_s": 22.75,
           "objectives": "6/6",
-          "peak_mass_kg": 38.4000000953674,
+          "peak_mass_kg": 38.2999999523163,
           "persona": "hoarder",
           "solved": true,
           "stall_seconds": 0.0
@@ -411,28 +411,21 @@
     {
       "action": "Keep `com_trim_assist = 0.65` as baseline; Workshop Gyro Trim upgrades (0.78 -> 0.96) provide meaningful progression.",
       "detector": "R-2 Clump Steering & CoM Drift",
-      "evidence": "Steering drift remained well-controlled across mass tiers (light 12.9 deg vs heavy 9.9 deg, p95 42.3 deg, peak CoM 1.16 m).",
+      "evidence": "Steering drift remained well-controlled across mass tiers (light 13.0 deg vs heavy 8.4 deg, p95 40.8 deg, peak CoM 1.00 m).",
       "id": "REC-R2-HEALTHY",
       "severity": "INFO"
     },
     {
-      "action": "Flush ramp transitions, doorway funnels, and 0.80s `E-2` post-break re-latch refractory period prevent chatter while preserving destructible armor.",
-      "detector": "E-2 Latch Stability & Destructible Armor Balance",
-      "evidence": "Unintended sub-0.85s shears stayed within healthy combat bounds (39 total across 12 episodes, <2.0/ep per prefab).",
-      "id": "REC-E2-HEALTHY",
-      "severity": "INFO"
-    },
-    {
-      "action": "Add a 15-deg chamfered guide rail or lower ramp lip friction on `L5_WestAisleGuard` at [-4.5, 1.5, -3.0].",
-      "detector": "3D Spatial Stall & Geometry Jam Heatmap",
-      "evidence": "Scene `L05` logged 1.40s of stalled drive input near `L5_WestAisleGuard` at [-4.5, 1.5, -3.0] (avg clump mass 27.1 kg).",
-      "id": "REC-3D-STALL-L5_WESTAISLEGUARD",
-      "severity": "MEDIUM"
+      "action": "Increase `break_force_scale` on `rail_dart.tscn` by +0.15 to +0.25, or smooth ramp/wall collision transitions near [-6.0, 0.2, -1.7].",
+      "detector": "E-2 Premature Shear / Latch-Chatter",
+      "evidence": "Prefab `rail_dart` sheared off unintentionally 37 time(s) within <0.85s of latching (peak J=193.0 N*s near [-6.0, 0.2, -1.7]).",
+      "id": "REC-E2-CHATTER-RAIL_DART",
+      "severity": "HIGH"
     },
     {
       "action": "C++ field solver has >10x headroom under chaotic multi-persona AI play; safe to add cosmetic particle/shader polish.",
       "detector": "PR-5 / PR-8 Engine Envelope Guardrail",
-      "evidence": "MagnetoField p95 cost = 50.0 us (eval 11.0 us + apply 39.0 us, 5.0% of 1000 us mobile cap), peak active bodies = 17, NaN/OOB = 0.",
+      "evidence": "MagnetoField p95 cost = 65.0 us (eval 12.0 us + apply 53.0 us, 6.5% of 1000 us mobile cap), peak active bodies = 17, NaN/OOB = 0.",
       "id": "REC-PR8-BUDGET",
       "severity": "INFO"
     }
@@ -443,13 +436,13 @@
     "keyframes": [
       {
         "caption": "Proving Grounds: Magnetic Onboarding \u2014 Live Bot UAT (skirmisher)",
-        "contrast_std": 0.227,
+        "contrast_std": 0.233,
         "core_mass_kg": 28.0,
         "core_screen_xy": [
-          743,
-          444
+          742,
+          445
         ],
-        "emissive_highlight_ratio": 0.136,
+        "emissive_highlight_ratio": 0.228,
         "latched_count": 4,
         "material_class_counts": {
           "0": 3,
@@ -458,7 +451,7 @@
           "3": 0,
           "4": 0
         },
-        "mean_luminance": 0.268,
+        "mean_luminance": 0.286,
         "mode": 0,
         "persona": "skirmisher",
         "png_path": "res://reports/uat/keyframes/uat_L00.png",
@@ -474,11 +467,21 @@
           {
             "is_latched": false,
             "material_class": 2,
+            "name": "L0_ArcadeDart_1",
+            "prefab_id": "rail_dart",
+            "screen_xy": [
+              734,
+              347
+            ]
+          },
+          {
+            "is_latched": false,
+            "material_class": 2,
             "name": "L0_ArcadeDart_3",
             "prefab_id": "rail_dart",
             "screen_xy": [
-              772,
-              382
+              759,
+              379
             ]
           },
           {
@@ -487,18 +490,8 @@
             "name": "L0_ArcadeDart_2",
             "prefab_id": "rail_dart",
             "screen_xy": [
-              696,
-              368
-            ]
-          },
-          {
-            "is_latched": false,
-            "material_class": 2,
-            "name": "L0_ArcadeDart_1",
-            "prefab_id": "rail_dart",
-            "screen_xy": [
-              732,
-              336
+              705,
+              377
             ]
           },
           {
@@ -507,7 +500,7 @@
             "name": "L0_ArcadeDart_4",
             "prefab_id": "rail_dart",
             "screen_xy": [
-              829,
+              827,
               397
             ]
           },
@@ -517,8 +510,8 @@
             "name": "L0_Z1Armor_0",
             "prefab_id": "ferro_armor",
             "screen_xy": [
-              583,
-              548
+              569,
+              533
             ]
           },
           {
@@ -527,8 +520,8 @@
             "name": "L0_Z1Armor_1",
             "prefab_id": "ferro_armor",
             "screen_xy": [
-              559,
-              546
+              546,
+              530
             ]
           },
           {
@@ -537,8 +530,8 @@
             "name": "L0_ArcadeDart_0",
             "prefab_id": "rail_dart",
             "screen_xy": [
-              599,
-              359
+              549,
+              404
             ]
           },
           {
@@ -547,8 +540,8 @@
             "name": "L0_Z1Armor_2",
             "prefab_id": "ferro_armor",
             "screen_xy": [
-              507,
-              513
+              513,
+              496
             ]
           },
           {
@@ -557,8 +550,8 @@
             "name": "L0_Z1Armor_5",
             "prefab_id": "ferro_armor",
             "screen_xy": [
-              1060,
-              534
+              1057,
+              535
             ]
           },
           {
@@ -567,8 +560,8 @@
             "name": "L0_Z1Armor_3",
             "prefab_id": "ferro_armor",
             "screen_xy": [
-              1087,
-              610
+              1083,
+              612
             ]
           },
           {
@@ -577,8 +570,8 @@
             "name": "L0_Z1Armor_4",
             "prefab_id": "ferro_armor",
             "screen_xy": [
-              1110,
-              569
+              1106,
+              571
             ]
           },
           {
@@ -587,8 +580,8 @@
             "name": "L0_ArcadePylon_1",
             "prefab_id": "concrete_bulkhead",
             "screen_xy": [
-              703,
-              138
+              701,
+              139
             ]
           },
           {
@@ -597,8 +590,8 @@
             "name": "L0_ArcadePylon_2",
             "prefab_id": "concrete_bulkhead",
             "screen_xy": [
-              763,
-              137
+              762,
+              138
             ]
           },
           {
@@ -607,22 +600,22 @@
             "name": "L0_ArcadePylon_0",
             "prefab_id": "concrete_bulkhead",
             "screen_xy": [
-              642,
-              139
+              640,
+              140
             ]
           }
         ]
       },
       {
         "caption": "Level 01: Chasm Foundry \u2014 Live Bot UAT (skirmisher)",
-        "contrast_std": 0.164,
-        "core_mass_kg": 25.0,
+        "contrast_std": 0.216,
+        "core_mass_kg": 31.5,
         "core_screen_xy": [
-          731,
-          435
+          677,
+          425
         ],
-        "emissive_highlight_ratio": 0.07,
-        "latched_count": 2,
+        "emissive_highlight_ratio": 0.136,
+        "latched_count": 5,
         "material_class_counts": {
           "0": 1,
           "1": 6,
@@ -630,7 +623,7 @@
           "3": 0,
           "4": 0
         },
-        "mean_luminance": 0.199,
+        "mean_luminance": 0.21,
         "mode": 0,
         "persona": "skirmisher",
         "png_path": "res://reports/uat/keyframes/uat_L01.png",
@@ -641,56 +634,16 @@
         ],
         "scene": "L01",
         "tag": "uat_L01",
-        "tick": 160,
+        "tick": 135,
         "visible_objects": [
-          {
-            "is_latched": false,
-            "material_class": 1,
-            "name": "L1_FerroArmor_2",
-            "prefab_id": "ferro_armor",
-            "screen_xy": [
-              692,
-              498
-            ]
-          },
-          {
-            "is_latched": false,
-            "material_class": 1,
-            "name": "L1_FerroArmor_1",
-            "prefab_id": "ferro_armor",
-            "screen_xy": [
-              685,
-              398
-            ]
-          },
           {
             "is_latched": true,
             "material_class": 1,
             "name": "L1_FerroArmor_3",
             "prefab_id": "ferro_armor",
             "screen_xy": [
-              812,
-              463
-            ]
-          },
-          {
-            "is_latched": true,
-            "material_class": 1,
-            "name": "L1_FerroArmor_4",
-            "prefab_id": "ferro_armor",
-            "screen_xy": [
-              837,
-              409
-            ]
-          },
-          {
-            "is_latched": false,
-            "material_class": 1,
-            "name": "L1_FerroArmor_0",
-            "prefab_id": "ferro_armor",
-            "screen_xy": [
-              663,
-              388
+              768,
+              432
             ]
           },
           {
@@ -699,18 +652,58 @@
             "name": "L1_FerroArmor_5",
             "prefab_id": "ferro_armor",
             "screen_xy": [
-              826,
-              368
+              692,
+              364
+            ]
+          },
+          {
+            "is_latched": true,
+            "material_class": 1,
+            "name": "L1_FerroArmor_4",
+            "prefab_id": "ferro_armor",
+            "screen_xy": [
+              755,
+              381
             ]
           },
           {
             "is_latched": false,
+            "material_class": 1,
+            "name": "L1_FerroArmor_2",
+            "prefab_id": "ferro_armor",
+            "screen_xy": [
+              544,
+              381
+            ]
+          },
+          {
+            "is_latched": true,
+            "material_class": 1,
+            "name": "L1_FerroArmor_0",
+            "prefab_id": "ferro_armor",
+            "screen_xy": [
+              526,
+              406
+            ]
+          },
+          {
+            "is_latched": true,
+            "material_class": 1,
+            "name": "L1_FerroArmor_1",
+            "prefab_id": "ferro_armor",
+            "screen_xy": [
+              539,
+              373
+            ]
+          },
+          {
+            "is_latched": true,
             "material_class": 2,
-            "name": "L1_RailDart_4",
+            "name": "L1_RailDart_3",
             "prefab_id": "rail_dart",
             "screen_xy": [
-              729,
-              302
+              673,
+              312
             ]
           },
           {
@@ -720,17 +713,17 @@
             "prefab_id": "rail_dart",
             "screen_xy": [
               639,
-              317
+              312
             ]
           },
           {
             "is_latched": false,
             "material_class": 2,
-            "name": "L1_RailDart_3",
+            "name": "L1_RailDart_4",
             "prefab_id": "rail_dart",
             "screen_xy": [
-              619,
-              316
+              718,
+              299
             ]
           },
           {
@@ -739,8 +732,8 @@
             "name": "L1_RailDart_1",
             "prefab_id": "rail_dart",
             "screen_xy": [
-              583,
-              332
+              600,
+              313
             ]
           },
           {
@@ -749,8 +742,8 @@
             "name": "L1_RailDart_0",
             "prefab_id": "rail_dart",
             "screen_xy": [
-              543,
-              333
+              562,
+              315
             ]
           },
           {
@@ -759,21 +752,21 @@
             "name": "L1_ChasmBreakerTarget",
             "prefab_id": "concrete_bulkhead",
             "screen_xy": [
-              643,
-              101
+              675,
+              95
             ]
           }
         ]
       },
       {
         "caption": "Level 02: Torque & Demolition \u2014 Live Bot UAT (skirmisher)",
-        "contrast_std": 0.174,
+        "contrast_std": 0.217,
         "core_mass_kg": 20.0,
         "core_screen_xy": [
           726,
           431
         ],
-        "emissive_highlight_ratio": 0.071,
+        "emissive_highlight_ratio": 0.117,
         "latched_count": 0,
         "material_class_counts": {
           "0": 0,
@@ -782,7 +775,7 @@
           "3": 0,
           "4": 0
         },
-        "mean_luminance": 0.186,
+        "mean_luminance": 0.176,
         "mode": 0,
         "persona": "skirmisher",
         "png_path": "res://reports/uat/keyframes/uat_L02.png",
@@ -889,13 +882,13 @@
       },
       {
         "caption": "Level 03: Silent Conduit \u2014 Live Bot UAT (skirmisher)",
-        "contrast_std": 0.182,
+        "contrast_std": 0.22,
         "core_mass_kg": 20.0,
         "core_screen_xy": [
           720,
-          387
+          374
         ],
-        "emissive_highlight_ratio": 0.128,
+        "emissive_highlight_ratio": 0.151,
         "latched_count": 0,
         "material_class_counts": {
           "0": 0,
@@ -904,7 +897,7 @@
           "3": 0,
           "4": 0
         },
-        "mean_luminance": 0.207,
+        "mean_luminance": 0.2,
         "mode": 0,
         "persona": "skirmisher",
         "png_path": "res://reports/uat/keyframes/uat_L03.png",
@@ -915,7 +908,7 @@
         ],
         "scene": "L03",
         "tag": "uat_L03",
-        "tick": 60,
+        "tick": 57,
         "visible_objects": [
           {
             "is_latched": false,
@@ -923,8 +916,8 @@
             "name": "L3_SpawnClampArmor_3",
             "prefab_id": "ferro_armor",
             "screen_xy": [
-              717,
-              607
+              715,
+              597
             ]
           },
           {
@@ -933,8 +926,8 @@
             "name": "L3_SpawnClampArmor_1",
             "prefab_id": "ferro_armor",
             "screen_xy": [
-              771,
-              616
+              769,
+              607
             ]
           },
           {
@@ -943,8 +936,8 @@
             "name": "L3_SpawnClampArmor_2",
             "prefab_id": "ferro_armor",
             "screen_xy": [
-              740,
-              633
+              738,
+              624
             ]
           },
           {
@@ -953,8 +946,8 @@
             "name": "L3_SpawnClampArmor_0",
             "prefab_id": "ferro_armor",
             "screen_xy": [
-              700,
-              638
+              701,
+              627
             ]
           },
           {
@@ -963,8 +956,8 @@
             "name": "L3_ProximityMine_0",
             "prefab_id": "proximity_mine",
             "screen_xy": [
-              666,
-              280
+              667,
+              275
             ]
           },
           {
@@ -973,8 +966,8 @@
             "name": "L3_PairwiseLure_0",
             "prefab_id": "pairwise_lure",
             "screen_xy": [
-              634,
-              280
+              635,
+              276
             ]
           },
           {
@@ -984,7 +977,7 @@
             "prefab_id": "proximity_mine",
             "screen_xy": [
               775,
-              251
+              247
             ]
           },
           {
@@ -993,21 +986,21 @@
             "name": "L3_PairwiseLure_1",
             "prefab_id": "pairwise_lure",
             "screen_xy": [
-              807,
-              251
+              806,
+              248
             ]
           }
         ]
       },
       {
         "caption": "Level 04: Cryo Drop-Shaft & Hoist \u2014 Live Bot UAT (skirmisher)",
-        "contrast_std": 0.18,
+        "contrast_std": 0.198,
         "core_mass_kg": 20.0,
         "core_screen_xy": [
           682,
           432
         ],
-        "emissive_highlight_ratio": 0.069,
+        "emissive_highlight_ratio": 0.093,
         "latched_count": 0,
         "material_class_counts": {
           "0": 0,
@@ -1016,7 +1009,7 @@
           "3": 8,
           "4": 4
         },
-        "mean_luminance": 0.203,
+        "mean_luminance": 0.218,
         "mode": 0,
         "persona": "skirmisher",
         "png_path": "res://reports/uat/keyframes/uat_L04.png",
@@ -1163,52 +1156,42 @@
       },
       {
         "caption": "Level 05: Master Crucible \u2014 Live Bot UAT (skirmisher)",
-        "contrast_std": 0.155,
-        "core_mass_kg": 30.0,
+        "contrast_std": 0.206,
+        "core_mass_kg": 27.5,
         "core_screen_xy": [
           669,
-          475
+          450
         ],
-        "emissive_highlight_ratio": 0.082,
-        "latched_count": 4,
+        "emissive_highlight_ratio": 0.114,
+        "latched_count": 3,
         "material_class_counts": {
-          "0": 2,
+          "0": 1,
           "1": 10,
           "2": 5,
           "3": 0,
           "4": 0
         },
-        "mean_luminance": 0.215,
+        "mean_luminance": 0.237,
         "mode": 1,
         "persona": "skirmisher",
         "png_path": "res://reports/uat/keyframes/uat_L05.png",
-        "polarity": -1,
+        "polarity": 1,
         "resolution": [
           1440,
           900
         ],
         "scene": "L05",
         "tag": "uat_L05",
-        "tick": 113,
+        "tick": 130,
         "visible_objects": [
-          {
-            "is_latched": false,
-            "material_class": 2,
-            "name": "L5_R1Dart_3",
-            "prefab_id": "rail_dart",
-            "screen_xy": [
-              593,
-              432
-            ]
-          },
           {
             "is_latched": false,
             "material_class": 2,
             "name": "L5_R1Dart_2",
             "prefab_id": "rail_dart",
             "screen_xy": [
-              603,
-              414
+              687,
+              423
             ]
           },
           {
@@ -1217,28 +1200,18 @@
             "name": "L5_R1Dart_0",
             "prefab_id": "rail_dart",
             "screen_xy": [
-              568,
-              406
+              671,
+              431
             ]
           },
           {
-            "is_latched": true,
-            "material_class": 1,
-            "name": "L5_R1Armor_3",
-            "prefab_id": "ferro_armor",
+            "is_latched": false,
+            "material_class": 2,
+            "name": "L5_R1Dart_3",
+            "prefab_id": "rail_dart",
             "screen_xy": [
-              799,
-              509
-            ]
-          },
-          {
-            "is_latched": true,
-            "material_class": 1,
-            "name": "L5_R1Armor_4",
-            "prefab_id": "ferro_armor",
-            "screen_xy": [
-              820,
-              514
+              685,
+              419
             ]
           },
           {
@@ -1247,8 +1220,18 @@
             "name": "L5_R1Armor_0",
             "prefab_id": "ferro_armor",
             "screen_xy": [
-              805,
-              540
+              834,
+              475
+            ]
+          },
+          {
+            "is_latched": false,
+            "material_class": 1,
+            "name": "L5_R1Armor_3",
+            "prefab_id": "ferro_armor",
+            "screen_xy": [
+              854,
+              520
             ]
           },
           {
@@ -1257,8 +1240,18 @@
             "name": "L5_R1Armor_1",
             "prefab_id": "ferro_armor",
             "screen_xy": [
-              876,
-              563
+              898,
+              451
+            ]
+          },
+          {
+            "is_latched": true,
+            "material_class": 1,
+            "name": "L5_R1Armor_4",
+            "prefab_id": "ferro_armor",
+            "screen_xy": [
+              890,
+              422
             ]
           },
           {
@@ -1267,8 +1260,8 @@
             "name": "L5_R1Dart_4",
             "prefab_id": "rail_dart",
             "screen_xy": [
-              652,
-              294
+              690,
+              160
             ]
           },
           {
@@ -1277,8 +1270,8 @@
             "name": "L5_R1Dart_1",
             "prefab_id": "rail_dart",
             "screen_xy": [
-              676,
-              270
+              638,
+              213
             ]
           },
           {
@@ -1287,8 +1280,8 @@
             "name": "L5_WestChasmBreaker",
             "prefab_id": "concrete_bulkhead",
             "screen_xy": [
-              677,
-              236
+              683,
+              208
             ]
           },
           {
@@ -1297,8 +1290,8 @@
             "name": "L5_R1EastWhipArmor_0",
             "prefab_id": "ferro_armor",
             "screen_xy": [
-              1170,
-              560
+              1172,
+              520
             ]
           },
           {
@@ -1307,8 +1300,8 @@
             "name": "L5_R1EastWhipArmor_1",
             "prefab_id": "ferro_armor",
             "screen_xy": [
-              1221,
-              560
+              1223,
+              520
             ]
           },
           {
@@ -1317,8 +1310,8 @@
             "name": "L5_R1Armor_2",
             "prefab_id": "ferro_armor",
             "screen_xy": [
-              1262,
-              681
+              1264,
+              636
             ]
           },
           {
@@ -1327,8 +1320,8 @@
             "name": "L5_R1EastWhipArmor_2",
             "prefab_id": "ferro_armor",
             "screen_xy": [
-              1273,
-              560
+              1274,
+              520
             ]
           },
           {
@@ -1337,8 +1330,8 @@
             "name": "L5_R1Armor_5",
             "prefab_id": "ferro_armor",
             "screen_xy": [
-              1293,
-              761
+              1295,
+              713
             ]
           },
           {
@@ -1347,18 +1340,8 @@
             "name": "L5_R1Volatile_0",
             "prefab_id": "volatile_canister",
             "screen_xy": [
-              1309,
-              654
-            ]
-          },
-          {
-            "is_latched": false,
-            "material_class": 0,
-            "name": "L5_EastTrenchBulkhead",
-            "prefab_id": "concrete_bulkhead",
-            "screen_xy": [
-              1193,
-              349
+              1311,
+              610
             ]
           }
         ]

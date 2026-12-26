@@ -1,51 +1,41 @@
 {
 	"caption": "Level 05: Master Crucible — Live Bot UAT (skirmisher)",
-	"contrast_std": 0.155,
-	"core_mass_kg": 30.0,
+	"contrast_std": 0.206,
+	"core_mass_kg": 27.5,
 	"core_screen_xy": [
 		669,
-		475
+		450
 	],
-	"emissive_highlight_ratio": 0.082,
-	"latched_count": 4,
+	"emissive_highlight_ratio": 0.114,
+	"latched_count": 3,
 	"material_class_counts": {
-		"0": 2,
+		"0": 1,
 		"1": 10,
 		"2": 5,
 		"3": 0,
 		"4": 0
 	},
-	"mean_luminance": 0.215,
+	"mean_luminance": 0.237,
 	"mode": 1,
 	"persona": "skirmisher",
 	"png_path": "res://reports/uat/keyframes/uat_L05.png",
-	"polarity": -1,
+	"polarity": 1,
 	"resolution": [
 		1440,
 		900
 	],
 	"scene": "L05",
 	"tag": "uat_L05",
-	"tick": 113,
+	"tick": 130,
 	"visible_objects": [
-		{
-			"is_latched": false,
-			"material_class": 2,
-			"name": "L5_R1Dart_3",
-			"prefab_id": "rail_dart",
-			"screen_xy": [
-				593,
-				432
-			]
-		},
 		{
 			"is_latched": false,
 			"material_class": 2,
 			"name": "L5_R1Dart_2",
 			"prefab_id": "rail_dart",
 			"screen_xy": [
-				603,
-				414
+				687,
+				423
 			]
 		},
 		{
@@ -54,28 +44,18 @@
 			"name": "L5_R1Dart_0",
 			"prefab_id": "rail_dart",
 			"screen_xy": [
-				568,
-				406
+				671,
+				431
 			]
 		},
 		{
-			"is_latched": true,
-			"material_class": 1,
-			"name": "L5_R1Armor_3",
-			"prefab_id": "ferro_armor",
+			"is_latched": false,
+			"material_class": 2,
+			"name": "L5_R1Dart_3",
+			"prefab_id": "rail_dart",
 			"screen_xy": [
-				799,
-				509
-			]
-		},
-		{
-			"is_latched": true,
-			"material_class": 1,
-			"name": "L5_R1Armor_4",
-			"prefab_id": "ferro_armor",
-			"screen_xy": [
-				820,
-				514
+				685,
+				419
 			]
 		},
 		{
@@ -84,8 +64,18 @@
 			"name": "L5_R1Armor_0",
 			"prefab_id": "ferro_armor",
 			"screen_xy": [
-				805,
-				540
+				834,
+				475
+			]
+		},
+		{
+			"is_latched": false,
+			"material_class": 1,
+			"name": "L5_R1Armor_3",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				854,
+				520
 			]
 		},
 		{
@@ -94,8 +84,18 @@
 			"name": "L5_R1Armor_1",
 			"prefab_id": "ferro_armor",
 			"screen_xy": [
-				876,
-				563
+				898,
+				451
+			]
+		},
+		{
+			"is_latched": true,
+			"material_class": 1,
+			"name": "L5_R1Armor_4",
+			"prefab_id": "ferro_armor",
+			"screen_xy": [
+				890,
+				422
 			]
 		},
 		{
@@ -104,8 +104,8 @@
 			"name": "L5_R1Dart_4",
 			"prefab_id": "rail_dart",
 			"screen_xy": [
-				652,
-				294
+				690,
+				160
 			]
 		},
 		{
@@ -114,8 +114,8 @@
 			"name": "L5_R1Dart_1",
 			"prefab_id": "rail_dart",
 			"screen_xy": [
-				676,
-				270
+				638,
+				213
 			]
 		},
 		{
@@ -124,8 +124,8 @@
 			"name": "L5_WestChasmBreaker",
 			"prefab_id": "concrete_bulkhead",
 			"screen_xy": [
-				677,
-				236
+				683,
+				208
 			]
 		},
 		{
@@ -134,8 +134,8 @@
 			"name": "L5_R1EastWhipArmor_0",
 			"prefab_id": "ferro_armor",
 			"screen_xy": [
-				1170,
-				560
+				1172,
+				520
 			]
 		},
 		{
@@ -144,8 +144,8 @@
 			"name": "L5_R1EastWhipArmor_1",
 			"prefab_id": "ferro_armor",
 			"screen_xy": [
-				1221,
-				560
+				1223,
+				520
 			]
 		},
 		{
@@ -154,8 +154,8 @@
 			"name": "L5_R1Armor_2",
 			"prefab_id": "ferro_armor",
 			"screen_xy": [
-				1262,
-				681
+				1264,
+				636
 			]
 		},
 		{
@@ -164,8 +164,8 @@
 			"name": "L5_R1EastWhipArmor_2",
 			"prefab_id": "ferro_armor",
 			"screen_xy": [
-				1273,
-				560
+				1274,
+				520
 			]
 		},
 		{
@@ -174,8 +174,8 @@
 			"name": "L5_R1Armor_5",
 			"prefab_id": "ferro_armor",
 			"screen_xy": [
-				1293,
-				761
+				1295,
+				713
 			]
 		},
 		{
@@ -184,18 +184,8 @@
 			"name": "L5_R1Volatile_0",
 			"prefab_id": "volatile_canister",
 			"screen_xy": [
-				1309,
-				654
-			]
-		},
-		{
-			"is_latched": false,
-			"material_class": 0,
-			"name": "L5_EastTrenchBulkhead",
-			"prefab_id": "concrete_bulkhead",
-			"screen_xy": [
-				1193,
-				349
+				1311,
+				610
 			]
 		}
 	]

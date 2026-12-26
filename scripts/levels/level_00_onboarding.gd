@@ -219,16 +219,9 @@ func _level_build() -> void:
 	z4_mine = _spawn_level_prefab("proximity_mine", "L0_SleepingMine", MINE_SPAWN_POS)
 	z4_lure = _spawn_level_prefab("pairwise_lure", "L0_FriendlyDecoyLure", LURE_SPAWN_POS)
 
-	mine_danger_ring = MeshInstance3D.new()
-	mine_danger_ring.name = "L0_MineDangerCircle"
-	var m_cyl := CylinderMesh.new()
-	m_cyl.top_radius = 1.44
-	m_cyl.bottom_radius = 1.44
-	m_cyl.height = 0.025
-	mine_danger_ring.mesh = m_cyl
-	mine_danger_ring.material_override = _make_mat(Color(1.0, 0.20, 0.16, 0.30), 0.2, 0.5, Color(1.0, 0.15, 0.12), true)
-	mine_danger_ring.position = Vector3(MINE_SPAWN_POS.x, 0.03, MINE_SPAWN_POS.z)
-	add_child(mine_danger_ring)
+	mine_danger_ring = _spawn_pad_ring(
+		"L0_MineDangerCircle", Vector3(MINE_SPAWN_POS.x, 0.035, MINE_SPAWN_POS.z), 1.44, Color(1.0, 0.20, 0.16)
+	)
 
 	_spawn_static_box("L0_Gate4FrameW", Vector3(-4.45, 0.9, -23.90), Vector3(3.5, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.28), Color.BLACK, 0.0)
 	_spawn_static_box("L0_Gate4FrameE", Vector3(4.45, 0.9, -23.90), Vector3(3.5, 1.8, 0.45), Vector3.ZERO, Color(0.16, 0.20, 0.28), Color.BLACK, 0.0)
@@ -353,7 +346,7 @@ func _level_step(delta: float) -> void:
 			z1_scale_done = true
 			_set_door_open(gate_z1_idx, true)
 			if scale_ring != null:
-				scale_ring.material_override = _make_mat(Color(0.18, 0.96, 0.56, 0.72), 0.3, 0.3, Color(0.15, 0.92, 0.52), true)
+				_set_sensor_ring_disarmed(scale_ring)
 			if vfx != null:
 				vfx.spawn_spark_burst(SCALE_POS, Color(0.25, 1.0, 0.68), 24, 1.6)
 			_award("l0_z1_scale", 200)
@@ -476,9 +469,12 @@ func _level_step(delta: float) -> void:
 		z3_spin_window = maxf(0.0, z3_spin_window - delta)
 
 	if tacho_ring != null and not z3_bowling_done:
-		var sp_norm := clampf(absf(core.angular_velocity.y) / 3.0, 0.0, 1.0)
+		var sp_norm := clampf(absf(core.angular_velocity.y) / 2.8, 0.0, 1.0)
 		var t_col := Color(0.98, 0.46, 0.14).lerp(Color(0.18, 0.98, 0.58), sp_norm)
-		tacho_ring.material_override = _make_mat(Color(t_col.r, t_col.g, t_col.b, 0.65), 0.3, 0.3, t_col, true)
+		if tacho_ring.material_override is ShaderMaterial:
+			(tacho_ring.material_override as ShaderMaterial).set_shader_parameter(
+				"ring_color", Vector3(t_col.r, t_col.g, t_col.b)
+			)
 
 	if z2_railgun_done and not z3_bowling_done:
 		var valid_whip := z3_release_window > 0.0 and z3_spin_window > 0.0 and spin_input_window > 0.0
@@ -488,9 +484,9 @@ func _level_step(delta: float) -> void:
 				pin_displaced = true
 				break
 		var plate_strike := false
-		for p_rb: RigidBody3D in z3_plates:
-			if p_rb != null and is_instance_valid(p_rb):
-				if p_rb.global_position.z < -14.35 and p_rb.linear_velocity.length() > 2.2 and p_rb.global_position.distance_to(BOWLING_PIN_POS) < 2.25:
+		for p_rb: RigidBody3D in all_level_prefabs:
+			if p_rb != null and is_instance_valid(p_rb) and not p_rb.freeze and not z3_pins.has(p_rb):
+				if p_rb.global_position.z < -14.35 and p_rb.global_position.z > -17.10 and p_rb.linear_velocity.length() > 2.2 and p_rb.global_position.distance_to(BOWLING_PIN_POS) < 2.25:
 					plate_strike = true
 					if valid_whip:
 						for k in range(z3_pins.size()):
@@ -518,24 +514,24 @@ func _level_step(delta: float) -> void:
 			show_toast("STRIKE! Next: Hold [Space] for Ghost Stealth!", Color(0.24, 0.96, 0.68), 2.8)
 			_log_event("ZONE 3 Bowling Pins smashed by Centrifugal Whip -> Stealth Hall OPEN!")
 		else:
-			# Automatic Bowling Plate Return if all plates were flung past the window
-			var deck_plates := 0
-			for p_chk: RigidBody3D in z3_plates:
-				if p_chk != null and is_instance_valid(p_chk):
-					if p_chk.freeze or p_chk.global_position.z > -14.20:
-						deck_plates += 1
-			if deck_plates == 0:
-				z3_plate_reset_timer += delta
-				if z3_plate_reset_timer >= 1.8:
-					z3_plate_reset_timer = 0.0
-					for i in range(z3_plates.size()):
-						var pr := z3_plates[i]
-						if pr != null and is_instance_valid(pr) and not pr.freeze:
-							pr.linear_velocity = Vector3.ZERO
-							pr.angular_velocity = Vector3.ZERO
-							pr.global_position = z3_plate_spawns[i]
-			else:
+			# Bowling-Alley Ball Return: any unlatched plate resting inside the closed pin pit
+			# (z <= -14.30) returns cleanly to an open bowling-rack spawn on the player's deck!
+			z3_plate_reset_timer += delta
+			if z3_plate_reset_timer >= 0.90:
 				z3_plate_reset_timer = 0.0
+				var rack_idx := 0
+				for p_pit: RigidBody3D in all_level_prefabs:
+					if p_pit == null or not is_instance_valid(p_pit) or p_pit.freeze or z3_pins.has(p_pit):
+						continue
+					if p_pit.global_position.z <= -14.30 and p_pit.global_position.z >= -17.35 and p_pit.linear_velocity.length() < 1.4:
+						for attempt in range(z3_plate_spawns.size()):
+							var sp := z3_plate_spawns[(rack_idx + attempt) % z3_plate_spawns.size()]
+							if cp.distance_to(sp) > 1.55:
+								p_pit.linear_velocity = Vector3.ZERO
+								p_pit.angular_velocity = Vector3.ZERO
+								p_pit.global_position = sp + Vector3(0.0, 0.12, 0.0)
+								rack_idx += 1
+								break
 
 	if z3_bowling_done:
 		_set_laser_bar_state(whip_spin_laser, Color.BLACK, 0.0, 0.0, false)
@@ -574,9 +570,7 @@ func _level_step(delta: float) -> void:
 			z4_stealth_done = true
 			_set_door_open(gate_z4_idx, true)
 			if mine_danger_ring != null:
-				mine_danger_ring.material_override = _make_mat(
-					Color(0.16, 0.95, 0.48, 0.34), 0.2, 0.5, Color(0.12, 0.88, 0.44), true
-				)
+				_set_sensor_ring_disarmed(mine_danger_ring)
 			if audio != null:
 				audio.play_mine_disarmed()
 			_award("l0_z4_stealth", 250)
@@ -853,8 +847,8 @@ func _level_get_objectives() -> Array[Dictionary]:
 			"verb": "whip",
 			"min_whip_modules": 3,
 			"standoff_dist": 1.85,
-			"release_range": 3.25,
-			"required_spin": 3.1,
+			"release_range": 3.85,
+			"required_spin": 2.85,
 			"target_pos": BOWLING_PIN_POS,
 			"secondary_pos": WHIP_STAGE_POS,
 			"completed": z3_bowling_done,

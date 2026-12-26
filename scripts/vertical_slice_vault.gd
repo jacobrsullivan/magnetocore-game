@@ -154,21 +154,7 @@ func _sync_workshop_upgrades() -> void:
 
 
 func _setup_environment() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.05, 0.07, 0.10)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.38, 0.44, 0.54)
-	env.ambient_light_energy = 1.0
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-55.0, 32.0, 0.0)
-	sun.light_energy = 1.4
-	sun.shadow_enabled = true
-	add_child(sun)
+	MagnetoVFX.configure_tactical_environment(self, is_headless)
 
 	# Elevated 3D Isometric Diorama Camera (52 deg pitch)
 	cam = Camera3D.new()
@@ -247,7 +233,7 @@ func _build_sector() -> void:
 	var floor_mesh := BoxMesh.new()
 	floor_mesh.size = floor_box.size
 	floor_mi.mesh = floor_mesh
-	floor_mi.material_override = _make_mat(Color(0.11, 0.13, 0.17), 0.15, 0.8)
+	floor_mi.material_override = vfx.get_arena_material(Color(0.11, 0.13, 0.17), Color.BLACK)
 	floor_body.add_child(floor_mi)
 	add_child(floor_body)
 
@@ -463,7 +449,7 @@ func _spawn_static_prop(
 	var mesh := BoxMesh.new()
 	mesh.size = sz
 	mi.mesh = mesh
-	mi.material_override = _make_mat(albedo, 0.45, 0.55, trim_emission * 0.25)
+	mi.material_override = vfx.get_arena_material(albedo, trim_emission * 0.25)
 	sb.add_child(mi)
 	add_child(sb)
 	return sb

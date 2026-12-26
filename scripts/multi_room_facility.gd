@@ -196,21 +196,7 @@ func _sync_workshop_upgrades() -> void:
 
 
 func _setup_environment() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.04, 0.06, 0.09)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.38, 0.45, 0.56)
-	env.ambient_light_energy = 1.05
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-54.0, 28.0, 0.0)
-	sun.light_energy = 1.45
-	sun.shadow_enabled = true
-	add_child(sun)
+	MagnetoVFX.configure_tactical_environment(self, is_headless)
 
 	cam = Camera3D.new()
 	cam.position = Vector3(0.0, 14.0, 15.5)
@@ -261,7 +247,7 @@ func _spawn_static_box(
 	var mesh := BoxMesh.new()
 	mesh.size = sz
 	mi.mesh = mesh
-	mi.material_override = _make_mat(albedo, 0.42, 0.55, emission)
+	mi.material_override = vfx.get_arena_material(albedo, emission)
 	sb.add_child(mi)
 	add_child(sb)
 	return sb
@@ -293,14 +279,7 @@ func _spawn_standalone_emitter(
 	var sb := StaticBody3D.new()
 	sb.name = em_name
 	sb.position = pos
-	var mi := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.26
-	torus.outer_radius = 0.50
-	mi.mesh = torus
-	mi.rotation_degrees = rot_deg
-	mi.material_override = _make_mat(col, 0.80, 0.20, col * 0.85)
-	sb.add_child(mi)
+	vfx.decorate_standalone_emitter(sb, rot_deg, col)
 	var mb := MagnetoBody.new()
 	mb.name = "MagnetoBody"
 	mb.material_class = MagnetoBody.MATERIAL_INERT

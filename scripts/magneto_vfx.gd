@@ -290,15 +290,16 @@ void fragment() {
 """
 
 # =============================================================================
-# 4. Shared GPU Reactive Ferromagnetic & Iridescent Bismuth Shaders (0 CPU FFI!)
+# 4. Unified GPU Reactive Ferromagnetic & Iridescent Bismuth Shader (0 CPU FFI!)
 # =============================================================================
-const FERRO_REACTIVE_SHADER_CODE := """
+const REACTIVE_BODY_SHADER_CODE := """
 shader_type spatial;
 
 global uniform vec3 magneto_core_pos;
 global uniform vec4 magneto_field_params;
 global uniform vec4 magneto_field_extra;
 
+uniform int is_bismuth = 0;
 uniform vec3 base_albedo = vec3(0.46, 0.54, 0.64);
 uniform vec3 base_accent = vec3(0.15, 0.78, 1.00);
 uniform float base_accent_energy = 0.06;
@@ -314,56 +315,42 @@ void vertex() {
 }
 
 void fragment() {
-	float edge = clamp(length(fwidth(normalize(v_world_nrm))) * 1.25, 0.0, 1.0);
-	float fresnel = pow(max(0.0001, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)), 2.8);
-
+	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float dist = length(v_world_pos - magneto_core_pos);
 	float r_field = max(magneto_field_params.z, 0.5);
 	float f_enabled = magneto_field_params.w;
-	float pol = magneto_field_params.x;
-	float strength = magneto_field_params.y;
-	float r_latch = magneto_field_extra.x;
 
-	vec3 pol_col = (pol >= 0.0) ? vec3(0.14, 0.88, 1.00) : vec3(1.00, 0.22, 0.50);
-	float prox = clamp(1.0 - dist / r_field, 0.0, 1.0);
-	float latched_boost = smoothstep(r_latch + 0.55, r_latch - 0.05, dist);
-	float induced = f_enabled * clamp(strength, 0.0, 2.4) * (prox * prox * 0.65 + latched_boost * 0.75);
+	if (is_bismuth == 1) {
+		float phase = (1.0 - ndv) * 6.2831853 + v_world_pos.y * 4.5;
+		vec3 irid = vec3(
+			0.32 + 0.30 * cos(phase + 0.0),
+			0.68 + 0.28 * cos(phase + 2.094),
+			0.88 + 0.12 * cos(phase + 4.188)
+		);
+		float prox = clamp(1.0 - dist / r_field, 0.0, 1.0) * f_enabled;
+		float fres = pow(max(0.0001, 1.0 - ndv), 2.2);
 
-	ALBEDO = base_albedo + vec3(0.08, 0.11, 0.15) * edge;
-	METALLIC = metallic_val;
-	ROUGHNESS = clamp(roughness_val - edge * 0.06, 0.12, 0.85);
-	EMISSION = base_accent * base_accent_energy + pol_col * induced * (0.22 + fresnel * 0.95 + edge * 0.45);
-}
-"""
+		ALBEDO = irid * 0.78;
+		METALLIC = 0.92;
+		ROUGHNESS = 0.13;
+		EMISSION = irid * (0.26 + fres * 0.45 + prox * prox * 0.95);
+	} else {
+		float edge = clamp(length(fwidth(normalize(v_world_nrm))) * 1.25, 0.0, 1.0);
+		float fresnel = pow(max(0.0001, 1.0 - ndv), 2.8);
+		float pol = magneto_field_params.x;
+		float strength = magneto_field_params.y;
+		float r_latch = magneto_field_extra.x;
 
-const BISMUTH_IRIDESCENT_SHADER_CODE := """
-shader_type spatial;
+		vec3 pol_col = (pol >= 0.0) ? vec3(0.14, 0.88, 1.00) : vec3(1.00, 0.22, 0.50);
+		float prox = clamp(1.0 - dist / r_field, 0.0, 1.0);
+		float latched_boost = smoothstep(r_latch + 0.55, r_latch - 0.05, dist);
+		float induced = f_enabled * clamp(strength, 0.0, 2.4) * (prox * prox * 0.65 + latched_boost * 0.75);
 
-global uniform vec3 magneto_core_pos;
-global uniform vec4 magneto_field_params;
-
-varying vec3 v_world_pos;
-
-void vertex() {
-	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-}
-
-void fragment() {
-	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float phase = (1.0 - ndv) * 6.2831853 + v_world_pos.y * 4.5;
-	vec3 irid = vec3(
-		0.32 + 0.30 * cos(phase + 0.0),
-		0.68 + 0.28 * cos(phase + 2.094),
-		0.88 + 0.12 * cos(phase + 4.188)
-	);
-	float dist = length(v_world_pos - magneto_core_pos);
-	float prox = clamp(1.0 - dist / max(magneto_field_params.z, 0.5), 0.0, 1.0) * magneto_field_params.w;
-	float fres = pow(max(0.0001, 1.0 - ndv), 2.2);
-
-	ALBEDO = irid * 0.78;
-	METALLIC = 0.92;
-	ROUGHNESS = 0.13;
-	EMISSION = irid * (0.26 + fres * 0.45 + prox * prox * 0.95);
+		ALBEDO = base_albedo + vec3(0.08, 0.11, 0.15) * edge;
+		METALLIC = metallic_val;
+		ROUGHNESS = clamp(roughness_val - edge * 0.06, 0.12, 0.85);
+		EMISSION = base_accent * base_accent_energy + pol_col * induced * (0.22 + fresnel * 0.95 + edge * 0.45);
+	}
 }
 """
 
@@ -534,13 +521,16 @@ var core_north_cap: MeshInstance3D
 var core_south_cap: MeshInstance3D
 var flux_meridians: Array[MeshInstance3D] = []
 
-# Shared Shader & Material Pools (cuts ~240 unique material RIDs down to ~22!)
-var _arena_shader: Shader
-var _ferro_shader: Shader
-var _bismuth_shader: Shader
-var _sensor_shader: Shader
-var _flux_ribbon_shader: Shader
-var _shockwave_shader: Shader
+# Process-wide static Shader cache (compiled lazily on first mesh assignment & reused at 0 ms across level switches!)
+static var _s_arena_shader: Shader
+static var _s_reactive_body_shader: Shader
+static var _s_sensor_shader: Shader
+static var _s_flux_ribbon_shader: Shader
+static var _s_shockwave_shader: Shader
+static var _s_field_shader: Shader
+static var _s_core_checker_shader: Shader
+static var _s_spark_shader: Shader
+
 var _arena_mat_pool: Dictionary = {}
 var _pbr_mat_pool: Dictionary = {}
 var _ferro_mat_pool: Dictionary = {}
@@ -584,8 +574,9 @@ static func configure_tactical_environment(host: Node3D, headless: bool) -> Dict
 
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
-	sky.process_mode = Sky.PROCESS_MODE_QUALITY
-	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	var is_web := OS.has_feature("web")
+	sky.process_mode = Sky.PROCESS_MODE_REALTIME if is_web else Sky.PROCESS_MODE_QUALITY
+	sky.radiance_size = Sky.RADIANCE_SIZE_64 if is_web else Sky.RADIANCE_SIZE_128
 
 	env.sky = sky
 	env.background_mode = Environment.BG_COLOR
@@ -631,27 +622,65 @@ static func configure_tactical_environment(host: Node3D, headless: bool) -> Dict
 	return {"world_env": we, "key_light": key_sun, "rim_light": rim_fill}
 
 
-func _ensure_shaders_compiled() -> void:
-	if _arena_shader != null:
-		return
-	_arena_shader = Shader.new()
-	_arena_shader.code = ARENA_ARCH_SHADER_CODE
-	_ferro_shader = Shader.new()
-	_ferro_shader.code = FERRO_REACTIVE_SHADER_CODE
-	_bismuth_shader = Shader.new()
-	_bismuth_shader.code = BISMUTH_IRIDESCENT_SHADER_CODE
-	_sensor_shader = Shader.new()
-	_sensor_shader.code = SENSOR_RING_SHADER_CODE
-	_flux_ribbon_shader = Shader.new()
-	_flux_ribbon_shader.code = DIPOLE_FLUX_RIBBON_SHADER_CODE
-	_shockwave_shader = Shader.new()
-	_shockwave_shader.code = SHOCKWAVE_RING_SHADER_CODE
+static func _get_arena_shader() -> Shader:
+	if _s_arena_shader == null:
+		_s_arena_shader = Shader.new()
+		_s_arena_shader.code = ARENA_ARCH_SHADER_CODE
+	return _s_arena_shader
+
+
+static func _get_reactive_body_shader() -> Shader:
+	if _s_reactive_body_shader == null:
+		_s_reactive_body_shader = Shader.new()
+		_s_reactive_body_shader.code = REACTIVE_BODY_SHADER_CODE
+	return _s_reactive_body_shader
+
+
+static func _get_sensor_shader() -> Shader:
+	if _s_sensor_shader == null:
+		_s_sensor_shader = Shader.new()
+		_s_sensor_shader.code = SENSOR_RING_SHADER_CODE
+	return _s_sensor_shader
+
+
+static func _get_flux_ribbon_shader() -> Shader:
+	if _s_flux_ribbon_shader == null:
+		_s_flux_ribbon_shader = Shader.new()
+		_s_flux_ribbon_shader.code = DIPOLE_FLUX_RIBBON_SHADER_CODE
+	return _s_flux_ribbon_shader
+
+
+static func _get_shockwave_shader() -> Shader:
+	if _s_shockwave_shader == null:
+		_s_shockwave_shader = Shader.new()
+		_s_shockwave_shader.code = SHOCKWAVE_RING_SHADER_CODE
+	return _s_shockwave_shader
+
+
+static func _get_field_shader() -> Shader:
+	if _s_field_shader == null:
+		_s_field_shader = Shader.new()
+		_s_field_shader.code = FIELD_SHADER_CODE
+	return _s_field_shader
+
+
+static func _get_core_checker_shader() -> Shader:
+	if _s_core_checker_shader == null:
+		_s_core_checker_shader = Shader.new()
+		_s_core_checker_shader.code = CORE_CHECKER_SHADER_CODE
+	return _s_core_checker_shader
+
+
+static func _get_spark_shader() -> Shader:
+	if _s_spark_shader == null:
+		_s_spark_shader = Shader.new()
+		_s_spark_shader.code = SPARK_BILLBOARD_SHADER_CODE
+	return _s_spark_shader
 
 
 func setup(headless: bool, core_body: RigidBody3D) -> void:
 	is_headless = headless
 	quality_tier = 1 if (OS.has_feature("web") or OS.has_feature("mobile")) else 2
-	_ensure_shaders_compiled()
 
 	# 1. Near-Core Tactical Capture Horizon Reticle (R_latch = 0.75 m + Tilt Arc)
 	field_disc = MeshInstance3D.new()
@@ -660,10 +689,8 @@ func setup(headless: bool, core_body: RigidBody3D) -> void:
 	plane.size = Vector2(3.3, 3.3)
 	field_disc.mesh = plane
 
-	var sh := Shader.new()
-	sh.code = FIELD_SHADER_CODE
 	field_shader_mat = ShaderMaterial.new()
-	field_shader_mat.shader = sh
+	field_shader_mat.shader = _get_field_shader()
 	field_disc.material_override = field_shader_mat
 	field_disc.position = Vector3(0.0, 0.028, 0.0)
 	add_child(field_disc)
@@ -677,10 +704,8 @@ func setup(headless: bool, core_body: RigidBody3D) -> void:
 					var sph := mi.mesh as SphereMesh
 					sph.radial_segments = 40
 					sph.rings = 20
-				var checker_sh := Shader.new()
-				checker_sh.code = CORE_CHECKER_SHADER_CODE
 				core_checker_mat = ShaderMaterial.new()
-				core_checker_mat.shader = checker_sh
+				core_checker_mat.shader = _get_core_checker_shader()
 				mi.material_override = core_checker_mat
 				core_checker_applied = true
 				break
@@ -741,7 +766,7 @@ func setup(headless: bool, core_body: RigidBody3D) -> void:
 			mer.mesh = meridian_mesh
 			mer.rotation_degrees = Vector3(90.0, float(idx) * 90.0, 0.0)
 			var fmat := ShaderMaterial.new()
-			fmat.shader = _flux_ribbon_shader
+			fmat.shader = _get_flux_ribbon_shader()
 			fmat.set_shader_parameter("phase_offset", float(idx) * 1.5708)
 			mer.material_override = fmat
 			core_axis_ring.add_child(mer)
@@ -750,10 +775,8 @@ func setup(headless: bool, core_body: RigidBody3D) -> void:
 	# 3. Pooled 2-Triangle Billboard Plasma Spark Emitters (cuts 589k tris -> 288 tris!)
 	var spark_quad := QuadMesh.new()
 	spark_quad.size = Vector2(0.13, 0.13)
-	var spark_sh := Shader.new()
-	spark_sh.code = SPARK_BILLBOARD_SHADER_CODE
 	var spark_smat := ShaderMaterial.new()
-	spark_smat.shader = spark_sh
+	spark_smat.shader = _get_spark_shader()
 	spark_quad.material = spark_smat
 
 	for i in range(6):
@@ -782,7 +805,7 @@ func setup(headless: bool, core_body: RigidBody3D) -> void:
 		wmi.mesh = wave_plane
 		wmi.visible = false
 		var wmat := ShaderMaterial.new()
-		wmat.shader = _shockwave_shader
+		wmat.shader = _get_shockwave_shader()
 		wmat.set_shader_parameter("progress", 1.0)
 		wmi.material_override = wmat
 		add_child(wmi)
@@ -816,7 +839,6 @@ func cycle_quality_tier() -> String:
 
 
 func get_arena_material(albedo: Color, emission: Color = Color.BLACK, metallic: float = 0.28, roughness: float = 0.54) -> ShaderMaterial:
-	_ensure_shaders_compiled()
 	var key := "%d_%d_%d__%d_%d_%d__%d_%d" % [
 		int(round(albedo.r * 40.0)), int(round(albedo.g * 40.0)), int(round(albedo.b * 40.0)),
 		int(round(emission.r * 25.0)), int(round(emission.g * 25.0)), int(round(emission.b * 25.0)),
@@ -825,7 +847,7 @@ func get_arena_material(albedo: Color, emission: Color = Color.BLACK, metallic: 
 	if _arena_mat_pool.has(key):
 		return _arena_mat_pool[key] as ShaderMaterial
 	var sm := ShaderMaterial.new()
-	sm.shader = _arena_shader
+	sm.shader = _get_arena_shader()
 	sm.set_shader_parameter("base_albedo", Vector3(albedo.r, albedo.g, albedo.b))
 	sm.set_shader_parameter("trim_emission", Vector3(emission.r, emission.g, emission.b))
 	sm.set_shader_parameter("base_metallic", metallic)
@@ -861,7 +883,6 @@ func _get_pooled_ferro_mat(
 	metallic: float = 0.84,
 	roughness: float = 0.25
 ) -> ShaderMaterial:
-	_ensure_shaders_compiled()
 	var key := "%d_%d_%d_%d_%d_%d_%d" % [
 		int(round(base_col.r * 30.0)), int(round(base_col.g * 30.0)), int(round(base_col.b * 30.0)),
 		int(round(accent_col.r * 20.0)), int(round(accent_col.g * 20.0)), int(round(accent_col.b * 20.0)),
@@ -870,7 +891,8 @@ func _get_pooled_ferro_mat(
 	if _ferro_mat_pool.has(key):
 		return _ferro_mat_pool[key] as ShaderMaterial
 	var sm := ShaderMaterial.new()
-	sm.shader = _ferro_shader
+	sm.shader = _get_reactive_body_shader()
+	sm.set_shader_parameter("is_bismuth", 0)
 	sm.set_shader_parameter("base_albedo", Vector3(base_col.r, base_col.g, base_col.b))
 	sm.set_shader_parameter("base_accent", Vector3(accent_col.r, accent_col.g, accent_col.b))
 	sm.set_shader_parameter("base_accent_energy", accent_energy)
@@ -881,10 +903,10 @@ func _get_pooled_ferro_mat(
 
 
 func _get_bismuth_mat() -> ShaderMaterial:
-	_ensure_shaders_compiled()
 	if _bismuth_shared_mat == null:
 		_bismuth_shared_mat = ShaderMaterial.new()
-		_bismuth_shared_mat.shader = _bismuth_shader
+		_bismuth_shared_mat.shader = _get_reactive_body_shader()
+		_bismuth_shared_mat.set_shader_parameter("is_bismuth", 1)
 	return _bismuth_shared_mat
 
 
@@ -934,7 +956,6 @@ func decorate_blast_door(sb: StaticBody3D, width_x: float, height_y: float, acce
 
 
 func create_sensor_ring(node_name: String, pos: Vector3, outer_r: float, col: Color, is_mine: bool = false) -> MeshInstance3D:
-	_ensure_shaders_compiled()
 	var mi := MeshInstance3D.new()
 	mi.name = node_name
 	var plane := PlaneMesh.new()
@@ -942,7 +963,7 @@ func create_sensor_ring(node_name: String, pos: Vector3, outer_r: float, col: Co
 	mi.mesh = plane
 	mi.position = pos
 	var sm := ShaderMaterial.new()
-	sm.shader = _sensor_shader
+	sm.shader = _get_sensor_shader()
 	sm.set_shader_parameter("ring_color", Vector3(col.r, col.g, col.b))
 	sm.set_shader_parameter("is_mine_sensor", 1.0 if is_mine else 0.0)
 	mi.material_override = sm
@@ -982,7 +1003,6 @@ func create_waypoint_beacon() -> Node3D:
 
 
 func decorate_standalone_emitter(sb: StaticBody3D, rot_deg: Vector3, col: Color) -> void:
-	_ensure_shaders_compiled()
 	var housing := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.27
@@ -1034,7 +1054,6 @@ func build_body_visuals(
 	aniso: float,
 	shape_kind: int = ShapeKind.BOX
 ) -> void:
-	_ensure_shaders_compiled()
 	if shape_kind != ShapeKind.BOX:
 		distinct_3d_shapes_built += 1
 

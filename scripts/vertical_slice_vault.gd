@@ -143,6 +143,17 @@ func _ready() -> void:
 	print("[SLICE] MagnetoCore: Breach & Salvage vertical slice ready (headless=%s, prefabs=%d)" % [
 		str(is_headless), prefabs.total_spawned
 	])
+	_notify_web_first_frame_ready()
+
+
+func _notify_web_first_frame_ready() -> void:
+	if not OS.has_feature("web") or is_headless:
+		return
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var win: Variant = JavaScriptBridge.get_interface("window")
+	if win != null:
+		win.magnetoNotifyFirstFrameReady("UAT")
 
 
 func _sync_workshop_upgrades() -> void:

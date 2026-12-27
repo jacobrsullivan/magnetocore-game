@@ -178,6 +178,17 @@ func _ready() -> void:
 	workshop.setup(is_headless, hud_canvas)
 	level_select.setup(hud_canvas, "FACILITY")
 	_sync_workshop_upgrades()
+	_notify_web_first_frame_ready()
+
+
+func _notify_web_first_frame_ready() -> void:
+	if not OS.has_feature("web") or is_headless:
+		return
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var win: Variant = JavaScriptBridge.get_interface("window")
+	if win != null:
+		win.magnetoNotifyFirstFrameReady("FACILITY")
 	_update_room_sleeping(true)
 	if not is_headless and not ai_autonomous_mode and "--ai-live" in OS.get_cmdline_user_args():
 		_cycle_live_ai_autopilot()

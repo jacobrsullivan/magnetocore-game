@@ -163,33 +163,91 @@ html, body {
 }
 
 .loader-sub {
-	margin: 0 0 20px 0;
+	margin: 0 0 16px 0;
 	font-size: 13.5px;
 	color: #9ec0dd;
 	line-height: 1.45;
 }
 
+.boot-steps {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 6px;
+	margin-bottom: 14px;
+}
+
+.boot-step {
+	font-size: 10.5px;
+	font-weight: 700;
+	letter-spacing: 0.03em;
+	padding: 5px 4px;
+	border-radius: 7px;
+	background: rgba(16, 29, 46, 0.85);
+	border: 1px solid rgba(74, 112, 150, 0.32);
+	color: #6787a6;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	transition: all 0.18s ease;
+}
+
+.boot-step.active {
+	color: #e9fcff;
+	background: rgba(26, 214, 255, 0.16);
+	border-color: rgba(26, 214, 255, 0.72);
+	box-shadow: 0 0 12px rgba(26, 214, 255, 0.18);
+}
+
+.boot-step.done {
+	color: #36f3b0;
+	background: rgba(54, 243, 176, 0.11);
+	border-color: rgba(54, 243, 176, 0.45);
+}
+
 .progress-track {
 	width: 100%;
-	height: 10px;
+	height: 11px;
 	border-radius: 999px;
 	background: rgba(25, 42, 66, 0.95);
 	overflow: hidden;
 	margin-bottom: 10px;
 }
 
+@keyframes barSheen {
+	0% { background-position: 200% 0; }
+	100% { background-position: -200% 0; }
+}
+
 #status-progress-fill {
 	height: 100%;
-	width: 6%;
+	width: 4%;
 	border-radius: 999px;
-	background: linear-gradient(90deg, #1ad6ff 0%, #32f5a9 100%);
-	transition: width 0.12s ease-out;
+	background: linear-gradient(
+		90deg,
+		#1ad6ff 0%,
+		#32f5a9 45%,
+		#9efce0 50%,
+		#32f5a9 55%,
+		#1ad6ff 100%
+	);
+	background-size: 200% 100%;
+	animation: barSheen 2.1s linear infinite;
+	transition: width 0.14s ease-out;
 }
 
 #status-progress-label {
-	font-size: 12.5px;
+	font-size: 13px;
+	font-weight: 600;
 	color: #79e8c1;
 	font-variant-numeric: tabular-nums;
+	margin-bottom: 4px;
+}
+
+#status-stage-detail {
+	font-size: 11.5px;
+	color: #84a8c8;
+	font-variant-numeric: tabular-nums;
+	min-height: 16px;
 }
 
 #status-notice {
@@ -260,10 +318,17 @@ html, body {
 				<div class="loader-badge">WebAssembly + Jolt 3D Physics</div>
 				<h1 class="loader-title">MagnetoCore</h1>
 				<p class="loader-sub">Streaming real-time electromagnetic dipole &amp; eddy-current simulation&hellip;</p>
+				<div class="boot-steps" id="status-steps">
+					<div class="boot-step active" data-step="1">1. Download</div>
+					<div class="boot-step" data-step="2">2. Compile</div>
+					<div class="boot-step" data-step="3">3. 3D Arena</div>
+					<div class="boot-step" data-step="4">4. Ready</div>
+				</div>
 				<div id="status-progress" class="progress-track">
 					<div id="status-progress-fill"></div>
 				</div>
-				<div id="status-progress-label">Initializing WebAssembly runtime&hellip;</div>
+				<div id="status-progress-label">4% &mdash; Initializing parallel WebAssembly stream&hellip;</div>
+				<div id="status-stage-detail">Preparing Godot 4 + MagnetoForce C++ physics modules&hellip;</div>
 				<div id="status-notice"></div>
 			</div>
 		</div>
@@ -272,6 +337,18 @@ html, body {
 		<script>
 const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+(function tuneWorkerPoolForFastBoot() {
+	if (!GODOT_THREADS_ENABLED || !GODOT_CONFIG) {
+		return;
+	}
+	const hw = Math.max(2, Number(navigator.hardwareConcurrency) || 4);
+	const targetGodotPool = hw <= 4 ? 2 : (hw <= 8 ? 3 : 4);
+	GODOT_CONFIG.godotPoolSize = Math.min(GODOT_CONFIG.godotPoolSize || 4, targetGodotPool);
+	GODOT_CONFIG.emscriptenPoolSize = Math.min(
+		GODOT_CONFIG.emscriptenPoolSize || 8,
+		GODOT_CONFIG.godotPoolSize + 3
+	);
+}());
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {
@@ -281,6 +358,8 @@ const engine = new Engine(GODOT_CONFIG);
 	const statusProgress = document.getElementById('status-progress');
 	const progressFill = document.getElementById('status-progress-fill');
 	const progressLabel = document.getElementById('status-progress-label');
+	const stageDetail = document.getElementById('status-stage-detail');
+	const stepEls = Array.from(document.querySelectorAll('#status-steps .boot-step'));
 	const statusNotice = document.getElementById('status-notice');
 	const btnFullscreen = document.getElementById('btn-fullscreen');
 	const btnFocus = document.getElementById('btn-focus');
@@ -340,7 +419,7 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 		if (mode === 'hidden') {
 			statusOverlay.style.opacity = '0';
-			setTimeout(() => statusOverlay.remove(), 240);
+			setTimeout(() => statusOverlay.remove(), 190);
 			initializing = false;
 			focusCanvas();
 			return;
@@ -480,29 +559,295 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					const pct = Math.min(100, Math.round((current / total) * 100));
-					progressFill.style.width = Math.max(6, pct) + '%';
-					const curMB = (current / (1024 * 1024)).toFixed(1);
-					const totMB = (total / (1024 * 1024)).toFixed(1);
-					progressLabel.textContent = `Loading MagnetoCore (${pct}% — ${curMB} / ${totMB} MB)`;
-				} else if (current > 0) {
-					const curMB = (current / (1024 * 1024)).toFixed(1);
-					progressLabel.textContent = `Loading MagnetoCore (${curMB} MB)…`;
+
+		// -----------------------------------------------------------------
+		// True 4-Stage Boot Pipeline + Day-0 Parallel Dynamic Wasm Prefetch
+		// -----------------------------------------------------------------
+		// Godot's built-in Preloader only tracks `index.wasm` (1.6 MB) +
+		// `index.pck` (0.65 MB) = 2.2 MB, omitting `index.side.wasm`
+		// (43.3 MB unpacked / 9.65 MB Brotli) and GDExtension `.wasm` libs
+		// (1.22 MB unpacked). Without parallel prefetching, those 44.5 MB
+		// download sequentially *after* the progress bar previously hit 100%.
+		const exeName = GODOT_CONFIG['executable'] || 'index';
+		const packName = GODOT_CONFIG['mainPack'] || `${exeName}.pck`;
+		const gdextList = Array.isArray(GODOT_CONFIG['gdextensionLibs']) ? GODOT_CONFIG['gdextensionLibs'] : [];
+		const dylibNames = [`${exeName}.side.wasm`].concat(gdextList);
+
+		const knownSizes = Object.assign({
+			[`${exeName}.wasm`]: 1601069,
+			[packName]: 653756,
+			[`${exeName}.side.wasm`]: 43275872,
+			'libmagnetoforce.web.template_release.wasm32.wasm': 1218143
+		}, GODOT_CONFIG['fileSizes'] || {});
+
+		let coreExpected = (Number(knownSizes[`${exeName}.wasm`]) || 1601069) + (Number(knownSizes[packName]) || 653756);
+		let coreLoaded = 0;
+		let coreDone = false;
+
+		const dylibTracker = {};
+		const prefetchedDylibs = new Map();
+
+		let bootStage = 1; // 1 = Download, 2 = Compile & Link Workers, 3 = Init 3D Arena & Shaders, 4 = Ready
+		let stageStartMs = performance.now();
+		let maxPctShown = 4;
+		let wasmRuntimeMs = 0;
+		let stageTimerId = null;
+		let fallbackRevealId = null;
+
+		function updateStepPills(activeStep) {
+			const labels = ['1. Download', '2. Compile', '3. 3D Arena', '4. Ready'];
+			stepEls.forEach((el, idx) => {
+				const stepNum = idx + 1;
+				el.classList.toggle('done', stepNum < activeStep || activeStep === 4);
+				el.classList.toggle('active', stepNum === activeStep && activeStep < 4);
+				el.textContent = (stepNum < activeStep || activeStep === 4)
+					? `\u2713 ${labels[idx].slice(3)}`
+					: labels[idx];
+			});
+		}
+
+		function setBar(pct, titleText, detailText) {
+			if (!initializing) {
+				return;
+			}
+			const clamped = Math.min(100, Math.max(maxPctShown, Math.round(pct)));
+			maxPctShown = clamped;
+			progressFill.style.width = `${clamped}%`;
+			progressLabel.textContent = titleText;
+			if (stageDetail && typeof detailText === 'string') {
+				stageDetail.textContent = detailText;
+			}
+		}
+
+		function computeDownloadTotals() {
+			let loaded = coreLoaded;
+			let total = coreExpected;
+			let allDone = coreDone;
+			for (const name of dylibNames) {
+				const st = dylibTracker[name];
+				if (st) {
+					loaded += st.loaded;
+					total += st.total;
+					if (!st.done) {
+						allDone = false;
+					}
+				} else {
+					allDone = false;
 				}
-			},
-		}).then(() => {
-			setStatusMode('hidden');
+			}
+			return { loaded, total: Math.max(total, loaded, 1), allDone };
+		}
+
+		function enterBootStage(nextStage) {
+			if (!initializing || nextStage <= bootStage) {
+				return;
+			}
+			bootStage = nextStage;
+			stageStartMs = performance.now();
+			updateStepPills(bootStage);
+			renderBootProgress();
+		}
+
+		function renderBootProgress() {
+			if (!initializing) {
+				return;
+			}
+			const elapsedTotalSec = ((performance.now() - bootStartMs) / 1000).toFixed(1);
+			if (bootStage === 1) {
+				const dl = computeDownloadTotals();
+				const ratio = Math.min(1, dl.loaded / dl.total);
+				const pct = Math.min(72, Math.max(4, Math.round(4 + ratio * 68)));
+				const curMB = (dl.loaded / (1024 * 1024)).toFixed(1);
+				const totMB = (dl.total / (1024 * 1024)).toFixed(1);
+				setBar(
+					pct,
+					`${Math.max(maxPctShown, pct)}% \u2014 Downloading Engine & Physics (${curMB} / ${totMB} MB)`,
+					`Streaming Godot 4 WebAssembly + MagnetoForce C++ dipole solver in parallel\u2026`
+				);
+				if (dl.allDone) {
+					enterBootStage(2);
+				}
+			} else if (bootStage === 2) {
+				const dtSec = (performance.now() - stageStartMs) / 1000;
+				const pct = Math.min(86, 73 + Math.round(13 * (1 - Math.exp(-dtSec / 4.2))));
+				setBar(
+					pct,
+					`${Math.max(maxPctShown, pct)}% \u2014 Compiling WebAssembly & Linking Workers\u2026`,
+					`Instantiating 44.6 MB C++ physics & rendering runtime (${elapsedTotalSec}s elapsed)\u2026`
+				);
+			} else if (bootStage === 3) {
+				const dtSec = (performance.now() - stageStartMs) / 1000;
+				const pct = Math.min(98, 87 + Math.round(11 * (1 - Math.exp(-dtSec / 2.2))));
+				setBar(
+					pct,
+					`${Math.max(maxPctShown, pct)}% \u2014 Building 3D Magnetic Arena & WebGL2 Shaders\u2026`,
+					`Preparing Jolt 3D rigid-body solver, clean-room lighting & GPU field shaders (${elapsedTotalSec}s)\u2026`
+				);
+			}
+		}
+
+		function completeAndRevealArena(triggerSource) {
+			if (!initializing) {
+				return;
+			}
+			if (stageTimerId !== null) {
+				clearInterval(stageTimerId);
+				stageTimerId = null;
+			}
+			if (fallbackRevealId !== null) {
+				clearTimeout(fallbackRevealId);
+				fallbackRevealId = null;
+			}
+			bootStage = 4;
+			updateStepPills(4);
+			setBar(100, '100% \u2014 Ready! Entering Proving Grounds\u2026', 'Controls active \u2022 WASD to roll');
+			const totalBootMs = Math.round(performance.now() - bootStartMs);
 			if (typeof window.magnetoTrack === 'function') {
 				window.magnetoTrack('wasm_boot_complete', {
-					boot_ms: Math.round(performance.now() - bootStartMs),
+					boot_ms: totalBootMs,
+					wasm_runtime_ms: wasmRuntimeMs || totalBootMs,
+					ready_trigger: String(triggerSource || 'first_frame'),
 					cross_origin_isolated: Boolean(window.crossOriginIsolated),
 					threads_enabled: Boolean(GODOT_THREADS_ENABLED)
 				});
 			}
-		}, displayFailureNotice);
+			setStatusMode('hidden');
+		}
+
+		// Called directly by Godot GDScript after two `RenderingServer.frame_post_draw` frames
+		// so the overlay only fades once the compiled 3D WebGL2 arena is actually painted on canvas.
+		window.magnetoNotifyFirstFrameReady = function (sceneId) {
+			completeAndRevealArena(sceneId ? `godot_frame_${sceneId}` : 'godot_first_frame');
+		};
+
+		// Start parallel streaming downloads of `index.side.wasm` + GDExtension `.wasm` at t = 0 ms
+		// and hand them off one-shot to Emscripten's `readAsync` fetch without a second network trip.
+		const origFetch = window.fetch.bind(window);
+		function startParallelDylibPrefetch(libFile) {
+			const baseName = libFile.split('?')[0].split('/').pop();
+			const expected = Number(knownSizes[baseName]) || (baseName.endsWith('.side.wasm') ? 43275872 : 1218143);
+			dylibTracker[libFile] = { loaded: 0, total: expected, done: false };
+
+			const promise = origFetch(libFile, { credentials: 'same-origin' }).then(async (res) => {
+				if (!res.ok) {
+					throw new Error(`HTTP ${res.status} fetching ${libFile}`);
+				}
+				if (!res.body || typeof res.body.getReader !== 'function') {
+					const buf = await res.arrayBuffer();
+					dylibTracker[libFile].loaded = buf.byteLength;
+					dylibTracker[libFile].total = buf.byteLength;
+					dylibTracker[libFile].done = true;
+					renderBootProgress();
+					return buf;
+				}
+				const reader = res.body.getReader();
+				const chunks = [];
+				let received = 0;
+				while (true) {
+					const { done, value } = await reader.read();
+					if (done) {
+						break;
+					}
+					if (value && value.byteLength > 0) {
+						chunks.push(value);
+						received += value.byteLength;
+						dylibTracker[libFile].loaded = received;
+						if (received > dylibTracker[libFile].total) {
+							dylibTracker[libFile].total = received;
+						}
+						renderBootProgress();
+					}
+				}
+				const merged = new Uint8Array(received);
+				let offset = 0;
+				for (const chunk of chunks) {
+					merged.set(chunk, offset);
+					offset += chunk.byteLength;
+				}
+				chunks.length = 0;
+				dylibTracker[libFile].loaded = received;
+				dylibTracker[libFile].total = received;
+				dylibTracker[libFile].done = true;
+				renderBootProgress();
+				return merged.buffer;
+			}).catch((err) => {
+				prefetchedDylibs.delete(baseName);
+				throw err;
+			});
+
+			prefetchedDylibs.set(baseName, { promise });
+		}
+
+		for (const libFile of dylibNames) {
+			startParallelDylibPrefetch(libFile);
+		}
+
+		window.fetch = function (input, init) {
+			const reqUrl = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+			const baseName = reqUrl.split('?')[0].split('/').pop();
+			if (prefetchedDylibs.has(baseName)) {
+				const entry = prefetchedDylibs.get(baseName);
+				prefetchedDylibs.delete(baseName); // One-shot handoff frees buffer reference immediately
+				return entry.promise.then((arrayBuf) => new Promise((resolve) => {
+					renderBootProgress();
+					// Yield one paint frame before Emscripten begins synchronous GOT symbol linking
+					// so the browser visibly paints Stage 2 ("Compiling WebAssembly...") first.
+					requestAnimationFrame(() => {
+						setTimeout(() => {
+							resolve(new Response(arrayBuf, {
+								status: 200,
+								headers: { 'Content-Type': 'application/wasm' }
+							}));
+						}, 0);
+					});
+				}));
+			}
+			return origFetch(input, init);
+		};
+
+		updateStepPills(1);
+		stageTimerId = setInterval(renderBootProgress, 120);
+
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (total > 0) {
+					coreExpected = total;
+					coreLoaded = Math.min(current, total);
+					if (current >= total) {
+						coreDone = true;
+					}
+				} else if (current > 0) {
+					coreLoaded = current;
+					if (current > coreExpected) {
+						coreExpected = current;
+					}
+				}
+				renderBootProgress();
+			},
+		}).then(() => {
+			wasmRuntimeMs = Math.round(performance.now() - bootStartMs);
+			coreDone = true;
+			for (const name of dylibNames) {
+				if (dylibTracker[name]) {
+					dylibTracker[name].done = true;
+				}
+			}
+			enterBootStage(3);
+			// Safety fallback if a custom scene does not invoke window.magnetoNotifyFirstFrameReady
+			fallbackRevealId = setTimeout(() => {
+				completeAndRevealArena('fallback_timeout');
+			}, 8000);
+		}, (err) => {
+			if (stageTimerId !== null) {
+				clearInterval(stageTimerId);
+				stageTimerId = null;
+			}
+			if (fallbackRevealId !== null) {
+				clearTimeout(fallbackRevealId);
+				fallbackRevealId = null;
+			}
+			displayFailureNotice(err);
+		});
 	}
 }());
 		</script>

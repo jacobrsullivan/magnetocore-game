@@ -153,6 +153,28 @@ async function main() {
 
   const dlinkZip = await fetchGodotWebDlinkZip();
   extractZipEntries(dlinkZip, TEMPLATE_MAP, outDir);
+
+  // Patch GODOT_CONFIG.fileSizes in public/index.html with exact byte sizes of ALL
+  // WebAssembly & pack binaries (including index.side.wasm & GDExtension .wasm)
+  // so the 4-stage loader reports true end-to-end byte progress instead of 2.2 MB.
+  const indexHtmlPath = path.join(outDir, "index.html");
+  if (fs.existsSync(indexHtmlPath)) {
+    const trackedAssets = fs
+      .readdirSync(outDir)
+      .filter((f) => f.endsWith(".wasm") || f.endsWith(".pck"));
+    const sizeMap = {};
+    for (const f of trackedAssets) {
+      sizeMap[f] = fs.statSync(path.join(outDir, f)).size;
+    }
+    const rawHtml = fs.readFileSync(indexHtmlPath, "utf8");
+    const patchedHtml = rawHtml.replace(
+      /"fileSizes":\{[^}]*\}/,
+      `"fileSizes":${JSON.stringify(sizeMap)}`
+    );
+    fs.writeFileSync(indexHtmlPath, patchedHtml, "utf8");
+    console.log("[build] Injected full WebAssembly asset fileSizes into index.html:", sizeMap);
+  }
+
   console.log("[build] MagnetoCore WebAssembly public/ bundle ready.");
 }
 

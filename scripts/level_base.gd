@@ -186,6 +186,7 @@ func _ready() -> void:
 		"level_title": level_title,
 		"level_tier": level_tier
 	})
+	_notify_web_first_frame_ready()
 
 
 func _enable_standalone_headless_bot() -> void:
@@ -754,6 +755,17 @@ func _spawn_level_prefab(
 	if rb != null:
 		all_level_prefabs.append(rb)
 	return rb
+
+
+func _notify_web_first_frame_ready() -> void:
+	if not OS.has_feature("web") or is_headless:
+		return
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	if _web_js_window == null:
+		_web_js_window = JavaScriptBridge.get_interface("window")
+	if _web_js_window != null:
+		_web_js_window.magnetoNotifyFirstFrameReady(level_id)
 
 
 func _emit_web_analytics(event_name: String, payload: Dictionary) -> void:
